@@ -25,3 +25,5 @@
 -dontwarn jdk.dynalink.**
 -dontwarn org.mozilla.javascript.engine.**
 -dontwarn org.mozilla.javascript.optimizer.**
+-dontwarn java.beans.**
+-dontwarn org.mozilla.javascript.**
