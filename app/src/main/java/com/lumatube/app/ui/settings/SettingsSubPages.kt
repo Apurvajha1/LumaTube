@@ -709,7 +709,7 @@ fun AboutSettingsScreen(onBack: () -> Unit) {
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                         ) {
                             Text(
-                                text = "v2.0.0 • Build 8 • Release",
+                                text = "v1.0.0 • Official Release",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold,
@@ -728,7 +728,7 @@ fun AboutSettingsScreen(onBack: () -> Unit) {
             }
 
             item {
-                SubCard("What's New in v2.0.0") {
+                SubCard("LumaTube v1.0.0 Highlights") {
                     Text(
                         text = "• Fixed WebView login cookie capture (matches User-Agent & waits for onPageFinished with SID + SAPISID)\n" +
                             "• Live INNERTUBE_API_KEY & clientVersion extraction with multi-variant SAPISIDHASH / 1PHASH / 3PHASH headers\n" +
@@ -759,7 +759,7 @@ fun AboutSettingsScreen(onBack: () -> Unit) {
                         }
                     }
                     SubActionRow(Icons.Rounded.ContentCopy, "Copy Debug Info", "Version, Android SDK & device model") {
-                        val info = "LumaTube v2.0.0 (code 8)\nAndroid ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})\nDevice: ${Build.MANUFACTURER} ${Build.MODEL}"
+                        val info = "LumaTube v1.0.0 (code 9)\nAndroid ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})\nDevice: ${Build.MANUFACTURER} ${Build.MODEL}"
                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                         cm?.setPrimaryClip(ClipData.newPlainText("LumaTube Debug Info", info))
                         Toast.makeText(context, "Debug info copied", Toast.LENGTH_SHORT).show()

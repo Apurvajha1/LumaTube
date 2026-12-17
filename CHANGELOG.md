@@ -3,28 +3,35 @@
 All notable changes to **LumaTube** are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
-## [2.0.0] - 2026-12-18
+## [1.0.0] - 2026-12-18
 
-### Fixed
-- **Google Login & Session Capture (`GoogleLoginScreen.kt`)**: Fixed the critical `User-Agent` mismatch (WebView logged in with Android Mobile Chrome while OkHttp sent Windows Firefox 140) and stopped prematurely exiting on `onPageStarted` before `SID` / `LOGIN_INFO` / `__Secure-3PSID` cookies finished writing.
-- **InnerTube Auth & Feed (`YouTubeAccountFeedApi.kt`)**: Added live `INNERTUBE_API_KEY` and `INNERTUBE_CLIENT_VERSION` extraction from `youtube.com` plus full multi-variant `Authorization` headers (`SAPISIDHASH` + `SAPISID1PHASH` + `SAPISID3PHASH`). Propagated `YouTubeAuthExpiredException` cleanly instead of silently faking generic trending results.
-- **Sync Error Reporting (`AccountSyncManager.kt`)**: Stopped silently swallowing per-feed sync failures; exact HTTP/error messages are now surfaced in `lastSyncSummary`.
-- **Shorts Playback (`ShortsScreen.kt`)**: Replaced the static thumbnail `VerticalPager` with a single shared, recycled `ExoPlayer` instance that plays only the visible Short (progressive → adaptive `MergingMediaSource` → HLS fallback).
-- **Description Scrolling (`ExpandablePlayerSheet.kt`)**: Replaced the inline `AnimatedVisibility` trapped inside a `detectVerticalDragGestures` parent with a dedicated scrollable `ModalBottomSheet` supporting clickable timestamps and links.
+Official first release of **LumaTube** — an open-source, ad-free, local-first Android YouTube client built with Kotlin, Jetpack Compose, Material 3 Expressive, AndroidX Media3/ExoPlayer, Room, DataStore, OkHttp, Coil, and NewPipeExtractor.
 
 ### Added
-- Working **Like / Dislike** pills in the video player and Shorts action rail with formatted counts, spring scale bounce, haptic feedback, and authenticated InnerTube endpoints (`like/like`, `like/removelike`, `like/dislike`, `subscription/subscribe`, `subscription/unsubscribe`).
-- InnerTube **continuation token** pagination for infinite scroll on the signed-in `For You` feed.
-- **Rich About Page**: Gradient hero badge, `v2.0.0 • Build 8` pill, in-app What's New card, Check for Updates (GitHub Releases), Bug Report link, Local-First Privacy & Credits, and **Copy Debug Info**.
-- **Library Summary Grid**: Quick-access count chips (*Subs*, *History*, *Later*, *Lists*) at the top of `LibraryScreen`.
-- `CHANGELOG.md` and `docs/TROUBLESHOOTING.md`.
+- **Authenticated InnerTube Sync (`YouTubeAccountFeedApi.kt` & `AccountSyncManager.kt`)**:
+  - Live `INNERTUBE_API_KEY` and `INNERTUBE_CLIENT_VERSION` extraction from `youtube.com`.
+  - Multi-variant `Authorization` headers (`SAPISIDHASH`, `SAPISID1PHASH`, `SAPISID3PHASH`).
+  - Continuation-token infinite scroll for the personalized **For You** (`FEwhat_to_watch`) feed.
+  - Automatic account library import on login: **Watch History** (`FEhistory`), **Subscriptions** (`FEsubscriptions`), **Watch Later** (`VLWL`), and **Liked Videos** (`VLLL`).
+  - Working authenticated **Like / Remove Like / Dislike / Subscribe / Unsubscribe** endpoints.
+- **Inline Shorts Player (`ShortsScreen.kt`)**:
+  - Single shared, recycled `ExoPlayer` inside `VerticalPager` playing only the visible Short.
+  - Progressive → adaptive `MergingMediaSource` → HLS stream fallback.
+  - Right action rail (*Like*, *Dislike*, *Save*, *Share*, *Open Player*, rotating audio disc), double-tap heart burst, tap-to-pause, floating mute toggle, razor-thin progress bar, and complete **Show Shorts** removal toggle.
+- **Power-User Video Player (`ExpandablePlayerSheet.kt`)**:
+  - Working **Like / Dislike** pills with formatted counts, spring scale bounce, and haptic feedback.
+  - Scrollable **Description `ModalBottomSheet`** with clickable `MM:SS` / `HH:MM:SS` timestamp chips that seek without closing the sheet, plus clickable URLs.
+  - Edge swipe brightness & volume, double-tap seek, hold-for-2× speed, speed up to `3.0×`, Sleep Timer, Loop, Background Audio & PiP, SponsorBlock auto-skip, **Stats for Nerds**, Queue sheet, and `AddToPlaylistDialog`.
+- **Expressive Material 3 Redesign & Adaptive Icon**:
+  - Grouped rounded Settings hub with live status pills (*Signed In / Expired / Guest*, theme, speed, *Shorts ON/OFF*).
+  - Rich About page with official `v1.0.0` badge, in-app highlights, GitHub Releases update check, Bug Report link, Credits, and **Copy Debug Info**.
+  - Quick-access summary count row at the top of `LibraryScreen`.
+  - Modern geometric adaptive + Android 13+ monochrome launcher icon (`ic_launcher_foreground.xml`, `ic_launcher_background.xml`, `ic_launcher_monochrome.xml`).
+- **Documentation**: Flagship `README.md`, `CHANGELOG.md`, `docs/SYNC_GUIDE.md`, and `docs/TROUBLESHOOTING.md`.
 
-### Changed
-- **Settings Redesign (`SettingsScreen.kt`)**: Upgraded to grouped Material 3 Expressive rounded cards with tinted icon containers, concise subtitles, and live status pills (*Signed In / Expired / Guest*, theme, playback speed, *Shorts ON/OFF*).
-- Bumped app version to `2.0.0` (`versionCode = 8`).
-
-## [1.6.0] - 2026-12-17
-- Added inline `ExoPlayer` Shorts playback, Like/Dislike pills, scrollable Description sheet, and continuation token parsing.
-
-## [1.5.0] - 2026-12-17
-- Added standalone Settings hub with 6 categorized sub-pages, `AccountSyncManager`, `showShorts` toggle, `Stats for Nerds`, and `timeout-minutes: 15` in GitHub Actions.
+### Fixed
+- Eliminated the `User-Agent` mismatch between `GoogleLoginScreen` (Mobile Chrome) and `OkHttpDownloader` (Windows Firefox 140).
+- Prevented premature cookie capture inside `onPageStarted` before `SID` and `LOGIN_INFO` cookies finish writing.
+- Replaced silent trending fallbacks when signed in with explicit `YouTubeAuthExpiredException` propagation and a one-tap **Sign in again** banner.
+- Fixed nested gesture conflict that prevented scrolling video descriptions.
+- Surfaced exact per-feed sync error reasons in `AccountSyncManager`.

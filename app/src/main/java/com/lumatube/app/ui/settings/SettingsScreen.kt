@@ -229,7 +229,7 @@ fun SettingsScreen(
                             iconTint = Color(0xFFFB923C),
                             title = "About LumaTube",
                             subtitle = "Changelog, credits, privacy & debug info",
-                            badge = "v2.0.0",
+                            badge = "v1.0.0",
                             onClick = { onNavigate(AppRoutes.SETTINGS_ABOUT) }
                         )
                     }
