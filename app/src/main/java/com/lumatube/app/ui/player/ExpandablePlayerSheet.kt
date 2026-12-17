@@ -393,6 +393,21 @@ fun ExpandablePlayerSheet(
                                     }
                                 }
 
+                                if (settings.statsForNerds) {
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                                    ) {
+                                        Text(
+                                            text = "ID: ${video.id} • Quality: ${state.selectedQualityLabel} • Speed: ${state.playbackSpeed}× • Buffer: ${state.bufferedPositionMs / 1000L}s • SB: ${state.sponsorSegments.size}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                        )
+                                    }
+                                }
+
                                 Spacer(Modifier.height(14.dp))
 
                                 Row(
@@ -505,7 +520,7 @@ fun ExpandablePlayerSheet(
                                             onClick = {
                                                 val share = Intent(Intent.ACTION_SEND).apply {
                                                     type = "text/plain"
-                                                    putExtra(Intent.EXTRA_TEXT, video.videoUrl)
+                                                    putExtra(Intent.EXTRA_TEXT, if (state.positionMs > 5000L) "${video.videoUrl}&t=${state.positionMs / 1000L}s" else video.videoUrl)
                                                 }
                                                 context.startActivity(Intent.createChooser(share, "Share video"))
                                             }
@@ -622,7 +637,7 @@ fun ExpandablePlayerSheet(
     }
 
     if (showSpeedDialog) {
-        val speeds = listOf(0.25f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f)
+        val speeds = listOf(0.25f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 2.5f, 3.0f)
         AlertDialog(
             onDismissRequest = { showSpeedDialog = false },
             title = { Text("Playback Speed") },

@@ -32,49 +32,32 @@ class SettingsViewModel(
     private val _statusMessage = MutableStateFlow<String?>(null)
     val statusMessage: StateFlow<String?> = _statusMessage.asStateFlow()
 
-    fun setThemeMode(mode: ThemeMode) {
-        viewModelScope.launch { settingsDataStore.setThemeMode(mode) }
-    }
-
-    fun setCustomAccent(hex: Long) {
-        viewModelScope.launch { settingsDataStore.setCustomAccent(hex) }
-    }
-
-    fun setCustomBackground(hex: Long, isDark: Boolean) {
-        viewModelScope.launch { settingsDataStore.setCustomBackground(hex, isDark) }
-    }
-
-    fun setStartupTab(tab: StartupTab) {
-        viewModelScope.launch { settingsDataStore.setStartupTab(tab) }
-    }
-
-    fun setCompactCards(enabled: Boolean) {
-        viewModelScope.launch { settingsDataStore.setCompactCards(enabled) }
-    }
-
-    fun setAmbientMode(enabled: Boolean) {
-        viewModelScope.launch { settingsDataStore.setAmbientMode(enabled) }
-    }
-
-    fun setHapticFeedback(enabled: Boolean) {
-        viewModelScope.launch { settingsDataStore.setHapticFeedback(enabled) }
-    }
-
-    fun setDefaultPlaybackSpeed(speed: Float) {
-        viewModelScope.launch { settingsDataStore.setDefaultPlaybackSpeed(speed) }
-    }
-
-    fun setDoubleTapSeekSeconds(seconds: Int) {
-        viewModelScope.launch { settingsDataStore.setDoubleTapSeekSeconds(seconds) }
-    }
-
-    fun setSwipeBrightnessVolume(enabled: Boolean) {
-        viewModelScope.launch { settingsDataStore.setSwipeBrightnessVolume(enabled) }
-    }
-
-    fun setLongPress2xSpeed(enabled: Boolean) {
-        viewModelScope.launch { settingsDataStore.setLongPress2xSpeed(enabled) }
-    }
+    fun setThemeMode(mode: ThemeMode) { viewModelScope.launch { settingsDataStore.setThemeMode(mode) } }
+    fun setCustomAccent(hex: Long) { viewModelScope.launch { settingsDataStore.setCustomAccent(hex) } }
+    fun setCustomBackground(hex: Long, isDark: Boolean) { viewModelScope.launch { settingsDataStore.setCustomBackground(hex, isDark) } }
+    fun setStartupTab(tab: StartupTab) { viewModelScope.launch { settingsDataStore.setStartupTab(tab) } }
+    fun setCompactCards(enabled: Boolean) { viewModelScope.launch { settingsDataStore.setCompactCards(enabled) } }
+    fun setAmbientMode(enabled: Boolean) { viewModelScope.launch { settingsDataStore.setAmbientMode(enabled) } }
+    fun setHapticFeedback(enabled: Boolean) { viewModelScope.launch { settingsDataStore.setHapticFeedback(enabled) } }
+    fun setFontScale(scale: Float) { viewModelScope.launch { settingsDataStore.setFontScale(scale) } }
+    fun setCornerRadiusDp(dp: Int) { viewModelScope.launch { settingsDataStore.setCornerRadiusDp(dp) } }
+    fun setShowShorts(show: Boolean) { viewModelScope.launch { settingsDataStore.setShowShorts(show) } }
+    fun setHideShorts(hide: Boolean) { viewModelScope.launch { settingsDataStore.setHideShorts(hide) } }
+    fun setStatsForNerds(enabled: Boolean) { viewModelScope.launch { settingsDataStore.setStatsForNerds(enabled) } }
+    fun setDefaultPlaybackSpeed(speed: Float) { viewModelScope.launch { settingsDataStore.setDefaultPlaybackSpeed(speed) } }
+    fun setPitchCorrection(enabled: Boolean) { viewModelScope.launch { settingsDataStore.setPitchCorrection(enabled) } }
+    fun setDoubleTapSeekSeconds(seconds: Int) { viewModelScope.launch { settingsDataStore.setDoubleTapSeekSeconds(seconds) } }
+    fun setSwipeBrightnessVolume(enabled: Boolean) { viewModelScope.launch { settingsDataStore.setSwipeBrightnessVolume(enabled) } }
+    fun setLongPress2xSpeed(enabled: Boolean) { viewModelScope.launch { settingsDataStore.setLongPress2xSpeed(enabled) } }
+    fun setDynamicColor(enabled: Boolean) { viewModelScope.launch { settingsDataStore.setDynamicColor(enabled) } }
+    fun setWifiQuality(preset: QualityPreset) { viewModelScope.launch { settingsDataStore.setWifiQuality(preset) } }
+    fun setMobileQuality(preset: QualityPreset) { viewModelScope.launch { settingsDataStore.setMobileQuality(preset) } }
+    fun setBackgroundPlayback(enabled: Boolean) { viewModelScope.launch { settingsDataStore.setBackgroundPlayback(enabled) } }
+    fun setPipEnabled(enabled: Boolean) { viewModelScope.launch { settingsDataStore.setPipEnabled(enabled) } }
+    fun setAutoPlayNext(enabled: Boolean) { viewModelScope.launch { settingsDataStore.setAutoPlayNext(enabled) } }
+    fun setSponsorBlockEnabled(enabled: Boolean) { viewModelScope.launch { settingsDataStore.setSponsorBlockEnabled(enabled) } }
+    fun setSponsorBlockAutoSkip(autoSkip: Boolean) { viewModelScope.launch { settingsDataStore.setSponsorBlockAutoSkip(autoSkip) } }
+    fun toggleSponsorCategory(key: String, enabled: Boolean) { viewModelScope.launch { settingsDataStore.toggleSponsorCategory(key, enabled) } }
 
     fun restoreSubscriptionsCsv(rawCsv: String) {
         viewModelScope.launch {
@@ -82,46 +65,6 @@ class SettingsViewModel(
                 .onSuccess { msg -> _statusMessage.value = msg }
                 .onFailure { err -> _statusMessage.value = "CSV import failed: ${err.localizedMessage}" }
         }
-    }
-
-    fun setDynamicColor(enabled: Boolean) {
-        viewModelScope.launch { settingsDataStore.setDynamicColor(enabled) }
-    }
-
-    fun setWifiQuality(preset: QualityPreset) {
-        viewModelScope.launch { settingsDataStore.setWifiQuality(preset) }
-    }
-
-    fun setMobileQuality(preset: QualityPreset) {
-        viewModelScope.launch { settingsDataStore.setMobileQuality(preset) }
-    }
-
-    fun setBackgroundPlayback(enabled: Boolean) {
-        viewModelScope.launch { settingsDataStore.setBackgroundPlayback(enabled) }
-    }
-
-    fun setPipEnabled(enabled: Boolean) {
-        viewModelScope.launch { settingsDataStore.setPipEnabled(enabled) }
-    }
-
-    fun setAutoPlayNext(enabled: Boolean) {
-        viewModelScope.launch { settingsDataStore.setAutoPlayNext(enabled) }
-    }
-
-    fun setHideShorts(enabled: Boolean) {
-        viewModelScope.launch { settingsDataStore.setHideShorts(enabled) }
-    }
-
-    fun setSponsorBlockEnabled(enabled: Boolean) {
-        viewModelScope.launch { settingsDataStore.setSponsorBlockEnabled(enabled) }
-    }
-
-    fun setSponsorBlockAutoSkip(autoSkip: Boolean) {
-        viewModelScope.launch { settingsDataStore.setSponsorBlockAutoSkip(autoSkip) }
-    }
-
-    fun toggleSponsorCategory(key: String, enabled: Boolean) {
-        viewModelScope.launch { settingsDataStore.toggleSponsorCategory(key, enabled) }
     }
 
     fun clearWatchHistory() {
@@ -148,13 +91,8 @@ class SettingsViewModel(
         }
     }
 
-    fun showMessage(msg: String) {
-        _statusMessage.value = msg
-    }
-
-    fun clearMessage() {
-        _statusMessage.value = null
-    }
+    fun showMessage(msg: String) { _statusMessage.value = msg }
+    fun clearMessage() { _statusMessage.value = null }
 
     class Factory(
         private val settingsDataStore: SettingsDataStore,

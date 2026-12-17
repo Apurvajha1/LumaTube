@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
 
 enum class ThemeMode(val label: String, val previewBg: Long, val previewAccent: Long, val isDark: Boolean) {
-    OLED_DARK("OLED", 0xFF000000, 0xFFFF5252, true),
+    OLED_DARK("OLED", 0xFF000000, 0xFFFF4D6D, true),
     MIDNIGHT("Midnight", 0xFF0A0F1E, 0xFF4DA3FF, true),
     EMERALD("Emerald", 0xFF07140E, 0xFF34D399, true),
     AMETHYST("Amethyst", 0xFF110B1C, 0xFFA78BFA, true),
@@ -12,7 +12,7 @@ enum class ThemeMode(val label: String, val previewBg: Long, val previewAccent: 
     SUNSET("Sunset", 0xFF18100A, 0xFFFB923C, true),
     LIGHT("Light", 0xFFFAFAFC, 0xFFD93025, false),
     CUSTOM("Custom", 0xFF121216, 0xFF22D3EE, true),
-    SYSTEM("System", 0xFF202124, 0xFFFF5252, true)
+    SYSTEM("System", 0xFF202124, 0xFFFF4D6D, true)
 }
 
 enum class StartupTab(val label: String) {
@@ -173,22 +173,27 @@ data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.OLED_DARK,
     val dynamicColor: Boolean = false,
     val customAccentHex: Long = 0xFF22D3EE,
-    val customBgHex: Long = 0xFF0B0E14,
+    val customBgHex: Long = 0xFF000000,
     val customIsDark: Boolean = true,
     val startupTab: StartupTab = StartupTab.FOR_YOU,
     val compactCards: Boolean = false,
     val ambientMode: Boolean = true,
     val hapticFeedback: Boolean = true,
+    val fontScale: Float = 1.0f,
+    val cornerRadiusDp: Int = 16,
+    val showShorts: Boolean = true,
+    val hideShorts: Boolean = false,
+    val statsForNerds: Boolean = false,
     val wifiQuality: QualityPreset = QualityPreset.P720,
     val mobileQuality: QualityPreset = QualityPreset.P480,
     val defaultPlaybackSpeed: Float = 1.0f,
+    val pitchCorrection: Boolean = true,
     val doubleTapSeekSeconds: Int = 10,
     val swipeBrightnessVolume: Boolean = true,
     val longPress2xSpeed: Boolean = true,
     val backgroundPlayback: Boolean = true,
     val pipEnabled: Boolean = true,
     val autoPlayNext: Boolean = true,
-    val hideShorts: Boolean = false,
     val sponsorBlockEnabled: Boolean = true,
     val sponsorBlockAutoSkip: Boolean = true,
     val enabledSponsorCategories: Set<String> = setOf(

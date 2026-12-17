@@ -21,12 +21,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.PlaylistAdd
-import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SlowMotionVideo
 import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -35,6 +34,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,6 +58,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.lumatube.app.data.local.GoogleAccountSession
+import com.lumatube.app.data.model.AppSettings
 import com.lumatube.app.data.model.VideoItem
 import com.lumatube.app.di.AppContainer
 import com.lumatube.app.ui.auth.GoogleLoginScreen
@@ -73,8 +75,15 @@ import com.lumatube.app.ui.player.MiniPlayerBar
 import com.lumatube.app.ui.player.PlayerViewModel
 import com.lumatube.app.ui.search.SearchScreen
 import com.lumatube.app.ui.search.SearchViewModel
+import com.lumatube.app.ui.settings.AboutSettingsScreen
+import com.lumatube.app.ui.settings.AccountSettingsScreen
+import com.lumatube.app.ui.settings.AppearanceSettingsScreen
+import com.lumatube.app.ui.settings.BackupSettingsScreen
+import com.lumatube.app.ui.settings.ContentSettingsScreen
+import com.lumatube.app.ui.settings.PlayerSettingsScreen
 import com.lumatube.app.ui.settings.SettingsScreen
 import com.lumatube.app.ui.settings.SettingsViewModel
+import com.lumatube.app.ui.shorts.ShortsScreen
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -90,6 +99,9 @@ fun LumaTubeAppRoot(
     val activity = context as? Activity
     val scope = rememberCoroutineScope()
 
+    val appSettings by container.settingsDataStore.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
+    val accountSession by container.accountStore.session.collectAsStateWithLifecycle(initialValue = GoogleAccountSession())
+
     val playerViewModel: PlayerViewModel = viewModel(
         factory = PlayerViewModel.Factory(
             playerController = container.playerController,
@@ -98,6 +110,14 @@ fun LumaTubeAppRoot(
         )
     )
     val playerState by playerViewModel.playerState.collectAsStateWithLifecycle()
+
+    val settingsViewModel: SettingsViewModel = viewModel(
+        factory = SettingsViewModel.Factory(
+            settingsDataStore = container.settingsDataStore,
+            backupManager = container.backupManager,
+            libraryRepository = container.libraryRepository
+        )
+    )
 
     var isFullscreen by remember { mutableStateOf(false) }
     var menuVideo by remember { mutableStateOf<VideoItem?>(null) }
@@ -124,288 +144,342 @@ fun LumaTubeAppRoot(
         }
     }
 
-    val showBottomBar = currentRoute in setOf(AppRoutes.HOME, AppRoutes.SEARCH, AppRoutes.LIBRARY, AppRoutes.SETTINGS)
+    val topLevelRoutes = buildSet {
+        add(AppRoutes.HOME)
+        if (appSettings.showShorts) add(AppRoutes.SHORTS)
+        add(AppRoutes.SEARCH)
+        add(AppRoutes.LIBRARY)
+        add(AppRoutes.SETTINGS)
+    }
+    val showBottomBar = currentRoute in topLevelRoutes
     val hasActiveVideo = playerState.currentVideo != null
     val miniPlayerHeight = if (hasActiveVideo && !playerState.isExpanded) 74.dp else 0.dp
 
-    androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground, modifier = Modifier.fillMaxSize()) {
-    Box(modifier = Modifier.fillMaxSize()) {
-        Scaffold(
-            bottomBar = {
-                if (showBottomBar) {
-                    Column {
-                        AnimatedVisibility(
-                            visible = hasActiveVideo && !playerState.isExpanded,
-                            enter = slideInVertically(initialOffsetY = { it }),
-                            exit = slideOutVertically(targetOffsetY = { it })
-                        ) {
-                            MiniPlayerBar(
-                                state = playerState,
-                                onExpand = { container.playerController.expandPlayer() },
-                                onPlayPause = { container.playerController.togglePlayPause() },
-                                onSkipNext = { container.playerController.playNextInQueue() },
-                                onDismiss = { container.playerController.dismissPlayer() }
-                            )
-                        }
-
-                        NavigationBar(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                        ) {
-                            NavigationBarItem(
-                                selected = currentRoute == AppRoutes.HOME,
-                                onClick = {
-                                    navController.navigate(AppRoutes.HOME) {
-                                        popUpTo(AppRoutes.HOME) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
-                                icon = { Icon(Icons.Rounded.Home, contentDescription = null) },
-                                label = { Text("Home") }
-                            )
-                            NavigationBarItem(
-                                selected = currentRoute == AppRoutes.SEARCH,
-                                onClick = {
-                                    navController.navigate(AppRoutes.SEARCH) {
-                                        popUpTo(AppRoutes.HOME) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
-                                icon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                                label = { Text("Search") }
-                            )
-                            NavigationBarItem(
-                                selected = currentRoute == AppRoutes.LIBRARY,
-                                onClick = {
-                                    navController.navigate(AppRoutes.LIBRARY) {
-                                        popUpTo(AppRoutes.HOME) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
-                                icon = { Icon(Icons.Rounded.VideoLibrary, contentDescription = null) },
-                                label = { Text("Library") }
-                            )
-                            NavigationBarItem(
-                                selected = currentRoute == AppRoutes.SETTINGS,
-                                onClick = {
-                                    navController.navigate(AppRoutes.SETTINGS) {
-                                        popUpTo(AppRoutes.HOME) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
-                                icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
-                                label = { Text("Settings") }
-                            )
-                        }
-                    }
-                }
-            }
-        ) { innerPadding ->
-            NavHost(
-                navController = navController,
-                startDestination = AppRoutes.HOME,
-                modifier = Modifier.fillMaxSize()
-            ) {
-                composable(AppRoutes.HOME) {
-                    val vm: HomeViewModel = viewModel(
-                        factory = HomeViewModel.Factory(
-                            youTubeRepository = container.youTubeRepository,
-                            libraryRepository = container.libraryRepository,
-                            settingsDataStore = container.settingsDataStore,
-                            accountStore = container.accountStore,
-                            accountFeedApi = container.accountFeedApi
-                        )
-                    )
-                    HomeScreen(
-                        viewModel = vm,
-                        onVideoClick = { video, queue ->
-                            container.playerController.playVideo(video, expand = true, initialQueue = queue)
-                        },
-                        onChannelClick = { url -> navController.navigate(AppRoutes.channel(url)) },
-                        onSearchClick = { navController.navigate(AppRoutes.SEARCH) },
-                        onVideoMenuClick = { video -> menuVideo = video },
-                        bottomPadding = innerPadding.calculateBottomPadding()
-                    )
-                }
-
-                composable(AppRoutes.SEARCH) {
-                    val vm: SearchViewModel = viewModel(
-                        factory = SearchViewModel.Factory(
-                            youTubeRepository = container.youTubeRepository,
-                            libraryRepository = container.libraryRepository
-                        )
-                    )
-                    SearchScreen(
-                        viewModel = vm,
-                        onVideoClick = { video, queue ->
-                            container.playerController.playVideo(video, expand = true, initialQueue = queue)
-                        },
-                        onChannelClick = { url -> navController.navigate(AppRoutes.channel(url)) },
-                        onPlaylistClick = { playlist ->
-                            scope.launch {
-                                container.youTubeRepository.getPlaylistVideos(playlist.url)
-                                    .onSuccess { videos ->
-                                        videos.firstOrNull()?.let { first ->
-                                            container.playerController.playVideo(first, expand = true, initialQueue = videos)
-                                        }
-                                    }
+    Surface(
+        color = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.fillMaxSize()
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Scaffold(
+                bottomBar = {
+                    if (showBottomBar) {
+                        Column {
+                            AnimatedVisibility(
+                                visible = hasActiveVideo && !playerState.isExpanded,
+                                enter = slideInVertically(initialOffsetY = { it }),
+                                exit = slideOutVertically(targetOffsetY = { it })
+                            ) {
+                                MiniPlayerBar(
+                                    state = playerState,
+                                    onExpand = { container.playerController.expandPlayer() },
+                                    onPlayPause = { container.playerController.togglePlayPause() },
+                                    onSkipNext = { container.playerController.playNextInQueue() },
+                                    onDismiss = { container.playerController.dismissPlayer() }
+                                )
                             }
-                        },
-                        onVideoMenuClick = { video -> menuVideo = video },
-                        bottomPadding = innerPadding.calculateBottomPadding()
-                    )
-                }
 
-                composable(AppRoutes.LIBRARY) {
-                    val vm: LibraryViewModel = viewModel(
-                        factory = LibraryViewModel.Factory(container.libraryRepository)
-                    )
-                    LibraryScreen(
-                        viewModel = vm,
-                        onVideoClick = { video, queue ->
-                            container.playerController.playVideo(video, expand = true, initialQueue = queue)
-                        },
-                        onChannelClick = { url -> navController.navigate(AppRoutes.channel(url)) },
-                        onSettingsClick = { navController.navigate(AppRoutes.SETTINGS) },
-                        bottomPadding = innerPadding.calculateBottomPadding()
-                    )
+                            NavigationBar(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                            ) {
+                                NavigationBarItem(
+                                    selected = currentRoute == AppRoutes.HOME,
+                                    onClick = {
+                                        navController.navigate(AppRoutes.HOME) {
+                                            popUpTo(AppRoutes.HOME) { saveState = true }
+                                            launchSingleTop = true
+                                            restoreState = true
+                                        }
+                                    },
+                                    icon = { Icon(Icons.Rounded.Home, contentDescription = null) },
+                                    label = { Text("Home") }
+                                )
+                                if (appSettings.showShorts) {
+                                    NavigationBarItem(
+                                        selected = currentRoute == AppRoutes.SHORTS,
+                                        onClick = {
+                                            navController.navigate(AppRoutes.SHORTS) {
+                                                popUpTo(AppRoutes.HOME) { saveState = true }
+                                                launchSingleTop = true
+                                                restoreState = true
+                                            }
+                                        },
+                                        icon = { Icon(Icons.Rounded.SlowMotionVideo, contentDescription = null) },
+                                        label = { Text("Shorts") }
+                                    )
+                                }
+                                NavigationBarItem(
+                                    selected = currentRoute == AppRoutes.SEARCH,
+                                    onClick = {
+                                        navController.navigate(AppRoutes.SEARCH) {
+                                            popUpTo(AppRoutes.HOME) { saveState = true }
+                                            launchSingleTop = true
+                                            restoreState = true
+                                        }
+                                    },
+                                    icon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                                    label = { Text("Search") }
+                                )
+                                NavigationBarItem(
+                                    selected = currentRoute == AppRoutes.LIBRARY,
+                                    onClick = {
+                                        navController.navigate(AppRoutes.LIBRARY) {
+                                            popUpTo(AppRoutes.HOME) { saveState = true }
+                                            launchSingleTop = true
+                                            restoreState = true
+                                        }
+                                    },
+                                    icon = { Icon(Icons.Rounded.VideoLibrary, contentDescription = null) },
+                                    label = { Text("Library") }
+                                )
+                                NavigationBarItem(
+                                    selected = currentRoute == AppRoutes.SETTINGS,
+                                    onClick = {
+                                        navController.navigate(AppRoutes.SETTINGS) {
+                                            popUpTo(AppRoutes.HOME) { saveState = true }
+                                            launchSingleTop = true
+                                            restoreState = true
+                                        }
+                                    },
+                                    icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
+                                    label = { Text("Settings") }
+                                )
+                            }
+                        }
+                    }
                 }
-
-                composable(AppRoutes.SETTINGS) {
-                    val vm: SettingsViewModel = viewModel(
-                        factory = SettingsViewModel.Factory(
-                            settingsDataStore = container.settingsDataStore,
-                            backupManager = container.backupManager,
-                            libraryRepository = container.libraryRepository
+            ) { innerPadding ->
+                NavHost(
+                    navController = navController,
+                    startDestination = AppRoutes.HOME,
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    composable(AppRoutes.HOME) {
+                        val vm: HomeViewModel = viewModel(
+                            factory = HomeViewModel.Factory(
+                                youTubeRepository = container.youTubeRepository,
+                                libraryRepository = container.libraryRepository,
+                                settingsDataStore = container.settingsDataStore,
+                                accountStore = container.accountStore,
+                                accountFeedApi = container.accountFeedApi
+                            )
                         )
-                    )
-                    val accountSession by container.accountStore.session.collectAsStateWithLifecycle(initialValue = com.lumatube.app.data.local.GoogleAccountSession())
-                    SettingsScreen(
-                        viewModel = vm,
-                        accountSession = accountSession,
-                        onOpenGoogleLogin = { navController.navigate(AppRoutes.GOOGLE_LOGIN) },
-                        onSignOutGoogle = {
-                            scope.launch { container.accountStore.signOut() }
-                        },
-                        bottomPadding = innerPadding.calculateBottomPadding()
-                    )
-                }
+                        HomeScreen(
+                            viewModel = vm,
+                            onVideoClick = { video, queue ->
+                                container.playerController.playVideo(video, expand = true, initialQueue = queue)
+                            },
+                            onChannelClick = { url -> navController.navigate(AppRoutes.channel(url)) },
+                            onSearchClick = { navController.navigate(AppRoutes.SEARCH) },
+                            onAccountClick = { navController.navigate(AppRoutes.SETTINGS_ACCOUNT) },
+                            onVideoMenuClick = { video -> menuVideo = video },
+                            authExpired = accountSession.authExpired,
+                            bottomPadding = innerPadding.calculateBottomPadding()
+                        )
+                    }
 
-                composable(AppRoutes.GOOGLE_LOGIN) {
-                    GoogleLoginScreen(
-                        accountStore = container.accountStore,
-                        onSignedIn = { navController.popBackStack() },
-                        onBack = { navController.popBackStack() }
-                    )
-                }
-
-                composable(
-                    route = AppRoutes.CHANNEL,
-                    arguments = listOf(navArgument("channelUrl") { type = NavType.StringType })
-                ) { entry ->
-                    val encoded = entry.arguments?.getString("channelUrl").orEmpty()
-                    val url = Uri.decode(encoded)
-                    val vm: ChannelViewModel = viewModel(
-                        key = url,
-                        factory = ChannelViewModel.Factory(
-                            channelUrl = url,
+                    composable(AppRoutes.SHORTS) {
+                        ShortsScreen(
                             youTubeRepository = container.youTubeRepository,
-                            libraryRepository = container.libraryRepository
+                            accountFeedApi = container.accountFeedApi,
+                            accountStore = container.accountStore,
+                            onPlayShort = { video, queue ->
+                                container.playerController.playVideo(video, expand = true, initialQueue = queue)
+                            },
+                            bottomPadding = innerPadding.calculateBottomPadding()
                         )
-                    )
-                    ChannelScreen(
-                        viewModel = vm,
-                        onBack = { navController.popBackStack() },
-                        onVideoClick = { video, queue ->
-                            container.playerController.playVideo(video, expand = true, initialQueue = queue)
-                        },
-                        onVideoMenuClick = { video -> menuVideo = video },
-                        bottomPadding = miniPlayerHeight
-                    )
+                    }
+
+                    composable(AppRoutes.SEARCH) {
+                        val vm: SearchViewModel = viewModel(
+                            factory = SearchViewModel.Factory(
+                                youTubeRepository = container.youTubeRepository,
+                                libraryRepository = container.libraryRepository
+                            )
+                        )
+                        SearchScreen(
+                            viewModel = vm,
+                            onVideoClick = { video, queue ->
+                                container.playerController.playVideo(video, expand = true, initialQueue = queue)
+                            },
+                            onChannelClick = { url -> navController.navigate(AppRoutes.channel(url)) },
+                            onPlaylistClick = { playlist ->
+                                scope.launch {
+                                    container.youTubeRepository.getPlaylistVideos(playlist.url)
+                                        .onSuccess { videos ->
+                                            videos.firstOrNull()?.let { first ->
+                                                container.playerController.playVideo(first, expand = true, initialQueue = videos)
+                                            }
+                                        }
+                                }
+                            },
+                            onVideoMenuClick = { video -> menuVideo = video },
+                            bottomPadding = innerPadding.calculateBottomPadding()
+                        )
+                    }
+
+                    composable(AppRoutes.LIBRARY) {
+                        val vm: LibraryViewModel = viewModel(
+                            factory = LibraryViewModel.Factory(container.libraryRepository)
+                        )
+                        LibraryScreen(
+                            viewModel = vm,
+                            onVideoClick = { video, queue ->
+                                container.playerController.playVideo(video, expand = true, initialQueue = queue)
+                            },
+                            onChannelClick = { url -> navController.navigate(AppRoutes.channel(url)) },
+                            onSettingsClick = { navController.navigate(AppRoutes.SETTINGS) },
+                            bottomPadding = innerPadding.calculateBottomPadding()
+                        )
+                    }
+
+                    composable(AppRoutes.SETTINGS) {
+                        SettingsScreen(
+                            accountSession = accountSession,
+                            onNavigate = { route -> navController.navigate(route) },
+                            bottomPadding = innerPadding.calculateBottomPadding()
+                        )
+                    }
+
+                    composable(AppRoutes.SETTINGS_APPEARANCE) {
+                        AppearanceSettingsScreen(
+                            viewModel = settingsViewModel,
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(AppRoutes.SETTINGS_PLAYER) {
+                        PlayerSettingsScreen(
+                            viewModel = settingsViewModel,
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(AppRoutes.SETTINGS_CONTENT) {
+                        ContentSettingsScreen(
+                            viewModel = settingsViewModel,
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(AppRoutes.SETTINGS_ACCOUNT) {
+                        AccountSettingsScreen(
+                            accountSession = accountSession,
+                            onOpenLogin = { navController.navigate(AppRoutes.GOOGLE_LOGIN) },
+                            onSyncNow = { scope.launch { container.accountSyncManager.syncAll() } },
+                            onSignOut = { scope.launch { container.accountStore.signOut() } },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(AppRoutes.SETTINGS_BACKUP) {
+                        BackupSettingsScreen(
+                            viewModel = settingsViewModel,
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(AppRoutes.SETTINGS_ABOUT) {
+                        AboutSettingsScreen(onBack = { navController.popBackStack() })
+                    }
+
+                    composable(AppRoutes.GOOGLE_LOGIN) {
+                        GoogleLoginScreen(
+                            accountStore = container.accountStore,
+                            accountSyncManager = container.accountSyncManager,
+                            onSignedIn = { navController.popBackStack() },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(
+                        route = AppRoutes.CHANNEL,
+                        arguments = listOf(navArgument("channelUrl") { type = NavType.StringType })
+                    ) { entry ->
+                        val encoded = entry.arguments?.getString("channelUrl").orEmpty()
+                        val url = Uri.decode(encoded)
+                        val vm: ChannelViewModel = viewModel(
+                            key = url,
+                            factory = ChannelViewModel.Factory(
+                                channelUrl = url,
+                                youTubeRepository = container.youTubeRepository,
+                                libraryRepository = container.libraryRepository
+                            )
+                        )
+                        ChannelScreen(
+                            viewModel = vm,
+                            onBack = { navController.popBackStack() },
+                            onVideoClick = { video, queue ->
+                                container.playerController.playVideo(video, expand = true, initialQueue = queue)
+                            },
+                            onVideoMenuClick = { video -> menuVideo = video },
+                            bottomPadding = miniPlayerHeight
+                        )
+                    }
                 }
             }
-        }
 
-        if (!showBottomBar && hasActiveVideo && !playerState.isExpanded) {
-            MiniPlayerBar(
-                state = playerState,
-                onExpand = { container.playerController.expandPlayer() },
-                onPlayPause = { container.playerController.togglePlayPause() },
-                onSkipNext = { container.playerController.playNextInQueue() },
-                onDismiss = { container.playerController.dismissPlayer() },
-                modifier = Modifier.align(Alignment.BottomCenter)
-            )
-        }
-
-        AnimatedVisibility(
-            visible = hasActiveVideo && (playerState.isExpanded || playerState.isInPipMode),
-            enter = slideInVertically(
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = Spring.StiffnessMediumLow
-                ),
-                initialOffsetY = { it }
-            ) + fadeIn(),
-            exit = slideOutVertically(
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = Spring.StiffnessMediumLow
-                ),
-                targetOffsetY = { it }
-            ) + fadeOut()
-        ) {
-            ExpandablePlayerSheet(
-                viewModel = playerViewModel,
-                isFullscreen = isFullscreen,
-                onToggleFullscreen = { isFullscreen = !isFullscreen },
-                onEnterPip = onEnterPip,
-                onChannelClick = { url -> navController.navigate(AppRoutes.channel(url)) },
-                onAddToPlaylistClick = { video -> playlistTargetVideo = video }
-            )
-        }
-    }
-
-    menuVideo?.let { video ->
-        ModalBottomSheet(onDismissRequest = { menuVideo = null }) {
-            Column(modifier = Modifier.padding(bottom = 24.dp)) {
-                SheetActionRow(
-                    icon = Icons.Rounded.QueueMusic,
-                    label = "Add to Up Next queue",
-                    onClick = {
-                        container.playerController.addToQueue(video)
-                        menuVideo = null
-                    }
+            if (!showBottomBar && hasActiveVideo && !playerState.isExpanded) {
+                MiniPlayerBar(
+                    state = playerState,
+                    onExpand = { container.playerController.expandPlayer() },
+                    onPlayPause = { container.playerController.togglePlayPause() },
+                    onSkipNext = { container.playerController.playNextInQueue() },
+                    onDismiss = { container.playerController.dismissPlayer() },
+                    modifier = Modifier.align(Alignment.BottomCenter)
                 )
-                SheetActionRow(
-                    icon = Icons.Rounded.BookmarkBorder,
-                    label = "Save to Watch Later",
-                    onClick = {
-                        scope.launch { container.libraryRepository.toggleWatchLater(video, false) }
-                        menuVideo = null
-                    }
+            }
+
+            AnimatedVisibility(
+                visible = hasActiveVideo && (playerState.isExpanded || playerState.isInPipMode),
+                enter = slideInVertically(
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    ),
+                    initialOffsetY = { it }
+                ) + fadeIn(),
+                exit = slideOutVertically(
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    ),
+                    targetOffsetY = { it }
+                ) + fadeOut()
+            ) {
+                ExpandablePlayerSheet(
+                    viewModel = playerViewModel,
+                    isFullscreen = isFullscreen,
+                    onToggleFullscreen = { isFullscreen = !isFullscreen },
+                    onEnterPip = onEnterPip,
+                    onChannelClick = { url -> navController.navigate(AppRoutes.channel(url)) },
+                    onAddToPlaylistClick = { video -> playlistTargetVideo = video }
                 )
-                SheetActionRow(
-                    icon = Icons.Rounded.PlaylistAdd,
-                    label = "Add to playlist",
-                    onClick = {
-                        playlistTargetVideo = video
-                        menuVideo = null
+            }
+
+            menuVideo?.let { video ->
+                ModalBottomSheet(onDismissRequest = { menuVideo = null }) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+                        SheetActionRow(
+                            icon = Icons.Rounded.PlaylistAdd,
+                            label = "Add to playlist",
+                            onClick = {
+                                playlistTargetVideo = video
+                                menuVideo = null
+                            }
+                        )
                     }
+                }
+            }
+
+            playlistTargetVideo?.let { video ->
+                AddToPlaylistDialog(
+                    video = video,
+                    viewModel = playerViewModel,
+                    onDismiss = { playlistTargetVideo = null }
                 )
             }
         }
-    }
-
-    playlistTargetVideo?.let { video ->
-        AddToPlaylistDialog(
-            video = video,
-            viewModel = playerViewModel,
-            onDismiss = { playlistTargetVideo = null }
-        )
-    }
     }
 }
 

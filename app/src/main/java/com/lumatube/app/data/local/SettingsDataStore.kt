@@ -31,16 +31,21 @@ class SettingsDataStore(private val context: Context) {
         val COMPACT_CARDS = booleanPreferencesKey("compact_cards")
         val AMBIENT_MODE = booleanPreferencesKey("ambient_mode")
         val HAPTIC_FEEDBACK = booleanPreferencesKey("haptic_feedback")
+        val FONT_SCALE = floatPreferencesKey("font_scale")
+        val CORNER_RADIUS = intPreferencesKey("corner_radius_dp")
+        val SHOW_SHORTS = booleanPreferencesKey("show_shorts")
+        val HIDE_SHORTS = booleanPreferencesKey("hide_shorts")
+        val STATS_FOR_NERDS = booleanPreferencesKey("stats_for_nerds")
         val WIFI_QUALITY = intPreferencesKey("wifi_quality")
         val MOBILE_QUALITY = intPreferencesKey("mobile_quality")
         val DEFAULT_SPEED = floatPreferencesKey("default_playback_speed")
+        val PITCH_CORRECTION = booleanPreferencesKey("pitch_correction")
         val DOUBLE_TAP_SEEK = intPreferencesKey("double_tap_seek_seconds")
         val SWIPE_BRIGHTNESS_VOLUME = booleanPreferencesKey("swipe_brightness_volume")
         val LONG_PRESS_2X = booleanPreferencesKey("long_press_2x_speed")
         val BACKGROUND_PLAYBACK = booleanPreferencesKey("background_playback")
         val PIP_ENABLED = booleanPreferencesKey("pip_enabled")
         val AUTO_PLAY_NEXT = booleanPreferencesKey("auto_play_next")
-        val HIDE_SHORTS = booleanPreferencesKey("hide_shorts")
         val SB_ENABLED = booleanPreferencesKey("sb_enabled")
         val SB_AUTO_SKIP = booleanPreferencesKey("sb_auto_skip")
         val SB_CATEGORIES = stringSetPreferencesKey("sb_categories")
@@ -53,13 +58,14 @@ class SettingsDataStore(private val context: Context) {
             SponsorCategory.OUTRO.key,
             SponsorCategory.SELF_PROMO.key
         )
+        val showShorts = prefs[Keys.SHOW_SHORTS] ?: !(prefs[Keys.HIDE_SHORTS] ?: false)
         AppSettings(
             themeMode = prefs[Keys.THEME_MODE]
                 ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
                 ?: ThemeMode.OLED_DARK,
             dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: false,
             customAccentHex = prefs[Keys.CUSTOM_ACCENT] ?: 0xFF22D3EE,
-            customBgHex = prefs[Keys.CUSTOM_BG] ?: 0xFF0B0E14,
+            customBgHex = prefs[Keys.CUSTOM_BG] ?: 0xFF000000,
             customIsDark = prefs[Keys.CUSTOM_IS_DARK] ?: true,
             startupTab = prefs[Keys.STARTUP_TAB]
                 ?.let { runCatching { StartupTab.valueOf(it) }.getOrNull() }
@@ -67,37 +73,35 @@ class SettingsDataStore(private val context: Context) {
             compactCards = prefs[Keys.COMPACT_CARDS] ?: false,
             ambientMode = prefs[Keys.AMBIENT_MODE] ?: true,
             hapticFeedback = prefs[Keys.HAPTIC_FEEDBACK] ?: true,
+            fontScale = prefs[Keys.FONT_SCALE] ?: 1.0f,
+            cornerRadiusDp = prefs[Keys.CORNER_RADIUS] ?: 16,
+            showShorts = showShorts,
+            hideShorts = !showShorts,
+            statsForNerds = prefs[Keys.STATS_FOR_NERDS] ?: false,
             wifiQuality = QualityPreset.fromHeight(prefs[Keys.WIFI_QUALITY] ?: QualityPreset.P720.heightPx),
             mobileQuality = QualityPreset.fromHeight(prefs[Keys.MOBILE_QUALITY] ?: QualityPreset.P480.heightPx),
             defaultPlaybackSpeed = prefs[Keys.DEFAULT_SPEED] ?: 1.0f,
+            pitchCorrection = prefs[Keys.PITCH_CORRECTION] ?: true,
             doubleTapSeekSeconds = prefs[Keys.DOUBLE_TAP_SEEK] ?: 10,
             swipeBrightnessVolume = prefs[Keys.SWIPE_BRIGHTNESS_VOLUME] ?: true,
             longPress2xSpeed = prefs[Keys.LONG_PRESS_2X] ?: true,
             backgroundPlayback = prefs[Keys.BACKGROUND_PLAYBACK] ?: true,
             pipEnabled = prefs[Keys.PIP_ENABLED] ?: true,
             autoPlayNext = prefs[Keys.AUTO_PLAY_NEXT] ?: true,
-            hideShorts = prefs[Keys.HIDE_SHORTS] ?: false,
             sponsorBlockEnabled = prefs[Keys.SB_ENABLED] ?: true,
             sponsorBlockAutoSkip = prefs[Keys.SB_AUTO_SKIP] ?: true,
             enabledSponsorCategories = prefs[Keys.SB_CATEGORIES] ?: defaultCategories
         )
     }
 
-    suspend fun setThemeMode(mode: ThemeMode) {
-        context.settingsDataStore.edit { it[Keys.THEME_MODE] = mode.name }
-    }
-
-    suspend fun setDynamicColor(enabled: Boolean) {
-        context.settingsDataStore.edit { it[Keys.DYNAMIC_COLOR] = enabled }
-    }
-
+    suspend fun setThemeMode(mode: ThemeMode) { context.settingsDataStore.edit { it[Keys.THEME_MODE] = mode.name } }
+    suspend fun setDynamicColor(enabled: Boolean) { context.settingsDataStore.edit { it[Keys.DYNAMIC_COLOR] = enabled } }
     suspend fun setCustomAccent(hex: Long) {
         context.settingsDataStore.edit {
             it[Keys.CUSTOM_ACCENT] = hex
             it[Keys.THEME_MODE] = ThemeMode.CUSTOM.name
         }
     }
-
     suspend fun setCustomBackground(hex: Long, isDark: Boolean) {
         context.settingsDataStore.edit {
             it[Keys.CUSTOM_BG] = hex
@@ -105,71 +109,32 @@ class SettingsDataStore(private val context: Context) {
             it[Keys.THEME_MODE] = ThemeMode.CUSTOM.name
         }
     }
-
-    suspend fun setStartupTab(tab: StartupTab) {
-        context.settingsDataStore.edit { it[Keys.STARTUP_TAB] = tab.name }
+    suspend fun setStartupTab(tab: StartupTab) { context.settingsDataStore.edit { it[Keys.STARTUP_TAB] = tab.name } }
+    suspend fun setCompactCards(enabled: Boolean) { context.settingsDataStore.edit { it[Keys.COMPACT_CARDS] = enabled } }
+    suspend fun setAmbientMode(enabled: Boolean) { context.settingsDataStore.edit { it[Keys.AMBIENT_MODE] = enabled } }
+    suspend fun setHapticFeedback(enabled: Boolean) { context.settingsDataStore.edit { it[Keys.HAPTIC_FEEDBACK] = enabled } }
+    suspend fun setFontScale(scale: Float) { context.settingsDataStore.edit { it[Keys.FONT_SCALE] = scale } }
+    suspend fun setCornerRadiusDp(dp: Int) { context.settingsDataStore.edit { it[Keys.CORNER_RADIUS] = dp } }
+    suspend fun setShowShorts(show: Boolean) {
+        context.settingsDataStore.edit {
+            it[Keys.SHOW_SHORTS] = show
+            it[Keys.HIDE_SHORTS] = !show
+        }
     }
-
-    suspend fun setCompactCards(enabled: Boolean) {
-        context.settingsDataStore.edit { it[Keys.COMPACT_CARDS] = enabled }
-    }
-
-    suspend fun setAmbientMode(enabled: Boolean) {
-        context.settingsDataStore.edit { it[Keys.AMBIENT_MODE] = enabled }
-    }
-
-    suspend fun setHapticFeedback(enabled: Boolean) {
-        context.settingsDataStore.edit { it[Keys.HAPTIC_FEEDBACK] = enabled }
-    }
-
-    suspend fun setWifiQuality(preset: QualityPreset) {
-        context.settingsDataStore.edit { it[Keys.WIFI_QUALITY] = preset.heightPx }
-    }
-
-    suspend fun setMobileQuality(preset: QualityPreset) {
-        context.settingsDataStore.edit { it[Keys.MOBILE_QUALITY] = preset.heightPx }
-    }
-
-    suspend fun setDefaultPlaybackSpeed(speed: Float) {
-        context.settingsDataStore.edit { it[Keys.DEFAULT_SPEED] = speed }
-    }
-
-    suspend fun setDoubleTapSeekSeconds(seconds: Int) {
-        context.settingsDataStore.edit { it[Keys.DOUBLE_TAP_SEEK] = seconds }
-    }
-
-    suspend fun setSwipeBrightnessVolume(enabled: Boolean) {
-        context.settingsDataStore.edit { it[Keys.SWIPE_BRIGHTNESS_VOLUME] = enabled }
-    }
-
-    suspend fun setLongPress2xSpeed(enabled: Boolean) {
-        context.settingsDataStore.edit { it[Keys.LONG_PRESS_2X] = enabled }
-    }
-
-    suspend fun setBackgroundPlayback(enabled: Boolean) {
-        context.settingsDataStore.edit { it[Keys.BACKGROUND_PLAYBACK] = enabled }
-    }
-
-    suspend fun setPipEnabled(enabled: Boolean) {
-        context.settingsDataStore.edit { it[Keys.PIP_ENABLED] = enabled }
-    }
-
-    suspend fun setAutoPlayNext(enabled: Boolean) {
-        context.settingsDataStore.edit { it[Keys.AUTO_PLAY_NEXT] = enabled }
-    }
-
-    suspend fun setHideShorts(enabled: Boolean) {
-        context.settingsDataStore.edit { it[Keys.HIDE_SHORTS] = enabled }
-    }
-
-    suspend fun setSponsorBlockEnabled(enabled: Boolean) {
-        context.settingsDataStore.edit { it[Keys.SB_ENABLED] = enabled }
-    }
-
-    suspend fun setSponsorBlockAutoSkip(autoSkip: Boolean) {
-        context.settingsDataStore.edit { it[Keys.SB_AUTO_SKIP] = autoSkip }
-    }
-
+    suspend fun setHideShorts(hide: Boolean) = setShowShorts(!hide)
+    suspend fun setStatsForNerds(enabled: Boolean) { context.settingsDataStore.edit { it[Keys.STATS_FOR_NERDS] = enabled } }
+    suspend fun setWifiQuality(preset: QualityPreset) { context.settingsDataStore.edit { it[Keys.WIFI_QUALITY] = preset.heightPx } }
+    suspend fun setMobileQuality(preset: QualityPreset) { context.settingsDataStore.edit { it[Keys.MOBILE_QUALITY] = preset.heightPx } }
+    suspend fun setDefaultPlaybackSpeed(speed: Float) { context.settingsDataStore.edit { it[Keys.DEFAULT_SPEED] = speed } }
+    suspend fun setPitchCorrection(enabled: Boolean) { context.settingsDataStore.edit { it[Keys.PITCH_CORRECTION] = enabled } }
+    suspend fun setDoubleTapSeekSeconds(seconds: Int) { context.settingsDataStore.edit { it[Keys.DOUBLE_TAP_SEEK] = seconds } }
+    suspend fun setSwipeBrightnessVolume(enabled: Boolean) { context.settingsDataStore.edit { it[Keys.SWIPE_BRIGHTNESS_VOLUME] = enabled } }
+    suspend fun setLongPress2xSpeed(enabled: Boolean) { context.settingsDataStore.edit { it[Keys.LONG_PRESS_2X] = enabled } }
+    suspend fun setBackgroundPlayback(enabled: Boolean) { context.settingsDataStore.edit { it[Keys.BACKGROUND_PLAYBACK] = enabled } }
+    suspend fun setPipEnabled(enabled: Boolean) { context.settingsDataStore.edit { it[Keys.PIP_ENABLED] = enabled } }
+    suspend fun setAutoPlayNext(enabled: Boolean) { context.settingsDataStore.edit { it[Keys.AUTO_PLAY_NEXT] = enabled } }
+    suspend fun setSponsorBlockEnabled(enabled: Boolean) { context.settingsDataStore.edit { it[Keys.SB_ENABLED] = enabled } }
+    suspend fun setSponsorBlockAutoSkip(autoSkip: Boolean) { context.settingsDataStore.edit { it[Keys.SB_AUTO_SKIP] = autoSkip } }
     suspend fun toggleSponsorCategory(categoryKey: String, enabled: Boolean) {
         context.settingsDataStore.edit { prefs ->
             val current = prefs[Keys.SB_CATEGORIES]?.toMutableSet() ?: mutableSetOf(

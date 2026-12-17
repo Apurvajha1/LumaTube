@@ -9,6 +9,7 @@ import com.lumatube.app.data.remote.OkHttpDownloader
 import com.lumatube.app.data.remote.SponsorBlockApi
 import com.lumatube.app.data.remote.YouTubeAccountFeedApi
 import com.lumatube.app.data.remote.YouTubeRepository
+import com.lumatube.app.data.repository.AccountSyncManager
 import com.lumatube.app.data.repository.BackupManager
 import com.lumatube.app.data.repository.LibraryRepository
 import com.lumatube.app.player.PlayerController
@@ -46,6 +47,7 @@ class AppContainer(context: Context) {
     val accountFeedApi: YouTubeAccountFeedApi = YouTubeAccountFeedApi(okHttpClient, accountStore, json)
     val sponsorBlockApi: SponsorBlockApi = SponsorBlockApi(okHttpClient, json)
     val libraryRepository: LibraryRepository = LibraryRepository(database)
+    val accountSyncManager: AccountSyncManager = AccountSyncManager(accountStore, accountFeedApi, libraryRepository)
     val backupManager: BackupManager = BackupManager(database, json)
     val playerController: PlayerController = PlayerController(
         context = context.applicationContext,

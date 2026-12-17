@@ -3,7 +3,9 @@ package com.lumatube.app.data.local
 import android.content.Context
 import android.webkit.CookieManager
 import androidx.compose.runtime.Immutable
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -15,7 +17,11 @@ private val Context.accountDataStore by preferencesDataStore(name = "lumatube_ac
 data class GoogleAccountSession(
     val isSignedIn: Boolean = false,
     val displayName: String = "",
-    val youtubeCookie: String = ""
+    val youtubeCookie: String = "",
+    val isSyncing: Boolean = false,
+    val authExpired: Boolean = false,
+    val lastSyncSummary: String = "",
+    val lastSyncAtMs: Long = 0L
 )
 
 class AccountStore(private val context: Context) {
@@ -23,11 +29,17 @@ class AccountStore(private val context: Context) {
     private object Keys {
         val DISPLAY_NAME = stringPreferencesKey("display_name")
         val YOUTUBE_COOKIE = stringPreferencesKey("youtube_cookie")
+        val LAST_SYNC_SUMMARY = stringPreferencesKey("last_sync_summary")
+        val LAST_SYNC_AT = longPreferencesKey("last_sync_at")
+        val AUTH_EXPIRED = booleanPreferencesKey("auth_expired")
     }
 
     @Volatile
     var cachedCookie: String = ""
         private set
+
+    @Volatile
+    var isSyncingNow: Boolean = false
 
     val session: Flow<GoogleAccountSession> = context.accountDataStore.data.map { prefs ->
         val cookie = prefs[Keys.YOUTUBE_COOKIE].orEmpty()
@@ -35,7 +47,11 @@ class AccountStore(private val context: Context) {
         GoogleAccountSession(
             isSignedIn = cookie.isNotBlank(),
             displayName = prefs[Keys.DISPLAY_NAME].orEmpty(),
-            youtubeCookie = cookie
+            youtubeCookie = cookie,
+            isSyncing = isSyncingNow,
+            authExpired = prefs[Keys.AUTH_EXPIRED] ?: false,
+            lastSyncSummary = prefs[Keys.LAST_SYNC_SUMMARY].orEmpty(),
+            lastSyncAtMs = prefs[Keys.LAST_SYNC_AT] ?: 0L
         )
     }
 
@@ -44,14 +60,27 @@ class AccountStore(private val context: Context) {
         context.accountDataStore.edit { prefs ->
             prefs[Keys.DISPLAY_NAME] = displayName.ifBlank { "Google Account" }
             prefs[Keys.YOUTUBE_COOKIE] = cookie
+            prefs[Keys.AUTH_EXPIRED] = false
+        }
+    }
+
+    suspend fun updateSyncResult(summary: String, authExpired: Boolean = false) {
+        context.accountDataStore.edit { prefs ->
+            prefs[Keys.LAST_SYNC_SUMMARY] = summary
+            prefs[Keys.LAST_SYNC_AT] = System.currentTimeMillis()
+            prefs[Keys.AUTH_EXPIRED] = authExpired
         }
     }
 
     suspend fun signOut() {
         cachedCookie = ""
+        isSyncingNow = false
         context.accountDataStore.edit { prefs ->
             prefs.remove(Keys.DISPLAY_NAME)
             prefs.remove(Keys.YOUTUBE_COOKIE)
+            prefs.remove(Keys.LAST_SYNC_SUMMARY)
+            prefs.remove(Keys.LAST_SYNC_AT)
+            prefs.remove(Keys.AUTH_EXPIRED)
         }
         runCatching {
             val cm = CookieManager.getInstance()

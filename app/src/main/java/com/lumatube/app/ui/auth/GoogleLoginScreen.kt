@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.viewinterop.AndroidView
 import com.lumatube.app.data.local.AccountStore
+import com.lumatube.app.data.repository.AccountSyncManager
 import kotlinx.coroutines.launch
 
 @SuppressLint("SetJavaScriptEnabled")
@@ -43,31 +44,56 @@ import kotlinx.coroutines.launch
 @Composable
 fun GoogleLoginScreen(
     accountStore: AccountStore,
+    accountSyncManager: AccountSyncManager? = null,
     onSignedIn: () -> Unit,
     onBack: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
     var progress by remember { mutableIntStateOf(0) }
     var captured by remember { mutableStateOf(false) }
-    var webViewRef by remember { mutableStateOf<WebView?>(null) }
 
-    fun tryCaptureSession(url: String?, title: String?) {
-        if (captured) return
+    fun collectMergedCookies(): String {
         val cm = CookieManager.getInstance()
-        val ytCookies = cm.getCookie("https://www.youtube.com").orEmpty()
-        val mCookies = cm.getCookie("https://m.youtube.com").orEmpty()
-        val combined = if (ytCookies.length >= mCookies.length) ytCookies else mCookies
+        val domains = listOf(
+            "https://www.youtube.com",
+            "https://m.youtube.com",
+            "https://accounts.google.com"
+        )
+        val merged = LinkedHashMap<String, String>()
+        for (domain in domains) {
+            val raw = cm.getCookie(domain).orEmpty()
+            raw.split(";").forEach { part ->
+                val trimmed = part.trim()
+                val eq = trimmed.indexOf('=')
+                if (eq > 0) {
+                    val key = trimmed.substring(0, eq).trim()
+                    val value = trimmed.substring(eq + 1).trim()
+                    if (key.isNotEmpty() && value.isNotEmpty()) {
+                        merged[key] = value
+                    }
+                }
+            }
+        }
+        return merged.entries.joinToString("; ") { "${it.key}=${it.value}" }
+    }
+
+    fun tryCaptureSession(url: String?, title: String?, force: Boolean = false) {
+        if (captured) return
+        val combined = collectMergedCookies()
         val hasAuth = combined.contains("SAPISID=") ||
             combined.contains("__Secure-3PAPISID=") ||
-            combined.contains("LOGIN_INFO=") ||
-            combined.contains("SID=")
+            combined.contains("__Secure-1PAPISID=")
         val onYouTube = url.orEmpty().contains("youtube.com") && !url.orEmpty().contains("accounts.google.com")
-        if (hasAuth && onYouTube) {
+        if ((hasAuth && onYouTube) || (force && hasAuth)) {
             captured = true
-            cm.flush()
+            CookieManager.getInstance().flush()
             scope.launch {
                 val name = title?.takeIf { it.isNotBlank() && !it.contains("YouTube", true) } ?: "Google Account"
                 accountStore.saveSession(name, combined)
+                // Kick off full library import right after login
+                accountSyncManager?.let { manager ->
+                    launch { manager.syncAll() }
+                }
                 onSignedIn()
             }
         }
@@ -83,18 +109,7 @@ fun GoogleLoginScreen(
                     }
                 },
                 actions = {
-                    TextButton(
-                        onClick = {
-                            val cm = CookieManager.getInstance()
-                            val cookie = cm.getCookie("https://www.youtube.com").orEmpty()
-                            if (cookie.isNotBlank()) {
-                                scope.launch {
-                                    accountStore.saveSession("Google Account", cookie)
-                                    onSignedIn()
-                                }
-                            }
-                        }
-                    ) {
+                    TextButton(onClick = { tryCaptureSession("https://www.youtube.com", null, force = true) }) {
                         Icon(Icons.Rounded.Check, contentDescription = null)
                         Text(" Done")
                     }
@@ -152,8 +167,7 @@ fun GoogleLoginScreen(
                                 }
                             }
 
-                            loadUrl("https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fm.youtube.com%2F")
-                            webViewRef = this
+                            loadUrl("https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F")
                         }
                     },
                     onRelease = { webView ->
