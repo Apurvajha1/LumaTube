@@ -591,9 +591,16 @@ fun ExpandablePlayerSheet(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    val targetStream = state.videoDetails?.adaptiveVideoStreams?.firstOrNull { it.label == label }
-                                        ?: state.videoDetails?.progressiveStreams?.firstOrNull { it.label == label }
-                                    viewModel.playerController.selectQuality(targetStream)
+                                    val targetStream = if (label == "Auto") {
+                                        state.videoDetails?.adaptiveVideoStreams?.firstOrNull()
+                                            ?: state.videoDetails?.progressiveStreams?.firstOrNull()
+                                    } else {
+                                        state.videoDetails?.adaptiveVideoStreams?.firstOrNull { it.label == label }
+                                            ?: state.videoDetails?.progressiveStreams?.firstOrNull { it.label == label }
+                                    }
+                                    if (targetStream != null) {
+                                        viewModel.playerController.selectQuality(targetStream)
+                                    }
                                     showQualityDialog = false
                                 }
                                 .padding(vertical = 8.dp)
