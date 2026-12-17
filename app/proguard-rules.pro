@@ -19,3 +19,9 @@
 -dontwarn okhttp3.**
 -dontwarn okio.**
 -dontwarn javax.annotation.**
+
+# Ignore desktop JVM classes referenced by Rhino inside NewPipeExtractor
+-dontwarn javax.script.**
+-dontwarn jdk.dynalink.**
+-dontwarn org.mozilla.javascript.engine.**
+-dontwarn org.mozilla.javascript.optimizer.**
