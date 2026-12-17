@@ -74,10 +74,10 @@ object FormatUtils {
         if (Regex("^[a-zA-Z0-9_-]{11}$").matches(trimmed)) return trimmed
         val patterns = listOf(
             Regex("[?&]v=([a-zA-Z0-9_-]{11})"),
-            Regex("youtu\.be/([a-zA-Z0-9_-]{11})"),
-            Regex("youtube\.com/shorts/([a-zA-Z0-9_-]{11})"),
-            Regex("youtube\.com/embed/([a-zA-Z0-9_-]{11})"),
-            Regex("youtube\.com/live/([a-zA-Z0-9_-]{11})")
+            Regex("youtu\\.be/([a-zA-Z0-9_-]{11})"),
+            Regex("youtube\\.com/shorts/([a-zA-Z0-9_-]{11})"),
+            Regex("youtube\\.com/embed/([a-zA-Z0-9_-]{11})"),
+            Regex("youtube\\.com/live/([a-zA-Z0-9_-]{11})")
         )
         for (regex in patterns) {
             val match = regex.find(trimmed)
