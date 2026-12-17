@@ -1,0 +1,13 @@
+package com.lumatube.app.ui.navigation
+
+import android.net.Uri
+
+object AppRoutes {
+    const val HOME = "home"
+    const val SEARCH = "search"
+    const val LIBRARY = "library"
+    const val SETTINGS = "settings"
+    const val CHANNEL = "channel/{channelUrl}"
+
+    fun channel(channelUrl: String): String = "channel/${Uri.encode(channelUrl)}"
+}

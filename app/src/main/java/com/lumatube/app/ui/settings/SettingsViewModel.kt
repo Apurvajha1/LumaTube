@@ -1,0 +1,98 @@
+package com.lumatube.app.ui.settings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.lumatube.app.data.local.SettingsDataStore
+import com.lumatube.app.data.model.AppSettings
+import com.lumatube.app.data.model.QualityPreset
+import com.lumatube.app.data.model.ThemeMode
+import com.lumatube.app.data.repository.BackupManager
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+class SettingsViewModel(
+    private val settingsDataStore: SettingsDataStore,
+    private val backupManager: BackupManager
+) : ViewModel() {
+
+    val settings: StateFlow<AppSettings> = settingsDataStore.settings.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000L),
+        initialValue = AppSettings()
+    )
+
+    private val _statusMessage = MutableStateFlow<String?>(null)
+    val statusMessage: StateFlow<String?> = _statusMessage.asStateFlow()
+
+    fun setThemeMode(mode: ThemeMode) {
+        viewModelScope.launch { settingsDataStore.setThemeMode(mode) }
+    }
+
+    fun setDynamicColor(enabled: Boolean) {
+        viewModelScope.launch { settingsDataStore.setDynamicColor(enabled) }
+    }
+
+    fun setWifiQuality(preset: QualityPreset) {
+        viewModelScope.launch { settingsDataStore.setWifiQuality(preset) }
+    }
+
+    fun setMobileQuality(preset: QualityPreset) {
+        viewModelScope.launch { settingsDataStore.setMobileQuality(preset) }
+    }
+
+    fun setBackgroundPlayback(enabled: Boolean) {
+        viewModelScope.launch { settingsDataStore.setBackgroundPlayback(enabled) }
+    }
+
+    fun setPipEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsDataStore.setPipEnabled(enabled) }
+    }
+
+    fun setAutoPlayNext(enabled: Boolean) {
+        viewModelScope.launch { settingsDataStore.setAutoPlayNext(enabled) }
+    }
+
+    fun setSponsorBlockEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsDataStore.setSponsorBlockEnabled(enabled) }
+    }
+
+    fun setSponsorBlockAutoSkip(autoSkip: Boolean) {
+        viewModelScope.launch { settingsDataStore.setSponsorBlockAutoSkip(autoSkip) }
+    }
+
+    fun toggleSponsorCategory(key: String, enabled: Boolean) {
+        viewModelScope.launch { settingsDataStore.toggleSponsorCategory(key, enabled) }
+    }
+
+    suspend fun generateBackupJson(): Result<String> = backupManager.exportToJson()
+
+    fun restoreFromJson(rawJson: String) {
+        viewModelScope.launch {
+            backupManager.importFromJson(rawJson)
+                .onSuccess { msg -> _statusMessage.value = msg }
+                .onFailure { err -> _statusMessage.value = "Import failed: ${err.localizedMessage}" }
+        }
+    }
+
+    fun showMessage(msg: String) {
+        _statusMessage.value = msg
+    }
+
+    fun clearMessage() {
+        _statusMessage.value = null
+    }
+
+    class Factory(
+        private val settingsDataStore: SettingsDataStore,
+        private val backupManager: BackupManager
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T =
+            SettingsViewModel(settingsDataStore, backupManager) as T
+    }
+}
