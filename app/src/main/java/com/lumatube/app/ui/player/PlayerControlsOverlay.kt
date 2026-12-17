@@ -31,6 +31,8 @@ import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PictureInPictureAlt
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -56,8 +58,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lumatube.app.player.ActivePlayerState
@@ -70,6 +74,16 @@ fun PlayerControlsOverlay(
     enabledSponsorCategories: Set<String>,
     isZoomedFill: Boolean,
     isFullscreen: Boolean,
+    doubleTapSeekSeconds: Int = 10,
+    swipeBrightnessVolumeEnabled: Boolean = true,
+    longPress2xEnabled: Boolean = true,
+    hapticFeedbackEnabled: Boolean = true,
+    isControlsLocked: Boolean = false,
+    onToggleControlsLocked: () -> Unit = {},
+    onDragMinimize: (Float) -> Unit = {},
+    onDragMinimizeEnd: () -> Unit = {},
+    onDragMinimizeCancel: () -> Unit = {},
+    onLongPress2xChanged: (Boolean) -> Unit = {},
     onToggleZoomFill: (Boolean) -> Unit,
     onToggleFullscreen: () -> Unit,
     onCollapse: () -> Unit,
@@ -87,6 +101,7 @@ fun PlayerControlsOverlay(
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
+    val haptics = LocalHapticFeedback.current
     val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     val maxVolume = remember { audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
 
@@ -95,9 +110,10 @@ fun PlayerControlsOverlay(
     var gestureHudLabel by remember { mutableStateOf<String?>(null) }
     var gestureHudValue by remember { mutableFloatStateOf(0f) }
     var gestureIsBrightness by remember { mutableStateOf(true) }
+    var isHolding2x by remember { mutableStateOf(false) }
 
-    LaunchedEffect(controlsVisible, state.isPlaying) {
-        if (controlsVisible && state.isPlaying) {
+    LaunchedEffect(controlsVisible, state.isPlaying, isControlsLocked) {
+        if (controlsVisible && state.isPlaying && !isControlsLocked) {
             delay(3500L)
             controlsVisible = false
         }
@@ -120,50 +136,104 @@ fun PlayerControlsOverlay(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .pointerInput(Unit) {
+            .pointerInput(isControlsLocked, doubleTapSeekSeconds, longPress2xEnabled, hapticFeedbackEnabled) {
                 detectTapGestures(
                     onTap = { controlsVisible = !controlsVisible },
                     onDoubleTap = { offset ->
+                        if (isControlsLocked) return@detectTapGestures
+                        if (hapticFeedbackEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        val deltaMs = doubleTapSeekSeconds * 1000L
                         if (offset.x < size.width / 2f) {
-                            onSeekRelative(-10_000L)
-                            seekFeedback = "-10s"
+                            onSeekRelative(-deltaMs)
+                            seekFeedback = "-${doubleTapSeekSeconds}s"
                         } else {
-                            onSeekRelative(10_000L)
-                            seekFeedback = "+10s"
+                            onSeekRelative(deltaMs)
+                            seekFeedback = "+${doubleTapSeekSeconds}s"
+                        }
+                    },
+                    onLongPress = {
+                        if (!isControlsLocked && longPress2xEnabled && state.isPlaying) {
+                            if (hapticFeedbackEnabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            isHolding2x = true
+                            onLongPress2xChanged(true)
+                        }
+                    },
+                    onPress = {
+                        try {
+                            awaitRelease()
+                        } finally {
+                            if (isHolding2x) {
+                                isHolding2x = false
+                                onLongPress2xChanged(false)
+                            }
                         }
                     }
                 )
             }
-            .pointerInput(Unit) {
-                detectVerticalDragGestures { change, dragAmount ->
-                    val isLeftSide = change.position.x < size.width / 2f
-                    val delta = -dragAmount / size.height.toFloat()
-                    if (isLeftSide && activity != null) {
-                        change.consume()
-                        val params = activity.window.attributes
-                        val current = if (params.screenBrightness < 0f) 0.5f else params.screenBrightness
-                        val next = (current + delta * 1.4f).coerceIn(0.05f, 1.0f)
-                        params.screenBrightness = next
-                        activity.window.attributes = params
-                        gestureIsBrightness = true
-                        gestureHudValue = next
-                        gestureHudLabel = "${(next * 100).toInt()}%"
-                    } else {
-                        change.consume()
-                        val currentVol = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / maxVolume.toFloat()
-                        val nextVol = (currentVol + delta * 1.6f).coerceIn(0f, 1f)
-                        audioManager.setStreamVolume(
-                            AudioManager.STREAM_MUSIC,
-                            (nextVol * maxVolume).toInt(),
-                            0
-                        )
-                        gestureIsBrightness = false
-                        gestureHudValue = nextVol
-                        gestureHudLabel = "${(nextVol * 100).toInt()}%"
+            .pointerInput(isFullscreen, isControlsLocked, swipeBrightnessVolumeEnabled) {
+                if (isControlsLocked) return@pointerInput
+                var activeMode = 0 // 0 = undecided, 1 = minimize, 2 = brightness, 3 = volume
+                detectVerticalDragGestures(
+                    onDragStart = { startOffset ->
+                        val fractionX = startOffset.x / size.width.toFloat().coerceAtLeast(1f)
+                        activeMode = when {
+                            swipeBrightnessVolumeEnabled && fractionX < 0.2f -> 2
+                            swipeBrightnessVolumeEnabled && fractionX > 0.8f -> 3
+                            !isFullscreen -> 1
+                            swipeBrightnessVolumeEnabled && fractionX < 0.5f -> 2
+                            swipeBrightnessVolumeEnabled -> 3
+                            else -> 0
+                        }
+                    },
+                    onVerticalDrag = { change, dragAmount ->
+                        when (activeMode) {
+                            1 -> {
+                                // YouTube-style drag-down from anywhere in the center 60% minimizes back to Home
+                                change.consume()
+                                onDragMinimize(dragAmount)
+                            }
+                            2 -> {
+                                if (activity != null) {
+                                    change.consume()
+                                    val delta = -dragAmount / size.height.toFloat()
+                                    val params = activity.window.attributes
+                                    val current = if (params.screenBrightness < 0f) 0.5f else params.screenBrightness
+                                    val next = (current + delta * 1.4f).coerceIn(0.05f, 1.0f)
+                                    params.screenBrightness = next
+                                    activity.window.attributes = params
+                                    gestureIsBrightness = true
+                                    gestureHudValue = next
+                                    gestureHudLabel = "${(next * 100).toInt()}%"
+                                }
+                            }
+                            3 -> {
+                                change.consume()
+                                val delta = -dragAmount / size.height.toFloat()
+                                val currentVol = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / maxVolume.toFloat()
+                                val nextVol = (currentVol + delta * 1.6f).coerceIn(0f, 1f)
+                                audioManager.setStreamVolume(
+                                    AudioManager.STREAM_MUSIC,
+                                    (nextVol * maxVolume).toInt(),
+                                    0
+                                )
+                                gestureIsBrightness = false
+                                gestureHudValue = nextVol
+                                gestureHudLabel = "${(nextVol * 100).toInt()}%"
+                            }
+                        }
+                    },
+                    onDragEnd = {
+                        if (activeMode == 1) onDragMinimizeEnd()
+                        activeMode = 0
+                    },
+                    onDragCancel = {
+                        if (activeMode == 1) onDragMinimizeCancel()
+                        activeMode = 0
                     }
-                }
+                )
             }
-            .pointerInput(isZoomedFill) {
+            .pointerInput(isZoomedFill, isControlsLocked) {
+                if (isControlsLocked) return@pointerInput
                 detectTransformGestures { _, _, zoom, _ ->
                     if (zoom > 1.08f && !isZoomedFill) onToggleZoomFill(true)
                     else if (zoom < 0.92f && isZoomedFill) onToggleZoomFill(false)
@@ -180,11 +250,34 @@ fun PlayerControlsOverlay(
         }
 
         AnimatedVisibility(
+            visible = isHolding2x,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 18.dp)
+        ) {
+            Surface(
+                color = Color.Black.copy(alpha = 0.78f),
+                shape = RoundedCornerShape(20.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                ) {
+                    Text("2× Speed", color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    Icon(Icons.Rounded.FastForward, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                }
+            }
+        }
+
+        AnimatedVisibility(
             visible = seekFeedback != null,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
-                .align(if (seekFeedback == "-10s") Alignment.CenterStart else Alignment.CenterEnd)
+                .align(if (seekFeedback?.startsWith("-") == true) Alignment.CenterStart else Alignment.CenterEnd)
                 .padding(horizontal = 36.dp)
         ) {
             Surface(
@@ -196,7 +289,7 @@ fun PlayerControlsOverlay(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                 ) {
                     Icon(
-                        imageVector = if (seekFeedback == "-10s") Icons.Rounded.FastRewind else Icons.Rounded.FastForward,
+                        imageVector = if (seekFeedback?.startsWith("-") == true) Icons.Rounded.FastRewind else Icons.Rounded.FastForward,
                         contentDescription = null,
                         tint = Color.White
                     )
@@ -207,7 +300,7 @@ fun PlayerControlsOverlay(
         }
 
         AnimatedVisibility(
-            visible = gestureHudLabel != null,
+            visible = gestureHudLabel != null && !isHolding2x,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
@@ -239,7 +332,31 @@ fun PlayerControlsOverlay(
         }
 
         AnimatedVisibility(
-            visible = controlsVisible,
+            visible = controlsVisible && isControlsLocked,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 16.dp)
+        ) {
+            Surface(
+                onClick = onToggleControlsLocked,
+                color = Color.Black.copy(alpha = 0.78f),
+                shape = RoundedCornerShape(24.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    Icon(Icons.Rounded.Lock, contentDescription = "Unlock", tint = Color.White, modifier = Modifier.size(18.dp))
+                    Text("Tap to unlock controls", color = Color.White, style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+
+        AnimatedVisibility(
+            visible = controlsVisible && !isControlsLocked,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier.fillMaxSize()
@@ -251,8 +368,8 @@ fun PlayerControlsOverlay(
                         Brush.verticalGradient(
                             colors = listOf(
                                 Color.Black.copy(alpha = 0.68f),
-                                Color.Black.copy(alpha = 0.2f),
-                                Color.Black.copy(alpha = 0.75f)
+                                Color.Black.copy(alpha = 0.16f),
+                                Color.Black.copy(alpha = 0.78f)
                             )
                         )
                     )
@@ -272,6 +389,13 @@ fun PlayerControlsOverlay(
                         )
                     }
                     Spacer(Modifier.weight(1f))
+                    IconButton(onClick = onToggleControlsLocked) {
+                        Icon(
+                            Icons.Rounded.LockOpen,
+                            contentDescription = "Lock controls",
+                            tint = Color.White
+                        )
+                    }
                     IconButton(onClick = onToggleAudioOnly) {
                         Icon(
                             Icons.Rounded.Headphones,
@@ -307,13 +431,13 @@ fun PlayerControlsOverlay(
                     horizontalArrangement = Arrangement.spacedBy(24.dp)
                 ) {
                     IconButton(
-                        onClick = { onSeekRelative(-10_000L) },
+                        onClick = { onSeekRelative(-doubleTapSeekSeconds * 1000L) },
                         modifier = Modifier
                             .size(48.dp)
                             .clip(CircleShape)
                             .background(Color.Black.copy(alpha = 0.35f))
                     ) {
-                        Icon(Icons.Rounded.FastRewind, contentDescription = "Rewind 10s", tint = Color.White)
+                        Icon(Icons.Rounded.FastRewind, contentDescription = "Rewind", tint = Color.White)
                     }
 
                     IconButton(
@@ -399,27 +523,23 @@ fun PlayerControlsOverlay(
                     .align(Alignment.BottomEnd)
                     .padding(end = 16.dp, bottom = 56.dp)
             ) {
-                Text(
-                    text = "Skip ${state.activeSponsorSegment.category.replace('_', ' ')}",
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelLarge,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                )
-            }
-        } else if (state.lastSkippedMessage != null) {
-            Surface(
-                color = Color.Black.copy(alpha = 0.78f),
-                shape = RoundedCornerShape(20.dp),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 58.dp)
-            ) {
-                Text(
-                    text = state.lastSkippedMessage.orEmpty(),
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                )
+                ) {
+                    Icon(
+                        Icons.Rounded.FastForward,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "Skip ${state.activeSponsorSegment.category.replaceFirstChar { it.uppercase() }}",
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
             }
         }
     }

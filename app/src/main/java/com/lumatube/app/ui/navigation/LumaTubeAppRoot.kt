@@ -214,7 +214,9 @@ fun LumaTubeAppRoot(
                         factory = HomeViewModel.Factory(
                             youTubeRepository = container.youTubeRepository,
                             libraryRepository = container.libraryRepository,
-                            settingsDataStore = container.settingsDataStore
+                            settingsDataStore = container.settingsDataStore,
+                            accountStore = container.accountStore,
+                            accountFeedApi = container.accountFeedApi
                         )
                     )
                     HomeScreen(

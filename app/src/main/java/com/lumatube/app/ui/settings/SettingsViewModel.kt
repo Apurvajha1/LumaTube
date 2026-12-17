@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.lumatube.app.data.local.SettingsDataStore
 import com.lumatube.app.data.model.AppSettings
 import com.lumatube.app.data.model.QualityPreset
+import com.lumatube.app.data.model.StartupTab
 import com.lumatube.app.data.model.ThemeMode
 import com.lumatube.app.data.repository.BackupManager
 import com.lumatube.app.data.repository.LibraryRepository
@@ -41,6 +42,38 @@ class SettingsViewModel(
 
     fun setCustomBackground(hex: Long, isDark: Boolean) {
         viewModelScope.launch { settingsDataStore.setCustomBackground(hex, isDark) }
+    }
+
+    fun setStartupTab(tab: StartupTab) {
+        viewModelScope.launch { settingsDataStore.setStartupTab(tab) }
+    }
+
+    fun setCompactCards(enabled: Boolean) {
+        viewModelScope.launch { settingsDataStore.setCompactCards(enabled) }
+    }
+
+    fun setAmbientMode(enabled: Boolean) {
+        viewModelScope.launch { settingsDataStore.setAmbientMode(enabled) }
+    }
+
+    fun setHapticFeedback(enabled: Boolean) {
+        viewModelScope.launch { settingsDataStore.setHapticFeedback(enabled) }
+    }
+
+    fun setDefaultPlaybackSpeed(speed: Float) {
+        viewModelScope.launch { settingsDataStore.setDefaultPlaybackSpeed(speed) }
+    }
+
+    fun setDoubleTapSeekSeconds(seconds: Int) {
+        viewModelScope.launch { settingsDataStore.setDoubleTapSeekSeconds(seconds) }
+    }
+
+    fun setSwipeBrightnessVolume(enabled: Boolean) {
+        viewModelScope.launch { settingsDataStore.setSwipeBrightnessVolume(enabled) }
+    }
+
+    fun setLongPress2xSpeed(enabled: Boolean) {
+        viewModelScope.launch { settingsDataStore.setLongPress2xSpeed(enabled) }
     }
 
     fun restoreSubscriptionsCsv(rawCsv: String) {

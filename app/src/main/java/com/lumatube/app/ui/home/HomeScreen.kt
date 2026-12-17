@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -53,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -60,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lumatube.app.data.model.ThemeMode
 import com.lumatube.app.data.model.VideoItem
+import com.lumatube.app.ui.components.CompactVideoRow
 import com.lumatube.app.ui.components.EmptyState
 import com.lumatube.app.ui.components.ErrorState
 import com.lumatube.app.ui.components.VideoCard
@@ -102,9 +105,16 @@ fun HomeScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(30.dp)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(MaterialTheme.colorScheme.primary),
+                            .size(32.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    colors = listOf(
+                                        Color(0xFFFF4D6D),
+                                        Color(0xFFFF8C42)
+                                    )
+                                )
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -120,7 +130,7 @@ fun HomeScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
                         shape = RoundedCornerShape(10.dp)
                     ) {
                         Row(
@@ -128,14 +138,22 @@ fun HomeScreen(
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Icon(
-                                Icons.Rounded.Shield,
+                                imageVector = if (state.isUsingAccountFeed && state.selectedTab == HomeFeedTab.FOR_YOU) {
+                                    Icons.Rounded.AccountCircle
+                                } else {
+                                    Icons.Rounded.Shield
+                                },
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(12.dp)
                             )
                             Spacer(Modifier.width(3.dp))
                             Text(
-                                text = "Ad-Free",
+                                text = if (state.isUsingAccountFeed && state.selectedTab == HomeFeedTab.FOR_YOU) {
+                                    "YouTube Feed"
+                                } else {
+                                    "Ad-Free"
+                                },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -192,11 +210,11 @@ fun HomeScreen(
                         modifier = Modifier.padding(top = 64.dp)
                     )
                 }
-                state.selectedTab == HomeFeedTab.SUBSCRIPTIONS && state.subscriptionCount == 0 -> {
+                state.selectedTab == HomeFeedTab.SUBSCRIPTIONS && state.subscriptionCount == 0 && !state.isSignedIn -> {
                     EmptyState(
                         icon = Icons.Rounded.Subscriptions,
                         title = "No subscriptions yet",
-                        subtitle = "Subscribe to channels locally — zero Google account needed.",
+                        subtitle = "Subscribe to channels or sign in with your Google account in Settings.",
                         modifier = Modifier.padding(top = 72.dp)
                     )
                 }
@@ -218,14 +236,21 @@ fun HomeScreen(
                             items = state.videos,
                             key = { it.id }
                         ) { video ->
-                            VideoCard(
-                                video = video,
-                                onClick = { onVideoClick(video, state.videos) },
-                                onChannelClick = {
-                                    if (video.channelUrl.isNotBlank()) onChannelClick(video.channelUrl)
-                                },
-                                onMoreClick = { onVideoMenuClick(video) }
-                            )
+                            if (state.compactCards) {
+                                CompactVideoRow(
+                                    video = video,
+                                    onClick = { onVideoClick(video, state.videos) }
+                                )
+                            } else {
+                                VideoCard(
+                                    video = video,
+                                    onClick = { onVideoClick(video, state.videos) },
+                                    onChannelClick = {
+                                        if (video.channelUrl.isNotBlank()) onChannelClick(video.channelUrl)
+                                    },
+                                    onMoreClick = { onVideoMenuClick(video) }
+                                )
+                            }
                         }
 
                         if (state.isLoadingMore) {
@@ -250,72 +275,77 @@ fun HomeScreen(
 
     if (showThemeSheet) {
         ModalBottomSheet(onDismissRequest = { showThemeSheet = false }) {
-            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 8.dp)
+            ) {
                 Text(
-                    text = "Choose Theme",
+                    text = "Quick Theme Picker",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "Choose a look or customize colors in Settings.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(16.dp))
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(4),
+                    columns = GridCells.Fixed(3),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(190.dp)
+                    modifier = Modifier.height(260.dp)
                 ) {
                     items(ThemeMode.entries, key = { it.name }) { mode ->
                         val selected = state.themeMode == mode
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainer,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(14.dp))
+                                .border(
+                                    width = if (selected) 2.dp else 0.dp,
+                                    color = if (selected) Color(mode.previewAccent) else Color.Transparent,
+                                    shape = RoundedCornerShape(16.dp)
+                                )
                                 .clickable {
                                     viewModel.setThemeMode(mode)
                                     showThemeSheet = false
                                 }
-                                .padding(vertical = 4.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(50.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(mode.previewBg))
-                                    .border(
-                                        width = if (selected) 3.dp else 1.dp,
-                                        color = if (selected) Color(mode.previewAccent) else MaterialTheme.colorScheme.outline,
-                                        shape = CircleShape
-                                    ),
-                                contentAlignment = Alignment.Center
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.padding(vertical = 12.dp, horizontal = 8.dp)
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(20.dp)
+                                        .size(36.dp)
                                         .clip(CircleShape)
-                                        .background(Color(mode.previewAccent)),
+                                        .background(Color(mode.previewBg))
+                                        .border(2.dp, Color(mode.previewAccent), CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     if (selected) {
                                         Icon(
                                             Icons.Rounded.Check,
                                             contentDescription = null,
-                                            tint = Color.White,
-                                            modifier = Modifier.size(14.dp)
+                                            tint = Color(mode.previewAccent),
+                                            modifier = Modifier.size(18.dp)
                                         )
                                     }
                                 }
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = mode.label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                                )
                             }
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                text = mode.label,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                            )
                         }
                     }
                 }
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(16.dp))
             }
         }
     }

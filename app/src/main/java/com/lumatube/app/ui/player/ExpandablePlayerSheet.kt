@@ -2,10 +2,12 @@ package com.lumatube.app.ui.player
 
 import android.content.Intent
 import android.net.Uri
-import android.view.LayoutInflater
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -30,12 +32,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.AlertDialog
@@ -46,20 +51,23 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -71,6 +79,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
@@ -79,6 +88,8 @@ import com.lumatube.app.data.model.VideoItem
 import com.lumatube.app.ui.components.CompactVideoRow
 import com.lumatube.app.ui.components.ErrorState
 import com.lumatube.app.util.FormatUtils
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @kotlin.OptIn(ExperimentalMaterial3Api::class)
 @OptIn(UnstableApi::class)
@@ -97,6 +108,7 @@ fun ExpandablePlayerSheet(
     val isSubscribed by viewModel.isSubscribed.collectAsStateWithLifecycle()
     val isWatchLater by viewModel.isWatchLater.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     val video = state.currentVideo ?: return
 
@@ -105,8 +117,60 @@ fun ExpandablePlayerSheet(
     var showQualityDialog by remember { mutableStateOf(false) }
     var showSpeedDialog by remember { mutableStateOf(false) }
     var showSubtitlesDialog by remember { mutableStateOf(false) }
+    var showSleepDialog by remember { mutableStateOf(false) }
     var showQueueSheet by remember { mutableStateOf(false) }
-    var swipeOffsetY by remember { mutableFloatStateOf(0f) }
+    var isControlsLocked by remember { mutableStateOf(false) }
+    var isLooping by remember { mutableStateOf(false) }
+    var sleepTimerMinutes by remember { mutableIntStateOf(0) }
+    var previousSpeedBefore2x by remember { mutableFloatStateOf(settings.defaultPlaybackSpeed) }
+
+    val dragOffsetY = remember { Animatable(0f) }
+
+    LaunchedEffect(video.id) {
+        dragOffsetY.snapTo(0f)
+        if (settings.defaultPlaybackSpeed != 1.0f) {
+            viewModel.playerController.setPlaybackSpeed(settings.defaultPlaybackSpeed)
+        }
+    }
+
+    LaunchedEffect(isLooping) {
+        viewModel.playerController.exoPlayer.repeatMode =
+            if (isLooping) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+    }
+
+    LaunchedEffect(sleepTimerMinutes) {
+        if (sleepTimerMinutes > 0) {
+            delay(sleepTimerMinutes * 60_000L)
+            if (state.isPlaying) {
+                viewModel.playerController.togglePlayPause()
+            }
+            sleepTimerMinutes = 0
+        }
+    }
+
+    fun handleDragDelta(deltaY: Float) {
+        scope.launch {
+            val next = (dragOffsetY.value + deltaY).coerceAtLeast(0f)
+            dragOffsetY.snapTo(next)
+        }
+    }
+
+    fun handleDragFinish() {
+        scope.launch {
+            if (dragOffsetY.value > 140f) {
+                viewModel.playerController.collapsePlayer()
+                dragOffsetY.snapTo(0f)
+            } else {
+                dragOffsetY.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioLowBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                )
+            }
+        }
+    }
 
     Surface(
         color = MaterialTheme.colorScheme.background,
@@ -114,10 +178,12 @@ fun ExpandablePlayerSheet(
         modifier = modifier
             .fillMaxSize()
             .graphicsLayer {
-                translationY = swipeOffsetY.coerceAtLeast(0f)
-                val progress = (swipeOffsetY / 900f).coerceIn(0f, 0.25f)
-                scaleX = 1f - progress * 0.25f
-                scaleY = 1f - progress * 0.25f
+                val offset = dragOffsetY.value.coerceAtLeast(0f)
+                translationY = offset
+                val progress = (offset / 1000f).coerceIn(0f, 0.35f)
+                scaleX = 1f - progress * 0.2f
+                scaleY = 1f - progress * 0.2f
+                alpha = (1f - progress * 0.6f).coerceIn(0.65f, 1f)
             }
     ) {
         Column(
@@ -128,92 +194,107 @@ fun ExpandablePlayerSheet(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(if (isFullscreen) Modifier.fillMaxSize() else Modifier.aspectRatio(16f / 9f))
-                    .background(Color.Black)
-                    .pointerInput(isFullscreen) {
-                        if (!isFullscreen) {
-                            detectVerticalDragGestures(
-                                onVerticalDrag = { change, dragAmount ->
-                                    if (dragAmount > 0f) {
-                                        change.consume()
-                                        swipeOffsetY += dragAmount
-                                    }
-                                },
-                                onDragEnd = {
-                                    if (swipeOffsetY > 160f) {
-                                        viewModel.playerController.collapsePlayer()
-                                    }
-                                    swipeOffsetY = 0f
-                                },
-                                onDragCancel = { swipeOffsetY = 0f }
+                    .then(
+                        if (!isFullscreen && settings.ambientMode) {
+                            Modifier.background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color.Black,
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                                    )
+                                )
                             )
-                        }
-                    }
+                        } else Modifier.background(Color.Black)
+                    )
             ) {
-                if (state.audioOnlyMode) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        AsyncImage(
-                            model = video.thumbnailUrl,
-                            contentDescription = video.title,
-                            contentScale = ContentScale.Crop,
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(if (isFullscreen) Modifier.fillMaxSize() else Modifier.aspectRatio(16f / 9f))
+                        .background(Color.Black)
+                ) {
+                    if (state.audioOnlyMode) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            AsyncImage(
+                                model = video.thumbnailUrl,
+                                contentDescription = video.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                            Surface(
+                                color = Color.Black.copy(alpha = 0.68f),
+                                shape = RoundedCornerShape(24.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                                ) {
+                                    Icon(Icons.Rounded.Headphones, contentDescription = null, tint = Color.White)
+                                    Text("Audio-only mode", color = Color.White, style = MaterialTheme.typography.labelLarge)
+                                }
+                            }
+                        }
+                    } else {
+                        AndroidView(
+                            factory = { ctx ->
+                                PlayerView(ctx).apply {
+                                    useController = false
+                                    keepScreenOn = true
+                                    player = viewModel.playerController.exoPlayer
+                                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                                }
+                            },
+                            update = { view ->
+                                view.player = viewModel.playerController.exoPlayer
+                                view.resizeMode = if (isZoomedFill) {
+                                    AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                                } else {
+                                    AspectRatioFrameLayout.RESIZE_MODE_FIT
+                                }
+                            },
                             modifier = Modifier.fillMaxSize()
                         )
-                        Surface(
-                            color = Color.Black.copy(alpha = 0.68f),
-                            shape = RoundedCornerShape(24.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                            ) {
-                                Icon(Icons.Rounded.Headphones, contentDescription = null, tint = Color.White)
-                                Text("Audio-only mode", color = Color.White, style = MaterialTheme.typography.labelLarge)
-                            }
-                        }
                     }
-                } else {
-                    AndroidView(
-                        factory = { ctx ->
-                            PlayerView(ctx).apply {
-                                useController = false
-                                keepScreenOn = true
-                                player = viewModel.playerController.exoPlayer
-                                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                            }
-                        },
-                        update = { view ->
-                            view.player = viewModel.playerController.exoPlayer
-                            view.resizeMode = if (isZoomedFill) {
-                                AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                            } else {
-                                AspectRatioFrameLayout.RESIZE_MODE_FIT
-                            }
-                        },
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
 
-                if (!state.isInPipMode) {
-                    PlayerControlsOverlay(
-                        state = state,
-                        enabledSponsorCategories = settings.enabledSponsorCategories,
-                        isZoomedFill = isZoomedFill,
-                        isFullscreen = isFullscreen,
-                        onToggleZoomFill = { isZoomedFill = it },
-                        onToggleFullscreen = onToggleFullscreen,
-                        onCollapse = { viewModel.playerController.collapsePlayer() },
-                        onEnterPip = onEnterPip,
-                        onPlayPause = { viewModel.playerController.togglePlayPause() },
-                        onSeekTo = { viewModel.playerController.seekTo(it) },
-                        onSeekRelative = { viewModel.playerController.seekRelative(it) },
-                        onSkipNext = { viewModel.playerController.playNextInQueue() },
-                        onSkipSponsorSegment = { viewModel.playerController.skipActiveSegment() },
-                        onOpenQuality = { showQualityDialog = true },
-                        onOpenSpeed = { showSpeedDialog = true },
-                        onOpenSubtitles = { showSubtitlesDialog = true },
-                        onToggleAudioOnly = { viewModel.toggleAudioOnly() }
-                    )
+                    if (!state.isInPipMode) {
+                        PlayerControlsOverlay(
+                            state = state,
+                            enabledSponsorCategories = settings.enabledSponsorCategories,
+                            isZoomedFill = isZoomedFill,
+                            isFullscreen = isFullscreen,
+                            doubleTapSeekSeconds = settings.doubleTapSeekSeconds,
+                            swipeBrightnessVolumeEnabled = settings.swipeBrightnessVolume,
+                            longPress2xEnabled = settings.longPress2xSpeed,
+                            hapticFeedbackEnabled = settings.hapticFeedback,
+                            isControlsLocked = isControlsLocked,
+                            onToggleControlsLocked = { isControlsLocked = !isControlsLocked },
+                            onDragMinimize = { delta -> handleDragDelta(delta) },
+                            onDragMinimizeEnd = { handleDragFinish() },
+                            onDragMinimizeCancel = { handleDragFinish() },
+                            onLongPress2xChanged = { holding ->
+                                if (holding) {
+                                    previousSpeedBefore2x = state.playbackSpeed
+                                    viewModel.playerController.setPlaybackSpeed(2.0f)
+                                } else {
+                                    viewModel.playerController.setPlaybackSpeed(previousSpeedBefore2x)
+                                }
+                            },
+                            onToggleZoomFill = { isZoomedFill = it },
+                            onToggleFullscreen = onToggleFullscreen,
+                            onCollapse = { viewModel.playerController.collapsePlayer() },
+                            onEnterPip = onEnterPip,
+                            onPlayPause = { viewModel.playerController.togglePlayPause() },
+                            onSeekTo = { viewModel.playerController.seekTo(it) },
+                            onSeekRelative = { viewModel.playerController.seekRelative(it) },
+                            onSkipNext = { viewModel.playerController.playNextInQueue() },
+                            onSkipSponsorSegment = { viewModel.playerController.skipActiveSegment() },
+                            onOpenQuality = { showQualityDialog = true },
+                            onOpenSpeed = { showSpeedDialog = true },
+                            onOpenSubtitles = { showSubtitlesDialog = true },
+                            onToggleAudioOnly = { viewModel.toggleAudioOnly() }
+                        )
+                    }
                 }
             }
 
@@ -232,6 +313,18 @@ fun ExpandablePlayerSheet(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .pointerInput(Unit) {
+                                        detectVerticalDragGestures(
+                                            onVerticalDrag = { change, dragAmount ->
+                                                if (dragAmount > 0f || dragOffsetY.value > 0f) {
+                                                    change.consume()
+                                                    handleDragDelta(dragAmount)
+                                                }
+                                            },
+                                            onDragEnd = { handleDragFinish() },
+                                            onDragCancel = { handleDragFinish() }
+                                        )
+                                    }
                                     .animateContentSize()
                                     .padding(horizontal = 16.dp, vertical = 10.dp)
                             ) {
@@ -239,7 +332,7 @@ fun ExpandablePlayerSheet(
                                     modifier = Modifier
                                         .align(Alignment.CenterHorizontally)
                                         .padding(bottom = 10.dp)
-                                        .width(40.dp)
+                                        .width(42.dp)
                                         .height(4.dp)
                                         .clip(RoundedCornerShape(2.dp))
                                         .background(MaterialTheme.colorScheme.outlineVariant)
@@ -366,7 +459,7 @@ fun ExpandablePlayerSheet(
                                     item {
                                         PlayerActionPill(
                                             icon = if (isWatchLater) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                                            label = if (isWatchLater) "Saved" else "Watch Later",
+                                            label = if (isWatchLater) "Saved" else "Later",
                                             onClick = viewModel::toggleWatchLater
                                         )
                                     }
@@ -382,6 +475,20 @@ fun ExpandablePlayerSheet(
                                             icon = Icons.Rounded.Headphones,
                                             label = if (state.audioOnlyMode) "Video" else "Audio",
                                             onClick = { viewModel.toggleAudioOnly() }
+                                        )
+                                    }
+                                    item {
+                                        PlayerActionPill(
+                                            icon = if (isLooping) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                                            label = if (isLooping) "Looping" else "Loop",
+                                            onClick = { isLooping = !isLooping }
+                                        )
+                                    }
+                                    item {
+                                        PlayerActionPill(
+                                            icon = Icons.Rounded.Bedtime,
+                                            label = if (sleepTimerMinutes > 0) "${sleepTimerMinutes}m" else "Timer",
+                                            onClick = { showSleepDialog = true }
                                         )
                                     }
                                     item {
@@ -448,15 +555,14 @@ fun ExpandablePlayerSheet(
                             )
                         }
 
-                        items(state.queue.filter { it.id != video.id }.distinctBy { it.id }, key = { "upnext_${it.id}" }) { next ->
+                        items(
+                            items = state.queue.filter { it.id != video.id }.distinctBy { it.id },
+                            key = { "upnext_${it.id}" }
+                        ) { nextVideo ->
                             CompactVideoRow(
-                                video = next,
+                                video = nextVideo,
                                 onClick = {
-                                    viewModel.playerController.playVideo(
-                                        video = next,
-                                        expand = true,
-                                        initialQueue = state.queue
-                                    )
+                                    viewModel.playerController.playVideo(nextVideo, expand = true, initialQueue = state.queue)
                                 }
                             )
                         }
@@ -466,37 +572,38 @@ fun ExpandablePlayerSheet(
         }
     }
 
-    if (showQualityDialog && state.videoDetails != null) {
+    if (showQualityDialog) {
         val options = remember(state.videoDetails) {
-            viewModel.getQualityOptions(state.videoDetails!!)
+            val details = state.videoDetails
+            val list = mutableListOf("Auto")
+            details?.adaptiveVideoStreams?.forEach { list.add(it.label) }
+            details?.progressiveStreams?.forEach { list.add(it.label) }
+            list.distinct()
         }
         AlertDialog(
             onDismissRequest = { showQualityDialog = false },
             title = { Text("Video Quality") },
             text = {
-                LazyColumn {
-                    items(options, key = { "${it.label}_${it.isVideoOnly}" }) { stream ->
+                LazyColumn(modifier = Modifier.height(260.dp)) {
+                    items(options) { label ->
                         Row(
+                            verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    viewModel.selectQuality(stream)
+                                    val targetStream = state.videoDetails?.adaptiveVideoStreams?.firstOrNull { it.label == label }
+                                        ?: state.videoDetails?.progressiveStreams?.firstOrNull { it.label == label }
+                                    viewModel.playerController.selectQuality(targetStream)
                                     showQualityDialog = false
                                 }
-                                .padding(vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(vertical = 8.dp)
                         ) {
                             RadioButton(
-                                selected = state.selectedQualityLabel == stream.label && !state.audioOnlyMode,
-                                onClick = {
-                                    viewModel.selectQuality(stream)
-                                    showQualityDialog = false
-                                }
+                                selected = state.selectedQualityLabel == label,
+                                onClick = null
                             )
-                            Text(
-                                text = if (stream.isVideoOnly) "${stream.label} (adaptive)" else stream.label,
-                                style = MaterialTheme.typography.bodyLarge
-                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(label)
                         }
                     }
                 }
@@ -508,7 +615,7 @@ fun ExpandablePlayerSheet(
     }
 
     if (showSpeedDialog) {
-        val speeds = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f)
+        val speeds = listOf(0.25f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f)
         AlertDialog(
             onDismissRequest = { showSpeedDialog = false },
             title = { Text("Playback Speed") },
@@ -516,23 +623,21 @@ fun ExpandablePlayerSheet(
                 Column {
                     speeds.forEach { spd ->
                         Row(
+                            verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    viewModel.setSpeed(spd)
+                                    viewModel.playerController.setPlaybackSpeed(spd)
                                     showSpeedDialog = false
                                 }
-                                .padding(vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(vertical = 8.dp)
                         ) {
                             RadioButton(
                                 selected = state.playbackSpeed == spd,
-                                onClick = {
-                                    viewModel.setSpeed(spd)
-                                    showSpeedDialog = false
-                                }
+                                onClick = null
                             )
-                            Text("${spd}x", style = MaterialTheme.typography.bodyLarge)
+                            Spacer(Modifier.width(8.dp))
+                            Text("${spd}×")
                         }
                     }
                 }
@@ -544,53 +649,49 @@ fun ExpandablePlayerSheet(
     }
 
     if (showSubtitlesDialog) {
-        val subtitles = state.videoDetails?.subtitles.orEmpty()
+        val subs = state.videoDetails?.subtitles.orEmpty()
         AlertDialog(
             onDismissRequest = { showSubtitlesDialog = false },
-            title = { Text("Captions / Subtitles") },
+            title = { Text("Captions") },
             text = {
-                LazyColumn {
-                    item {
+                Column {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                viewModel.playerController.selectSubtitle(null)
+                                showSubtitlesDialog = false
+                            }
+                            .padding(vertical = 8.dp)
+                    ) {
+                        RadioButton(selected = state.selectedSubtitle == null, onClick = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Off")
+                    }
+                    subs.forEach { sub ->
                         Row(
+                            verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    viewModel.selectSubtitle(null)
+                                    viewModel.playerController.selectSubtitle(sub)
                                     showSubtitlesDialog = false
                                 }
-                                .padding(vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(vertical = 8.dp)
                         ) {
-                            RadioButton(
-                                selected = state.selectedSubtitle == null,
-                                onClick = {
-                                    viewModel.selectSubtitle(null)
-                                    showSubtitlesDialog = false
-                                }
-                            )
-                            Text("Off", style = MaterialTheme.typography.bodyLarge)
+                            RadioButton(selected = state.selectedSubtitle?.languageCode == sub.languageCode, onClick = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(sub.displayName)
                         }
                     }
-                    items(subtitles, key = { "${it.languageCode}_${it.url.hashCode()}" }) { sub ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    viewModel.selectSubtitle(sub)
-                                    showSubtitlesDialog = false
-                                }
-                                .padding(vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(
-                                selected = state.selectedSubtitle?.url == sub.url,
-                                onClick = {
-                                    viewModel.selectSubtitle(sub)
-                                    showSubtitlesDialog = false
-                                }
-                            )
-                            Text(sub.displayName, style = MaterialTheme.typography.bodyLarge)
-                        }
+                    if (subs.isEmpty()) {
+                        Text(
+                            "No captions available for this video.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
                     }
                 }
             },
@@ -600,27 +701,56 @@ fun ExpandablePlayerSheet(
         )
     }
 
+    if (showSleepDialog) {
+        val options = listOf(0 to "Off", 15 to "15 minutes", 30 to "30 minutes", 45 to "45 minutes", 60 to "60 minutes")
+        AlertDialog(
+            onDismissRequest = { showSleepDialog = false },
+            title = { Text("Sleep Timer") },
+            text = {
+                Column {
+                    options.forEach { (mins, label) ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    sleepTimerMinutes = mins
+                                    showSleepDialog = false
+                                }
+                                .padding(vertical = 8.dp)
+                        ) {
+                            RadioButton(selected = sleepTimerMinutes == mins, onClick = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(label)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showSleepDialog = false }) { Text("Close") }
+            }
+        )
+    }
+
     if (showQueueSheet) {
         ModalBottomSheet(onDismissRequest = { showQueueSheet = false }) {
-            Text(
-                text = "Up Next Queue (${state.queue.size})",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-            )
-            LazyColumn(contentPadding = PaddingValues(bottom = 28.dp)) {
-                items(state.queue, key = { "q_${it.id}" }) { item ->
-                    CompactVideoRow(
-                        video = item,
-                        onClick = {
-                            viewModel.playerController.playVideo(
-                                video = item,
-                                expand = true,
-                                initialQueue = state.queue
-                            )
-                            showQueueSheet = false
-                        }
-                    )
+            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+                Text(
+                    text = "Up Next Queue (${state.queue.size})",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+                LazyColumn(modifier = Modifier.height(340.dp)) {
+                    items(state.queue.distinctBy { it.id }, key = { "q_${it.id}" }) { qItem ->
+                        CompactVideoRow(
+                            video = qItem,
+                            onClick = {
+                                viewModel.playerController.playVideo(qItem, expand = true, initialQueue = state.queue)
+                                showQueueSheet = false
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -635,77 +765,27 @@ private fun PlayerActionPill(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
             Icon(
                 imageVector = icon,
-                contentDescription = null,
+                contentDescription = label,
                 tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(18.dp)
             )
-            Spacer(Modifier.width(6.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false
             )
         }
     }
-}
-
-@Composable
-fun AddToPlaylistDialog(
-    video: VideoItem,
-    viewModel: PlayerViewModel,
-    onDismiss: () -> Unit
-) {
-    val playlists by viewModel.playlists.collectAsStateWithLifecycle()
-    var newName by remember { mutableStateOf("") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Save to playlist") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                playlists.forEach { playlist ->
-                    TextButton(
-                        onClick = {
-                            viewModel.addVideoToPlaylist(playlist.id, video)
-                            onDismiss()
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(playlist.name, modifier = Modifier.fillMaxWidth())
-                    }
-                }
-                OutlinedTextField(
-                    value = newName,
-                    onValueChange = { newName = it },
-                    label = { Text("Or create new playlist") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    viewModel.createPlaylistAndAdd(newName, video)
-                    onDismiss()
-                },
-                enabled = newName.isNotBlank()
-            ) {
-                Text("Create & Save")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Close") }
-        }
-    )
 }

@@ -7,6 +7,7 @@ import com.lumatube.app.data.local.SettingsDataStore
 import com.lumatube.app.data.remote.NewPipeYouTubeRepository
 import com.lumatube.app.data.remote.OkHttpDownloader
 import com.lumatube.app.data.remote.SponsorBlockApi
+import com.lumatube.app.data.remote.YouTubeAccountFeedApi
 import com.lumatube.app.data.remote.YouTubeRepository
 import com.lumatube.app.data.repository.BackupManager
 import com.lumatube.app.data.repository.LibraryRepository
@@ -42,6 +43,7 @@ class AppContainer(context: Context) {
     val database: LumaTubeDatabase = LumaTubeDatabase.getInstance(context)
     val settingsDataStore: SettingsDataStore = SettingsDataStore(context)
     val youTubeRepository: YouTubeRepository = NewPipeYouTubeRepository()
+    val accountFeedApi: YouTubeAccountFeedApi = YouTubeAccountFeedApi(okHttpClient, accountStore, json)
     val sponsorBlockApi: SponsorBlockApi = SponsorBlockApi(okHttpClient, json)
     val libraryRepository: LibraryRepository = LibraryRepository(database)
     val backupManager: BackupManager = BackupManager(database, json)

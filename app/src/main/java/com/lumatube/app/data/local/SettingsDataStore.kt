@@ -3,6 +3,7 @@ package com.lumatube.app.data.local
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -11,6 +12,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.lumatube.app.data.model.AppSettings
 import com.lumatube.app.data.model.QualityPreset
 import com.lumatube.app.data.model.SponsorCategory
+import com.lumatube.app.data.model.StartupTab
 import com.lumatube.app.data.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -25,8 +27,16 @@ class SettingsDataStore(private val context: Context) {
         val CUSTOM_ACCENT = longPreferencesKey("custom_accent_hex")
         val CUSTOM_BG = longPreferencesKey("custom_bg_hex")
         val CUSTOM_IS_DARK = booleanPreferencesKey("custom_is_dark")
+        val STARTUP_TAB = stringPreferencesKey("startup_tab")
+        val COMPACT_CARDS = booleanPreferencesKey("compact_cards")
+        val AMBIENT_MODE = booleanPreferencesKey("ambient_mode")
+        val HAPTIC_FEEDBACK = booleanPreferencesKey("haptic_feedback")
         val WIFI_QUALITY = intPreferencesKey("wifi_quality")
         val MOBILE_QUALITY = intPreferencesKey("mobile_quality")
+        val DEFAULT_SPEED = floatPreferencesKey("default_playback_speed")
+        val DOUBLE_TAP_SEEK = intPreferencesKey("double_tap_seek_seconds")
+        val SWIPE_BRIGHTNESS_VOLUME = booleanPreferencesKey("swipe_brightness_volume")
+        val LONG_PRESS_2X = booleanPreferencesKey("long_press_2x_speed")
         val BACKGROUND_PLAYBACK = booleanPreferencesKey("background_playback")
         val PIP_ENABLED = booleanPreferencesKey("pip_enabled")
         val AUTO_PLAY_NEXT = booleanPreferencesKey("auto_play_next")
@@ -51,8 +61,18 @@ class SettingsDataStore(private val context: Context) {
             customAccentHex = prefs[Keys.CUSTOM_ACCENT] ?: 0xFF22D3EE,
             customBgHex = prefs[Keys.CUSTOM_BG] ?: 0xFF0B0E14,
             customIsDark = prefs[Keys.CUSTOM_IS_DARK] ?: true,
+            startupTab = prefs[Keys.STARTUP_TAB]
+                ?.let { runCatching { StartupTab.valueOf(it) }.getOrNull() }
+                ?: StartupTab.FOR_YOU,
+            compactCards = prefs[Keys.COMPACT_CARDS] ?: false,
+            ambientMode = prefs[Keys.AMBIENT_MODE] ?: true,
+            hapticFeedback = prefs[Keys.HAPTIC_FEEDBACK] ?: true,
             wifiQuality = QualityPreset.fromHeight(prefs[Keys.WIFI_QUALITY] ?: QualityPreset.P720.heightPx),
             mobileQuality = QualityPreset.fromHeight(prefs[Keys.MOBILE_QUALITY] ?: QualityPreset.P480.heightPx),
+            defaultPlaybackSpeed = prefs[Keys.DEFAULT_SPEED] ?: 1.0f,
+            doubleTapSeekSeconds = prefs[Keys.DOUBLE_TAP_SEEK] ?: 10,
+            swipeBrightnessVolume = prefs[Keys.SWIPE_BRIGHTNESS_VOLUME] ?: true,
+            longPress2xSpeed = prefs[Keys.LONG_PRESS_2X] ?: true,
             backgroundPlayback = prefs[Keys.BACKGROUND_PLAYBACK] ?: true,
             pipEnabled = prefs[Keys.PIP_ENABLED] ?: true,
             autoPlayNext = prefs[Keys.AUTO_PLAY_NEXT] ?: true,
@@ -86,12 +106,44 @@ class SettingsDataStore(private val context: Context) {
         }
     }
 
+    suspend fun setStartupTab(tab: StartupTab) {
+        context.settingsDataStore.edit { it[Keys.STARTUP_TAB] = tab.name }
+    }
+
+    suspend fun setCompactCards(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.COMPACT_CARDS] = enabled }
+    }
+
+    suspend fun setAmbientMode(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.AMBIENT_MODE] = enabled }
+    }
+
+    suspend fun setHapticFeedback(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.HAPTIC_FEEDBACK] = enabled }
+    }
+
     suspend fun setWifiQuality(preset: QualityPreset) {
         context.settingsDataStore.edit { it[Keys.WIFI_QUALITY] = preset.heightPx }
     }
 
     suspend fun setMobileQuality(preset: QualityPreset) {
         context.settingsDataStore.edit { it[Keys.MOBILE_QUALITY] = preset.heightPx }
+    }
+
+    suspend fun setDefaultPlaybackSpeed(speed: Float) {
+        context.settingsDataStore.edit { it[Keys.DEFAULT_SPEED] = speed }
+    }
+
+    suspend fun setDoubleTapSeekSeconds(seconds: Int) {
+        context.settingsDataStore.edit { it[Keys.DOUBLE_TAP_SEEK] = seconds }
+    }
+
+    suspend fun setSwipeBrightnessVolume(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.SWIPE_BRIGHTNESS_VOLUME] = enabled }
+    }
+
+    suspend fun setLongPress2xSpeed(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.LONG_PRESS_2X] = enabled }
     }
 
     suspend fun setBackgroundPlayback(enabled: Boolean) {

@@ -15,6 +15,12 @@ enum class ThemeMode(val label: String, val previewBg: Long, val previewAccent: 
     SYSTEM("System", 0xFF202124, 0xFFFF5252, true)
 }
 
+enum class StartupTab(val label: String) {
+    FOR_YOU("For You"),
+    TRENDING("Trending"),
+    SUBSCRIPTIONS("Subscriptions")
+}
+
 enum class SearchFilter(val apiFilter: String, val label: String) {
     VIDEOS("videos", "Videos"),
     CHANNELS("channels", "Channels"),
@@ -169,8 +175,16 @@ data class AppSettings(
     val customAccentHex: Long = 0xFF22D3EE,
     val customBgHex: Long = 0xFF0B0E14,
     val customIsDark: Boolean = true,
+    val startupTab: StartupTab = StartupTab.FOR_YOU,
+    val compactCards: Boolean = false,
+    val ambientMode: Boolean = true,
+    val hapticFeedback: Boolean = true,
     val wifiQuality: QualityPreset = QualityPreset.P720,
     val mobileQuality: QualityPreset = QualityPreset.P480,
+    val defaultPlaybackSpeed: Float = 1.0f,
+    val doubleTapSeekSeconds: Int = 10,
+    val swipeBrightnessVolume: Boolean = true,
+    val longPress2xSpeed: Boolean = true,
     val backgroundPlayback: Boolean = true,
     val pipEnabled: Boolean = true,
     val autoPlayNext: Boolean = true,
