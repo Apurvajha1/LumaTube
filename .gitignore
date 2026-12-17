@@ -11,4 +11,3 @@ local.properties
 *.jks
 *.keystore
 app/release/
-*.b64
