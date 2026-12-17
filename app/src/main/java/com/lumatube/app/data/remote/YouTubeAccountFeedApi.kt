@@ -19,42 +19,56 @@ import java.security.MessageDigest
 
 class YouTubeAuthExpiredException(message: String) : IllegalStateException(message)
 
+data class AccountPagedVideos(
+    val items: List<VideoItem>,
+    val continuation: String? = null
+)
+
 /**
- * Fetches real authenticated YouTube feeds using the user's locally stored Google/YouTube
- * cookies. Uses InnerTube browse endpoints with SAPISIDHASH, plus an HTML ytInitialData
- * fallback from youtube.com so personalized Home recommendations always work reliably.
+ * Fetches real authenticated YouTube feeds and performs account actions (like, dislike,
+ * subscribe) using the user's locally stored Google/YouTube cookies with SAPISIDHASH.
+ * Supports InnerTube continuation tokens for infinite scroll plus an HTML ytInitialData
+ * fallback from youtube.com when InnerTube returns minimal initial items.
  */
 class YouTubeAccountFeedApi(
     private val okHttpClient: OkHttpClient,
     private val accountStore: AccountStore,
     private val json: Json
 ) {
-    suspend fun fetchPersonalizedHomeFeed(): Result<List<VideoItem>> =
+    suspend fun fetchPersonalizedHomeFeedPaged(continuation: String? = null): Result<AccountPagedVideos> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val innerTube = runCatching { fetchBrowseFeedRaw("FEwhat_to_watch", maxItems = 48) }
-                    .getOrNull()
-                    .orEmpty()
-                if (innerTube.size >= 4) return@runCatching innerTube
+                val innerTube = fetchBrowseFeedRaw(
+                    browseId = "FEwhat_to_watch",
+                    continuation = continuation,
+                    maxItems = 48
+                )
+                if (continuation != null || innerTube.items.size >= 4) {
+                    return@runCatching innerTube
+                }
 
                 val htmlFallback = fetchHtmlInitialDataFeed("https://www.youtube.com/", maxItems = 48)
-                if (htmlFallback.isNotEmpty()) return@runCatching htmlFallback
+                if (htmlFallback.items.isNotEmpty()) return@runCatching htmlFallback
 
                 val mobileFallback = fetchHtmlInitialDataFeed("https://m.youtube.com/", maxItems = 48)
-                if (mobileFallback.isNotEmpty()) return@runCatching mobileFallback
+                if (mobileFallback.items.isNotEmpty()) return@runCatching mobileFallback
 
-                if (innerTube.isNotEmpty()) innerTube else emptyList()
+                innerTube
             }
         }
+
+    suspend fun fetchPersonalizedHomeFeed(): Result<List<VideoItem>> =
+        fetchPersonalizedHomeFeedPaged(continuation = null).map { it.items }
 
     suspend fun fetchSubscriptionsFeed(): Result<List<VideoItem>> =
         withContext(Dispatchers.IO) {
             runCatching {
                 val primary = runCatching { fetchBrowseFeedRaw("FEsubscriptions", maxItems = 48) }
                     .getOrNull()
+                    ?.items
                     .orEmpty()
                 if (primary.isNotEmpty()) return@runCatching primary
-                fetchHtmlInitialDataFeed("https://www.youtube.com/feed/subscriptions", maxItems = 48)
+                fetchHtmlInitialDataFeed("https://www.youtube.com/feed/subscriptions", maxItems = 48).items
             }
         }
 
@@ -63,9 +77,10 @@ class YouTubeAccountFeedApi(
             runCatching {
                 val primary = runCatching { fetchBrowseFeedRaw("FEhistory", maxItems = 60) }
                     .getOrNull()
+                    ?.items
                     .orEmpty()
                 if (primary.isNotEmpty()) return@runCatching primary
-                fetchHtmlInitialDataFeed("https://www.youtube.com/feed/history", maxItems = 60)
+                fetchHtmlInitialDataFeed("https://www.youtube.com/feed/history", maxItems = 60).items
             }
         }
 
@@ -74,9 +89,10 @@ class YouTubeAccountFeedApi(
             runCatching {
                 val primary = runCatching { fetchBrowseFeedRaw("VLWL", maxItems = 50) }
                     .getOrNull()
+                    ?.items
                     .orEmpty()
                 if (primary.isNotEmpty()) return@runCatching primary
-                fetchHtmlInitialDataFeed("https://www.youtube.com/playlist?list=WL", maxItems = 50)
+                fetchHtmlInitialDataFeed("https://www.youtube.com/playlist?list=WL", maxItems = 50).items
             }
         }
 
@@ -85,28 +101,90 @@ class YouTubeAccountFeedApi(
             runCatching {
                 val primary = runCatching { fetchBrowseFeedRaw("VLLL", maxItems = 50) }
                     .getOrNull()
+                    ?.items
                     .orEmpty()
                 if (primary.isNotEmpty()) return@runCatching primary
-                fetchHtmlInitialDataFeed("https://www.youtube.com/playlist?list=LL", maxItems = 50)
+                fetchHtmlInitialDataFeed("https://www.youtube.com/playlist?list=LL", maxItems = 50).items
             }
         }
 
     suspend fun fetchShortsFeed(): Result<List<VideoItem>> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val html = fetchHtmlInitialDataFeed("https://www.youtube.com/shorts", maxItems = 30, shortsOnly = true)
+                val html = fetchHtmlInitialDataFeed(
+                    "https://www.youtube.com/shorts",
+                    maxItems = 30,
+                    shortsOnly = true
+                ).items
                 if (html.isNotEmpty()) return@runCatching html
-                fetchBrowseFeedRaw("FEshorts", maxItems = 30, shortsOnly = true)
+                fetchBrowseFeedRaw("FEshorts", maxItems = 30, shortsOnly = true).items
             }
         }
 
-    private fun fetchBrowseFeedRaw(
-        browseId: String,
-        maxItems: Int = 48,
-        shortsOnly: Boolean = false
-    ): List<VideoItem> {
+    suspend fun likeVideo(videoId: String): Result<Unit> =
+        postVideoRating("https://www.youtube.com/youtubei/v1/like/like?prettyPrint=false", videoId)
+
+    suspend fun removeLike(videoId: String): Result<Unit> =
+        postVideoRating("https://www.youtube.com/youtubei/v1/like/removelike?prettyPrint=false", videoId)
+
+    suspend fun dislikeVideo(videoId: String): Result<Unit> =
+        postVideoRating("https://www.youtube.com/youtubei/v1/like/dislike?prettyPrint=false", videoId)
+
+    suspend fun subscribeChannel(channelId: String): Result<Unit> =
+        postSubscription("https://www.youtube.com/youtubei/v1/subscription/subscribe?prettyPrint=false", channelId)
+
+    suspend fun unsubscribeChannel(channelId: String): Result<Unit> =
+        postSubscription("https://www.youtube.com/youtubei/v1/subscription/unsubscribe?prettyPrint=false", channelId)
+
+    private suspend fun postVideoRating(url: String, videoId: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                if (videoId.isBlank()) return@runCatching
+                val payload = """
+                    {
+                      "context": {
+                        "client": {
+                          "clientName": "WEB",
+                          "clientVersion": "2.20250301.01.00",
+                          "hl": "en",
+                          "gl": "US"
+                        }
+                      },
+                      "target": {
+                        "videoId": "$videoId"
+                      }
+                    }
+                """.trimIndent()
+                executeAuthenticatedPost(url, payload)
+                Unit
+            }
+        }
+
+    private suspend fun postSubscription(url: String, channelId: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                if (!channelId.startsWith("UC")) return@runCatching
+                val payload = """
+                    {
+                      "context": {
+                        "client": {
+                          "clientName": "WEB",
+                          "clientVersion": "2.20250301.01.00",
+                          "hl": "en",
+                          "gl": "US"
+                        }
+                      },
+                      "channelIds": ["$channelId"]
+                    }
+                """.trimIndent()
+                executeAuthenticatedPost(url, payload)
+                Unit
+            }
+        }
+
+    private fun executeAuthenticatedPost(url: String, payload: String): String {
         val cookie = accountStore.cachedCookie.trim()
-        if (cookie.isEmpty()) return emptyList()
+        if (cookie.isEmpty()) throw YouTubeAuthExpiredException("Not signed in to YouTube.")
 
         val sapisid = extractCookieValue(cookie, "SAPISID")
             ?: extractCookieValue(cookie, "__Secure-3PAPISID")
@@ -114,22 +192,8 @@ class YouTubeAccountFeedApi(
             ?: throw YouTubeAuthExpiredException("Session cookies are missing SAPISID. Please sign in again.")
 
         val authHeader = buildSapisidHash(sapisid)
-        val payload = """
-            {
-              "context": {
-                "client": {
-                  "clientName": "WEB",
-                  "clientVersion": "2.20250301.01.00",
-                  "hl": "en",
-                  "gl": "IN"
-                }
-              },
-              "browseId": "$browseId"
-            }
-        """.trimIndent()
-
         val request = Request.Builder()
-            .url("https://www.youtube.com/youtubei/v1/browse?prettyPrint=false")
+            .url(url)
             .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
             .header("User-Agent", OkHttpDownloader.DEFAULT_USER_AGENT)
             .header("Cookie", cookie)
@@ -148,24 +212,57 @@ class YouTubeAccountFeedApi(
                 throw YouTubeAuthExpiredException("YouTube session expired (HTTP ${response.code}). Please sign in again.")
             }
             if (!response.isSuccessful) {
-                throw IllegalStateException("YouTube feed returned HTTP ${response.code}")
+                throw IllegalStateException("YouTube API returned HTTP ${response.code}")
             }
-            val body = response.body?.string().orEmpty()
-            if (body.isBlank()) return emptyList()
-            val root = json.parseToJsonElement(body)
-            val results = mutableListOf<VideoItem>()
-            collectRenderers(root, results, maxItems, shortsOnly)
-            return results.distinctBy { it.id }
+            return response.body?.string().orEmpty()
         }
+    }
+
+    private fun fetchBrowseFeedRaw(
+        browseId: String,
+        continuation: String? = null,
+        maxItems: Int = 48,
+        shortsOnly: Boolean = false
+    ): AccountPagedVideos {
+        val cookie = accountStore.cachedCookie.trim()
+        if (cookie.isEmpty()) return AccountPagedVideos(emptyList(), null)
+
+        val targetField = if (!continuation.isNullOrBlank()) {
+            "\"continuation\": \"${escapeJson(continuation)}\""
+        } else {
+            "\"browseId\": \"${escapeJson(browseId)}\""
+        }
+
+        val payload = """
+            {
+              "context": {
+                "client": {
+                  "clientName": "WEB",
+                  "clientVersion": "2.20250301.01.00",
+                  "hl": "en",
+                  "gl": "US"
+                }
+              },
+              $targetField
+            }
+        """.trimIndent()
+
+        val body = executeAuthenticatedPost("https://www.youtube.com/youtubei/v1/browse?prettyPrint=false", payload)
+        if (body.isBlank()) return AccountPagedVideos(emptyList(), null)
+        val root = json.parseToJsonElement(body)
+        val results = mutableListOf<VideoItem>()
+        collectRenderers(root, results, maxItems, shortsOnly)
+        val nextToken = findContinuationToken(root)
+        return AccountPagedVideos(results.distinctBy { it.id }, nextToken)
     }
 
     private fun fetchHtmlInitialDataFeed(
         url: String,
         maxItems: Int = 48,
         shortsOnly: Boolean = false
-    ): List<VideoItem> {
+    ): AccountPagedVideos {
         val cookie = accountStore.cachedCookie.trim()
-        if (cookie.isEmpty()) return emptyList()
+        if (cookie.isEmpty()) return AccountPagedVideos(emptyList(), null)
 
         val request = Request.Builder()
             .url(url)
@@ -181,15 +278,45 @@ class YouTubeAccountFeedApi(
                 throw YouTubeAuthExpiredException("YouTube session expired. Please sign in again.")
             }
             val html = response.body?.string().orEmpty()
-            if (html.isBlank()) return emptyList()
+            if (html.isBlank()) return AccountPagedVideos(emptyList(), null)
 
-            val jsonBlob = extractYtInitialDataJson(html) ?: return emptyList()
+            val jsonBlob = extractYtInitialDataJson(html) ?: return AccountPagedVideos(emptyList(), null)
             val root = json.parseToJsonElement(jsonBlob)
             val results = mutableListOf<VideoItem>()
             collectRenderers(root, results, maxItems, shortsOnly)
-            return results.distinctBy { it.id }
+            val nextToken = findContinuationToken(root)
+            return AccountPagedVideos(results.distinctBy { it.id }, nextToken)
         }
     }
+
+    private fun findContinuationToken(node: JsonElement): String? {
+        when (node) {
+            is JsonObject -> {
+                val contItem = node["continuationItemRenderer"] as? JsonObject
+                if (contItem != null) {
+                    val token = contItem["continuationEndpoint"]?.jsonObject
+                        ?.get("continuationCommand")?.jsonObject
+                        ?.get("token")?.jsonPrimitive?.content
+                    if (!token.isNullOrBlank()) return token
+                }
+                for ((_, value) in node) {
+                    val found = findContinuationToken(value)
+                    if (found != null) return found
+                }
+            }
+            is JsonArray -> {
+                for (item in node) {
+                    val found = findContinuationToken(item)
+                    if (found != null) return found
+                }
+            }
+            else -> Unit
+        }
+        return null
+    }
+
+    private fun escapeJson(value: String): String =
+        value.replace("\\", "\\\\").replace("\"", "\\\"")
 
     private fun extractYtInitialDataJson(html: String): String? {
         val markers = listOf("var ytInitialData = ", "window[\"ytInitialData\"] = ")

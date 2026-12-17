@@ -11,6 +11,7 @@ import com.lumatube.app.data.model.StartupTab
 import com.lumatube.app.data.model.ThemeMode
 import com.lumatube.app.data.model.VideoItem
 import com.lumatube.app.data.remote.YouTubeAccountFeedApi
+import com.lumatube.app.data.remote.YouTubeAuthExpiredException
 import com.lumatube.app.data.remote.YouTubeRepository
 import com.lumatube.app.data.repository.LibraryRepository
 import kotlinx.coroutines.async
@@ -139,7 +140,10 @@ class HomeViewModel(
         if (tab == HomeFeedTab.SUBSCRIPTIONS || current.isLoadingMore || current.nextPageToken == null) return
         _uiState.update { it.copy(isLoadingMore = true) }
         viewModelScope.launch {
-            val result = if (tab == HomeFeedTab.TRENDING || tab == HomeFeedTab.FOR_YOU) {
+            val result = if (tab == HomeFeedTab.FOR_YOU && current.isUsingAccountFeed) {
+                accountFeedApi.fetchPersonalizedHomeFeedPaged(current.nextPageToken)
+                    .map { paged -> com.lumatube.app.data.model.PagedVideos(paged.items, paged.continuation) }
+            } else if (tab == HomeFeedTab.TRENDING || tab == HomeFeedTab.FOR_YOU) {
                 youTubeRepository.getTrending(current.nextPageToken)
             } else {
                 youTubeRepository.getCategoryFeed(tab.query.orEmpty(), current.nextPageToken)
@@ -169,11 +173,18 @@ class HomeViewModel(
     private suspend fun buildForYouFeed(): Result<Triple<List<VideoItem>, String?, Boolean>> = runCatching {
         val signedIn = accountStore.cachedCookie.isNotBlank()
         if (signedIn) {
-            val accountVideos = accountFeedApi.fetchPersonalizedHomeFeed().getOrNull().orEmpty()
-            if (accountVideos.isNotEmpty()) {
-                val trendingToken = youTubeRepository.getTrending(null).getOrNull()?.nextPageToken
-                return@runCatching Triple(accountVideos.distinctBy { it.id }, trendingToken, true)
+            val pagedRes = accountFeedApi.fetchPersonalizedHomeFeedPaged(continuation = null)
+            pagedRes.onSuccess { paged ->
+                if (paged.items.isNotEmpty()) {
+                    return@runCatching Triple(paged.items.distinctBy { it.id }, paged.continuation, true)
+                }
+            }.onFailure { err ->
+                if (err is YouTubeAuthExpiredException) {
+                    accountStore.updateSyncResult(err.message ?: "Session expired.", authExpired = true)
+                    throw err
+                }
             }
+            throw IllegalStateException("Could not load your YouTube For You feed. Pull to refresh or sign in again.")
         }
 
         val history = libraryRepository.watchHistory.first().take(5)

@@ -106,7 +106,9 @@ fun LumaTubeAppRoot(
         factory = PlayerViewModel.Factory(
             playerController = container.playerController,
             libraryRepository = container.libraryRepository,
-            settingsDataStore = container.settingsDataStore
+            settingsDataStore = container.settingsDataStore,
+            accountFeedApi = container.accountFeedApi,
+            accountStore = container.accountStore
         )
     )
     val playerState by playerViewModel.playerState.collectAsStateWithLifecycle()
@@ -283,9 +285,11 @@ fun LumaTubeAppRoot(
                             youTubeRepository = container.youTubeRepository,
                             accountFeedApi = container.accountFeedApi,
                             accountStore = container.accountStore,
+                            okHttpClient = container.okHttpClient,
                             onPlayShort = { video, queue ->
                                 container.playerController.playVideo(video, expand = true, initialQueue = queue)
                             },
+                            onAddToPlaylistClick = { video -> playlistTargetVideo = video },
                             bottomPadding = innerPadding.calculateBottomPadding()
                         )
                     }

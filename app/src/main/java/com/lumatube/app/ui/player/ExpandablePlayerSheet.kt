@@ -8,6 +8,17 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.ThumbDown
+import androidx.compose.material.icons.rounded.ThumbDownOffAlt
+import androidx.compose.material.icons.rounded.ThumbUp
+import androidx.compose.material.icons.rounded.ThumbUpOffAlt
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -107,10 +118,20 @@ fun ExpandablePlayerSheet(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val isSubscribed by viewModel.isSubscribed.collectAsStateWithLifecycle()
     val isWatchLater by viewModel.isWatchLater.collectAsStateWithLifecycle()
+    val likedIds by viewModel.likedVideoIds.collectAsStateWithLifecycle()
+    val dislikedIds by viewModel.dislikedVideoIds.collectAsStateWithLifecycle()
+    val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
     val video = state.currentVideo ?: return
+    val isLiked = likedIds.contains(video.id)
+    val isDisliked = dislikedIds.contains(video.id)
+    val likeScale by animateFloatAsState(
+        targetValue = if (isLiked) 1.12f else 1.0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "likeScale"
+    )
 
     var isZoomedFill by remember { mutableStateOf(false) }
     var showDescription by remember { mutableStateOf(false) }
@@ -472,6 +493,39 @@ fun ExpandablePlayerSheet(
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     item {
+                                        val baseLikes = state.videoDetails?.likeCount ?: 0L
+                                        val shownLikes = if (isLiked && baseLikes > 0L) baseLikes + 1L else baseLikes
+                                        val likeLabel = if (shownLikes > 0L) FormatUtils.formatCount(shownLikes) else "Like"
+                                        PlayerActionPill(
+                                            icon = if (isLiked) Icons.Rounded.ThumbUp else Icons.Rounded.ThumbUpOffAlt,
+                                            label = likeLabel,
+                                            active = isLiked,
+                                            modifier = Modifier.scale(likeScale),
+                                            onClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                viewModel.toggleLike(video)
+                                            }
+                                        )
+                                    }
+                                    item {
+                                        PlayerActionPill(
+                                            icon = if (isDisliked) Icons.Rounded.ThumbDown else Icons.Rounded.ThumbDownOffAlt,
+                                            label = "Dislike",
+                                            active = isDisliked,
+                                            onClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                viewModel.toggleDislike(video)
+                                            }
+                                        )
+                                    }
+                                    item {
+                                        PlayerActionPill(
+                                            icon = Icons.Rounded.Description,
+                                            label = "Details",
+                                            onClick = { showDescription = true }
+                                        )
+                                    }
+                                    item {
                                         PlayerActionPill(
                                             icon = if (isWatchLater) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
                                             label = if (isWatchLater) "Saved" else "Later",
@@ -539,23 +593,7 @@ fun ExpandablePlayerSheet(
                                     }
                                 }
 
-                                AnimatedVisibility(visible = showDescription) {
-                                    Surface(
-                                        color = MaterialTheme.colorScheme.surfaceContainer,
-                                        shape = RoundedCornerShape(16.dp),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(top = 12.dp)
-                                    ) {
-                                        Text(
-                                            text = state.videoDetails?.description?.ifBlank { "No description." }
-                                                ?: "Loading description...",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            modifier = Modifier.padding(14.dp)
-                                        )
-                                    }
-                                }
+
                             }
                         }
 
@@ -754,6 +792,133 @@ fun ExpandablePlayerSheet(
         )
     }
 
+    if (showDescription) {
+        val rawDesc = state.videoDetails?.description?.ifBlank { "No description available." }
+            ?: "Loading description..."
+        val timestamps = remember(rawDesc) {
+            Regex("\\b(?:(\\d{1,2}):)?(\\d{1,2}):(\\d{2})\\b")
+                .findAll(rawDesc)
+                .map { m ->
+                    val h = m.groupValues[1].toLongOrNull() ?: 0L
+                    val min = m.groupValues[2].toLongOrNull() ?: 0L
+                    val sec = m.groupValues[3].toLongOrNull() ?: 0L
+                    val ms = (h * 3600L + min * 60L + sec) * 1000L
+                    m.value to ms
+                }
+                .distinctBy { it.second }
+                .take(24)
+                .toList()
+        }
+        val links = remember(rawDesc) {
+            Regex("https?://\\S+")
+                .findAll(rawDesc)
+                .map { it.value.trimEnd('.', ',', ')', ']') }
+                .distinct()
+                .take(12)
+                .toList()
+        }
+        ModalBottomSheet(onDismissRequest = { showDescription = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(480.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 18.dp)
+                    .padding(bottom = 28.dp)
+            ) {
+                Text(
+                    text = "Description",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = video.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = buildString {
+                        append(video.channelName)
+                        val views = FormatUtils.formatViews(video.viewCount)
+                        if (views.isNotBlank()) append(" • $views")
+                        val date = FormatUtils.formatUploadDate(video.uploadDateText)
+                        if (date.isNotBlank()) append(" • $date")
+                        state.videoDetails?.likeCount?.takeIf { it > 0 }?.let {
+                            append(" • ${FormatUtils.formatCount(it)} likes")
+                        }
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (timestamps.isNotEmpty()) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = "Jump to timestamp",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(timestamps, key = { "ts_${it.second}" }) { (label, ms) ->
+                            Surface(
+                                onClick = { viewModel.playerController.seekTo(ms) },
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+                if (links.isNotEmpty()) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = "Links",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    links.forEach { link ->
+                        Text(
+                            text = link,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    runCatching {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
+                                    }
+                                }
+                                .padding(vertical = 4.dp)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = rawDesc,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+    }
+
     if (showQueueSheet) {
         ModalBottomSheet(onDismissRequest = { showQueueSheet = false }) {
             Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
@@ -783,12 +948,17 @@ fun ExpandablePlayerSheet(
 private fun PlayerActionPill(
     icon: ImageVector,
     label: String,
+    active: Boolean = false,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val bgColor = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
+    val contentColor = if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+        color = bgColor,
+        modifier = modifier
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -798,13 +968,13 @@ private fun PlayerActionPill(
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = contentColor,
                 modifier = Modifier.size(18.dp)
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = contentColor,
                 maxLines = 1,
                 softWrap = false
             )

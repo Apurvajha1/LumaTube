@@ -661,7 +661,7 @@ fun AboutSettingsScreen(onBack: () -> Unit) {
             modifier = Modifier.fillMaxSize()
         ) {
             item {
-                SubCard("LumaTube v1.5.0") {
+                SubCard("LumaTube v1.6.0") {
                     Text(
                         "An open-source, ad-free Android YouTube client built with Kotlin, Jetpack Compose, Material 3, AndroidX Media3, Room, DataStore, and NewPipeExtractor.",
                         style = MaterialTheme.typography.bodyMedium,
