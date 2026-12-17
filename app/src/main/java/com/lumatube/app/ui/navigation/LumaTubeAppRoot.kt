@@ -340,6 +340,7 @@ fun LumaTubeAppRoot(
                     composable(AppRoutes.SETTINGS) {
                         SettingsScreen(
                             accountSession = accountSession,
+                            appSettings = appSettings,
                             onNavigate = { route -> navController.navigate(route) },
                             bottomPadding = innerPadding.calculateBottomPadding()
                         )

@@ -1,7 +1,6 @@
 package com.lumatube.app.ui.auth
 
 import android.annotation.SuppressLint
-import android.graphics.Bitmap
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -9,18 +8,24 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -32,10 +37,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.lumatube.app.data.local.AccountStore
+import com.lumatube.app.data.remote.OkHttpDownloader
 import com.lumatube.app.data.repository.AccountSyncManager
 import kotlinx.coroutines.launch
 
@@ -51,12 +59,14 @@ fun GoogleLoginScreen(
     val scope = rememberCoroutineScope()
     var progress by remember { mutableIntStateOf(0) }
     var captured by remember { mutableStateOf(false) }
+    var statusText by remember { mutableStateOf("Sign in to Google. Cookies stay encrypted on this device.") }
 
     fun collectMergedCookies(): String {
         val cm = CookieManager.getInstance()
         val domains = listOf(
             "https://www.youtube.com",
             "https://m.youtube.com",
+            "https://youtube.com",
             "https://accounts.google.com"
         )
         val merged = LinkedHashMap<String, String>()
@@ -80,22 +90,34 @@ fun GoogleLoginScreen(
     fun tryCaptureSession(url: String?, title: String?, force: Boolean = false) {
         if (captured) return
         val combined = collectMergedCookies()
-        val hasAuth = combined.contains("SAPISID=") ||
+        val hasSapisid = combined.contains("SAPISID=") ||
             combined.contains("__Secure-3PAPISID=") ||
             combined.contains("__Secure-1PAPISID=")
-        val onYouTube = url.orEmpty().contains("youtube.com") && !url.orEmpty().contains("accounts.google.com")
-        if ((hasAuth && onYouTube) || (force && hasAuth)) {
+        val hasSessionId = combined.contains("SID=") ||
+            combined.contains("__Secure-1PSID=") ||
+            combined.contains("__Secure-3PSID=") ||
+            combined.contains("LOGIN_INFO=")
+        val onYouTube = url.orEmpty().contains("youtube.com") &&
+            !url.orEmpty().contains("accounts.google.com") &&
+            !url.orEmpty().contains("ServiceLogin")
+
+        if ((hasSapisid && hasSessionId && onYouTube) || (force && hasSapisid)) {
             captured = true
+            statusText = "Session captured! Syncing your YouTube library…"
             CookieManager.getInstance().flush()
             scope.launch {
-                val name = title?.takeIf { it.isNotBlank() && !it.contains("YouTube", true) } ?: "Google Account"
+                val name = title
+                    ?.replace(" - YouTube", "", ignoreCase = true)
+                    ?.takeIf { it.isNotBlank() && !it.equals("YouTube", true) && !it.contains("Sign in", true) }
+                    ?: "Google Account"
                 accountStore.saveSession(name, combined)
-                // Kick off full library import right after login
                 accountSyncManager?.let { manager ->
                     launch { manager.syncAll() }
                 }
                 onSignedIn()
             }
+        } else if (force && !hasSapisid) {
+            statusText = "Sign-in cookies not ready yet — finish logging in on YouTube first."
         }
     }
 
@@ -109,8 +131,8 @@ fun GoogleLoginScreen(
                     }
                 },
                 actions = {
-                    TextButton(onClick = { tryCaptureSession("https://www.youtube.com", null, force = true) }) {
-                        Icon(Icons.Rounded.Check, contentDescription = null)
+                    TextButton(onClick = { tryCaptureSession("https://www.youtube.com/", null, force = true) }) {
+                        Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(" Done")
                     }
                 },
@@ -125,6 +147,28 @@ fun GoogleLoginScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Lock,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = statusText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
             if (progress in 1..99) {
                 LinearProgressIndicator(
                     progress = { progress / 100f },
@@ -141,8 +185,8 @@ fun GoogleLoginScreen(
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
                             settings.databaseEnabled = true
-                            settings.userAgentString =
-                                "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36"
+                            // Match OkHttpDownloader's User-Agent for consistent session cookies & InnerTube auth
+                            settings.userAgentString = OkHttpDownloader.DEFAULT_USER_AGENT
 
                             webChromeClient = object : WebChromeClient() {
                                 override fun onProgressChanged(view: WebView?, newProgress: Int) {
@@ -156,13 +200,9 @@ fun GoogleLoginScreen(
                                     request: WebResourceRequest?
                                 ): Boolean = false
 
-                                override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                                    super.onPageStarted(view, url, favicon)
-                                    tryCaptureSession(url, view?.title)
-                                }
-
                                 override fun onPageFinished(view: WebView?, url: String?) {
                                     super.onPageFinished(view, url)
+                                    // Capture ONLY on onPageFinished so SID / LOGIN_INFO / __Secure-3PSID finish writing
                                     tryCaptureSession(url, view?.title)
                                 }
                             }

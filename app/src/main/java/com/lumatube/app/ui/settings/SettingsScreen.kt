@@ -1,7 +1,6 @@
 package com.lumatube.app.ui.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +25,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -44,12 +44,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lumatube.app.data.local.GoogleAccountSession
+import com.lumatube.app.data.model.AppSettings
 import com.lumatube.app.ui.navigation.AppRoutes
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     accountSession: GoogleAccountSession,
+    appSettings: AppSettings = AppSettings(),
     onNavigate: (String) -> Unit,
     bottomPadding: Dp
 ) {
@@ -67,17 +69,17 @@ fun SettingsScreen(
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = innerPadding.calculateTopPadding() + 8.dp,
+                top = innerPadding.calculateTopPadding() + 6.dp,
                 bottom = bottomPadding + 32.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.fillMaxSize()
         ) {
-            // Clean Account Hero Card
+            // Expressive Account Hero Card
             item {
                 Surface(
                     onClick = { onNavigate(AppRoutes.SETTINGS_ACCOUNT) },
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(26.dp),
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -87,8 +89,8 @@ fun SettingsScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(50.dp)
-                                .clip(RoundedCornerShape(16.dp))
+                                .size(54.dp)
+                                .clip(RoundedCornerShape(18.dp))
                                 .background(
                                     Brush.linearGradient(
                                         colors = listOf(Color(0xFFFF2E63), Color(0xFFFF8C42))
@@ -100,24 +102,42 @@ fun SettingsScreen(
                                 imageVector = Icons.Rounded.AccountCircle,
                                 contentDescription = null,
                                 tint = Color.White,
-                                modifier = Modifier.size(30.dp)
+                                modifier = Modifier.size(32.dp)
                             )
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = if (accountSession.isSignedIn) {
-                                    accountSession.displayName.ifBlank { "Google Account" }
-                                } else {
-                                    "Account & Sync"
-                                },
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = if (accountSession.isSignedIn) {
+                                        accountSession.displayName.ifBlank { "Google Account" }
+                                    } else {
+                                        "Account & Sync"
+                                    },
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                StatusPill(
+                                    label = when {
+                                        accountSession.authExpired -> "Expired"
+                                        accountSession.isSignedIn -> "Signed In"
+                                        else -> "Guest"
+                                    },
+                                    tint = when {
+                                        accountSession.authExpired -> MaterialTheme.colorScheme.error
+                                        accountSession.isSignedIn -> Color(0xFF10B981)
+                                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    }
+                                )
+                            }
+                            Spacer(Modifier.height(2.dp))
                             Text(
                                 text = when {
                                     !accountSession.isSignedIn -> "Sign in for real YouTube recommendations & history sync"
-                                    accountSession.authExpired -> "Session expired • Tap to sign in again"
+                                    accountSession.authExpired -> "Tap to re-login & refresh session cookies"
                                     accountSession.isSyncing -> "Syncing your YouTube library…"
                                     accountSession.lastSyncSummary.isNotBlank() -> accountSession.lastSyncSummary
                                     else -> "Connected • Tap to manage sync"
@@ -130,15 +150,6 @@ fun SettingsScreen(
                                 }
                             )
                         }
-                        if (accountSession.isSignedIn && !accountSession.authExpired) {
-                            Box(
-                                modifier = Modifier
-                                    .size(9.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFF10B981))
-                            )
-                            Spacer(Modifier.width(6.dp))
-                        }
                         Icon(
                             imageVector = Icons.Rounded.ChevronRight,
                             contentDescription = null,
@@ -148,73 +159,125 @@ fun SettingsScreen(
                 }
             }
 
-            item { Spacer(Modifier.height(2.dp)) }
-
+            // Grouped Personalization & Playback Card
             item {
-                SettingsHubTile(
-                    icon = Icons.Rounded.Palette,
-                    iconTint = Color(0xFFA78BFA),
-                    title = "Appearance & Themes",
-                    subtitle = "OLED Black, 9 palettes, Custom Theme Builder, density & fonts",
-                    onClick = { onNavigate(AppRoutes.SETTINGS_APPEARANCE) }
-                )
+                SettingsGroupHeader("Personalization & Playback")
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column {
+                        SettingsRowTile(
+                            icon = Icons.Rounded.Palette,
+                            iconTint = Color(0xFFA78BFA),
+                            title = "Appearance & Themes",
+                            subtitle = "OLED Black, palettes, card density & fonts",
+                            badge = appSettings.themeMode.name.replace("_", " ").take(8),
+                            onClick = { onNavigate(AppRoutes.SETTINGS_APPEARANCE) }
+                        )
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                        SettingsRowTile(
+                            icon = Icons.Rounded.PlayArrow,
+                            iconTint = Color(0xFFFF4D6D),
+                            title = "Player & Gestures",
+                            subtitle = "Quality, speed (up to 3×), gestures, PiP & stats",
+                            badge = "${appSettings.defaultPlaybackSpeed}×",
+                            onClick = { onNavigate(AppRoutes.SETTINGS_PLAYER) }
+                        )
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                        SettingsRowTile(
+                            icon = Icons.Rounded.Tune,
+                            iconTint = Color(0xFF34D399),
+                            title = "Content, Shorts & SponsorBlock",
+                            subtitle = "Show/hide Shorts tab, startup feed & auto-skip",
+                            badge = if (appSettings.showShorts) "Shorts ON" else "Shorts OFF",
+                            onClick = { onNavigate(AppRoutes.SETTINGS_CONTENT) }
+                        )
+                    }
+                }
             }
 
+            // Grouped Data & App Card
             item {
-                SettingsHubTile(
-                    icon = Icons.Rounded.PlayArrow,
-                    iconTint = Color(0xFFFF4D6D),
-                    title = "Player & Gestures",
-                    subtitle = "Quality, speed (up to 3×), pitch, gestures, PiP & Stats for Nerds",
-                    onClick = { onNavigate(AppRoutes.SETTINGS_PLAYER) }
-                )
-            }
-
-            item {
-                SettingsHubTile(
-                    icon = Icons.Rounded.Tune,
-                    iconTint = Color(0xFF34D399),
-                    title = "Content, Shorts & SponsorBlock",
-                    subtitle = "Show/hide Shorts tab, startup tab & sponsor skip rules",
-                    onClick = { onNavigate(AppRoutes.SETTINGS_CONTENT) }
-                )
-            }
-
-            item {
-                SettingsHubTile(
-                    icon = Icons.Rounded.Storage,
-                    iconTint = Color(0xFF4DA3FF),
-                    title = "Storage & Backup",
-                    subtitle = "Import Takeout CSV, JSON backup/restore & clear history",
-                    onClick = { onNavigate(AppRoutes.SETTINGS_BACKUP) }
-                )
-            }
-
-            item {
-                SettingsHubTile(
-                    icon = Icons.Rounded.Info,
-                    iconTint = Color(0xFFFB923C),
-                    title = "About LumaTube",
-                    subtitle = "Version 1.5.0 • Open-source GPL-3.0",
-                    onClick = { onNavigate(AppRoutes.SETTINGS_ABOUT) }
-                )
+                SettingsGroupHeader("Data & Info")
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column {
+                        SettingsRowTile(
+                            icon = Icons.Rounded.Storage,
+                            iconTint = Color(0xFF4DA3FF),
+                            title = "Storage & Backup",
+                            subtitle = "Import Takeout CSV, JSON backup & clear history",
+                            onClick = { onNavigate(AppRoutes.SETTINGS_BACKUP) }
+                        )
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                        SettingsRowTile(
+                            icon = Icons.Rounded.Info,
+                            iconTint = Color(0xFFFB923C),
+                            title = "About LumaTube",
+                            subtitle = "Changelog, credits, privacy & debug info",
+                            badge = "v2.0.0",
+                            onClick = { onNavigate(AppRoutes.SETTINGS_ABOUT) }
+                        )
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun SettingsHubTile(
+private fun SettingsGroupHeader(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(start = 8.dp, bottom = 6.dp)
+    )
+}
+
+@Composable
+private fun StatusPill(label: String, tint: Color) {
+    Surface(
+        shape = CircleShape,
+        color = tint.copy(alpha = 0.16f)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = tint,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+        )
+    }
+}
+
+@Composable
+private fun SettingsRowTile(
     icon: ImageVector,
     iconTint: Color,
     title: String,
     subtitle: String,
+    badge: String? = null,
     onClick: () -> Unit
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = Color.Transparent,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -226,7 +289,7 @@ private fun SettingsHubTile(
             Box(
                 modifier = Modifier
                     .size(42.dp)
-                    .clip(RoundedCornerShape(13.dp))
+                    .clip(RoundedCornerShape(14.dp))
                     .background(iconTint.copy(alpha = 0.16f)),
                 contentAlignment = Alignment.Center
             ) {
@@ -250,6 +313,10 @@ private fun SettingsHubTile(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+            if (!badge.isNullOrBlank()) {
+                StatusPill(label = badge, tint = iconTint)
+                Spacer(Modifier.width(6.dp))
             }
             Icon(
                 imageVector = Icons.Rounded.ChevronRight,

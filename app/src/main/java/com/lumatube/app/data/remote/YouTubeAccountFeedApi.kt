@@ -25,19 +25,27 @@ data class AccountPagedVideos(
 )
 
 /**
- * Fetches real authenticated YouTube feeds and performs account actions (like, dislike,
- * subscribe) using the user's locally stored Google/YouTube cookies with SAPISIDHASH.
- * Supports InnerTube continuation tokens for infinite scroll plus an HTML ytInitialData
- * fallback from youtube.com when InnerTube returns minimal initial items.
+ * Real authenticated YouTube InnerTube API client.
+ * - Matches OkHttpDownloader.DEFAULT_USER_AGENT used by GoogleLoginScreen
+ * - Lazily extracts live INNERTUBE_API_KEY & INNERTUBE_CLIENT_VERSION from youtube.com
+ * - Builds complete SAPISIDHASH + SAPISID1PHASH + SAPISID3PHASH Authorization headers
+ * - Supports continuation tokens for infinite scroll and surfaces exact HTTP error codes
  */
 class YouTubeAccountFeedApi(
     private val okHttpClient: OkHttpClient,
     private val accountStore: AccountStore,
     private val json: Json
 ) {
+    @Volatile
+    private var cachedClientVersion: String = DEFAULT_CLIENT_VERSION
+
+    @Volatile
+    private var cachedApiKey: String? = null
+
     suspend fun fetchPersonalizedHomeFeedPaged(continuation: String? = null): Result<AccountPagedVideos> =
         withContext(Dispatchers.IO) {
             runCatching {
+                ensureLiveClientConfig()
                 val innerTube = fetchBrowseFeedRaw(
                     browseId = "FEwhat_to_watch",
                     continuation = continuation,
@@ -63,6 +71,7 @@ class YouTubeAccountFeedApi(
     suspend fun fetchSubscriptionsFeed(): Result<List<VideoItem>> =
         withContext(Dispatchers.IO) {
             runCatching {
+                ensureLiveClientConfig()
                 val primary = runCatching { fetchBrowseFeedRaw("FEsubscriptions", maxItems = 48) }
                     .getOrNull()
                     ?.items
@@ -75,6 +84,7 @@ class YouTubeAccountFeedApi(
     suspend fun fetchWatchHistory(): Result<List<VideoItem>> =
         withContext(Dispatchers.IO) {
             runCatching {
+                ensureLiveClientConfig()
                 val primary = runCatching { fetchBrowseFeedRaw("FEhistory", maxItems = 60) }
                     .getOrNull()
                     ?.items
@@ -87,6 +97,7 @@ class YouTubeAccountFeedApi(
     suspend fun fetchWatchLater(): Result<List<VideoItem>> =
         withContext(Dispatchers.IO) {
             runCatching {
+                ensureLiveClientConfig()
                 val primary = runCatching { fetchBrowseFeedRaw("VLWL", maxItems = 50) }
                     .getOrNull()
                     ?.items
@@ -99,6 +110,7 @@ class YouTubeAccountFeedApi(
     suspend fun fetchLikedVideos(): Result<List<VideoItem>> =
         withContext(Dispatchers.IO) {
             runCatching {
+                ensureLiveClientConfig()
                 val primary = runCatching { fetchBrowseFeedRaw("VLLL", maxItems = 50) }
                     .getOrNull()
                     ?.items
@@ -111,6 +123,7 @@ class YouTubeAccountFeedApi(
     suspend fun fetchShortsFeed(): Result<List<VideoItem>> =
         withContext(Dispatchers.IO) {
             runCatching {
+                ensureLiveClientConfig()
                 val html = fetchHtmlInitialDataFeed(
                     "https://www.youtube.com/shorts",
                     maxItems = 30,
@@ -122,30 +135,62 @@ class YouTubeAccountFeedApi(
         }
 
     suspend fun likeVideo(videoId: String): Result<Unit> =
-        postVideoRating("https://www.youtube.com/youtubei/v1/like/like?prettyPrint=false", videoId)
+        postVideoRating("https://www.youtube.com/youtubei/v1/like/like", videoId)
 
     suspend fun removeLike(videoId: String): Result<Unit> =
-        postVideoRating("https://www.youtube.com/youtubei/v1/like/removelike?prettyPrint=false", videoId)
+        postVideoRating("https://www.youtube.com/youtubei/v1/like/removelike", videoId)
 
     suspend fun dislikeVideo(videoId: String): Result<Unit> =
-        postVideoRating("https://www.youtube.com/youtubei/v1/like/dislike?prettyPrint=false", videoId)
+        postVideoRating("https://www.youtube.com/youtubei/v1/like/dislike", videoId)
 
     suspend fun subscribeChannel(channelId: String): Result<Unit> =
-        postSubscription("https://www.youtube.com/youtubei/v1/subscription/subscribe?prettyPrint=false", channelId)
+        postSubscription("https://www.youtube.com/youtubei/v1/subscription/subscribe", channelId)
 
     suspend fun unsubscribeChannel(channelId: String): Result<Unit> =
-        postSubscription("https://www.youtube.com/youtubei/v1/subscription/unsubscribe?prettyPrint=false", channelId)
+        postSubscription("https://www.youtube.com/youtubei/v1/subscription/unsubscribe", channelId)
 
-    private suspend fun postVideoRating(url: String, videoId: String): Result<Unit> =
+    private fun ensureLiveClientConfig() {
+        if (!cachedApiKey.isNullOrBlank()) return
+        val cookie = accountStore.cachedCookie.trim()
+        if (cookie.isEmpty()) return
+        runCatching {
+            val request = Request.Builder()
+                .url("https://www.youtube.com/")
+                .get()
+                .header("User-Agent", OkHttpDownloader.DEFAULT_USER_AGENT)
+                .header("Cookie", cookie)
+                .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+                .header("Accept-Language", "en-US,en;q=0.9")
+                .build()
+            okHttpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@use
+                val html = response.body?.string().orEmpty()
+                Regex("\"INNERTUBE_CLIENT_VERSION\":\"([^\"]+)\"").find(html)?.groupValues?.get(1)?.let {
+                    cachedClientVersion = it
+                }
+                Regex("\"INNERTUBE_API_KEY\":\"([^\"]+)\"").find(html)?.groupValues?.get(1)?.let {
+                    cachedApiKey = it
+                }
+            }
+        }
+    }
+
+    private fun appendKeyParam(baseUrl: String): String {
+        val key = cachedApiKey
+        return if (!key.isNullOrBlank()) "$baseUrl?key=$key&prettyPrint=false" else "$baseUrl?prettyPrint=false"
+    }
+
+    private suspend fun postVideoRating(baseUrl: String, videoId: String): Result<Unit> =
         withContext(Dispatchers.IO) {
             runCatching {
                 if (videoId.isBlank()) return@runCatching
+                ensureLiveClientConfig()
                 val payload = """
                     {
                       "context": {
                         "client": {
                           "clientName": "WEB",
-                          "clientVersion": "2.20250301.01.00",
+                          "clientVersion": "$cachedClientVersion",
                           "hl": "en",
                           "gl": "US"
                         }
@@ -155,21 +200,22 @@ class YouTubeAccountFeedApi(
                       }
                     }
                 """.trimIndent()
-                executeAuthenticatedPost(url, payload)
+                executeAuthenticatedPost(appendKeyParam(baseUrl), payload)
                 Unit
             }
         }
 
-    private suspend fun postSubscription(url: String, channelId: String): Result<Unit> =
+    private suspend fun postSubscription(baseUrl: String, channelId: String): Result<Unit> =
         withContext(Dispatchers.IO) {
             runCatching {
                 if (!channelId.startsWith("UC")) return@runCatching
+                ensureLiveClientConfig()
                 val payload = """
                     {
                       "context": {
                         "client": {
                           "clientName": "WEB",
-                          "clientVersion": "2.20250301.01.00",
+                          "clientVersion": "$cachedClientVersion",
                           "hl": "en",
                           "gl": "US"
                         }
@@ -177,7 +223,7 @@ class YouTubeAccountFeedApi(
                       "channelIds": ["$channelId"]
                     }
                 """.trimIndent()
-                executeAuthenticatedPost(url, payload)
+                executeAuthenticatedPost(appendKeyParam(baseUrl), payload)
                 Unit
             }
         }
@@ -186,12 +232,9 @@ class YouTubeAccountFeedApi(
         val cookie = accountStore.cachedCookie.trim()
         if (cookie.isEmpty()) throw YouTubeAuthExpiredException("Not signed in to YouTube.")
 
-        val sapisid = extractCookieValue(cookie, "SAPISID")
-            ?: extractCookieValue(cookie, "__Secure-3PAPISID")
-            ?: extractCookieValue(cookie, "__Secure-1PAPISID")
+        val authHeader = buildMultiSapisidAuthHeader(cookie)
             ?: throw YouTubeAuthExpiredException("Session cookies are missing SAPISID. Please sign in again.")
 
-        val authHeader = buildSapisidHash(sapisid)
         val request = Request.Builder()
             .url(url)
             .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
@@ -203,8 +246,9 @@ class YouTubeAccountFeedApi(
             .header("X-Origin", "https://www.youtube.com")
             .header("X-Goog-AuthUser", "0")
             .header("X-YouTube-Client-Name", "1")
-            .header("X-YouTube-Client-Version", "2.20250301.01.00")
+            .header("X-YouTube-Client-Version", cachedClientVersion)
             .header("Sec-Fetch-Site", "same-origin")
+            .header("Accept-Language", "en-US,en;q=0.9")
             .build()
 
         okHttpClient.newCall(request).execute().use { response ->
@@ -238,7 +282,7 @@ class YouTubeAccountFeedApi(
               "context": {
                 "client": {
                   "clientName": "WEB",
-                  "clientVersion": "2.20250301.01.00",
+                  "clientVersion": "$cachedClientVersion",
                   "hl": "en",
                   "gl": "US"
                 }
@@ -247,7 +291,10 @@ class YouTubeAccountFeedApi(
             }
         """.trimIndent()
 
-        val body = executeAuthenticatedPost("https://www.youtube.com/youtubei/v1/browse?prettyPrint=false", payload)
+        val body = executeAuthenticatedPost(
+            appendKeyParam("https://www.youtube.com/youtubei/v1/browse"),
+            payload
+        )
         if (body.isBlank()) return AccountPagedVideos(emptyList(), null)
         val root = json.parseToJsonElement(body)
         val results = mutableListOf<VideoItem>()
@@ -275,10 +322,17 @@ class YouTubeAccountFeedApi(
 
         okHttpClient.newCall(request).execute().use { response ->
             if (response.code == 401 || response.code == 403) {
-                throw YouTubeAuthExpiredException("YouTube session expired. Please sign in again.")
+                throw YouTubeAuthExpiredException("YouTube session expired (HTTP ${response.code}). Please sign in again.")
             }
             val html = response.body?.string().orEmpty()
             if (html.isBlank()) return AccountPagedVideos(emptyList(), null)
+
+            Regex("\"INNERTUBE_CLIENT_VERSION\":\"([^\"]+)\"").find(html)?.groupValues?.get(1)?.let {
+                cachedClientVersion = it
+            }
+            Regex("\"INNERTUBE_API_KEY\":\"([^\"]+)\"").find(html)?.groupValues?.get(1)?.let {
+                cachedApiKey = it
+            }
 
             val jsonBlob = extractYtInitialDataJson(html) ?: return AccountPagedVideos(emptyList(), null)
             val root = json.parseToJsonElement(jsonBlob)
@@ -287,6 +341,26 @@ class YouTubeAccountFeedApi(
             val nextToken = findContinuationToken(root)
             return AccountPagedVideos(results.distinctBy { it.id }, nextToken)
         }
+    }
+
+    private fun buildMultiSapisidAuthHeader(cookie: String): String? {
+        val sapisid = extractCookieValue(cookie, "SAPISID")
+        val sapisid1p = extractCookieValue(cookie, "__Secure-1PAPISID")
+        val sapisid3p = extractCookieValue(cookie, "__Secure-3PAPISID")
+        if (sapisid == null && sapisid1p == null && sapisid3p == null) return null
+
+        val ts = System.currentTimeMillis() / 1000L
+        val origin = "https://www.youtube.com"
+        val parts = mutableListOf<String>()
+        if (sapisid != null) parts.add("SAPISIDHASH ${ts}_${sha1("$ts $sapisid $origin")}")
+        if (sapisid1p != null) parts.add("SAPISID1PHASH ${ts}_${sha1("$ts $sapisid1p $origin")}")
+        if (sapisid3p != null) parts.add("SAPISID3PHASH ${ts}_${sha1("$ts $sapisid3p $origin")}")
+        return parts.joinToString(" ")
+    }
+
+    private fun sha1(input: String): String {
+        val digest = MessageDigest.getInstance("SHA-1").digest(input.toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(it) }
     }
 
     private fun findContinuationToken(node: JsonElement): String? {
@@ -361,15 +435,6 @@ class YouTubeAccountFeedApi(
             .firstOrNull { it.startsWith("$key=") }
             ?.substringAfter("=")
             ?.takeIf { it.isNotBlank() }
-    }
-
-    private fun buildSapisidHash(sapisid: String): String {
-        val timestamp = System.currentTimeMillis() / 1000L
-        val origin = "https://www.youtube.com"
-        val input = "$timestamp $sapisid $origin"
-        val digest = MessageDigest.getInstance("SHA-1").digest(input.toByteArray(Charsets.UTF_8))
-        val hex = digest.joinToString("") { "%02x".format(it) }
-        return "SAPISIDHASH ${timestamp}_$hex"
     }
 
     private fun collectRenderers(
@@ -552,5 +617,9 @@ class YouTubeAccountFeedApi(
             "B" -> (number * 1_000_000_000).toLong()
             else -> number.toLong()
         }
+    }
+
+    companion object {
+        private const val DEFAULT_CLIENT_VERSION = "2.20260115.01.00"
     }
 }

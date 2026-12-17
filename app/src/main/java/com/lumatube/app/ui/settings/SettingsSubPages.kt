@@ -2,6 +2,15 @@ package com.lumatube.app.ui.settings
 
 import android.content.Intent
 import android.net.Uri
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Build
+import android.widget.Toast
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Security
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -661,18 +670,112 @@ fun AboutSettingsScreen(onBack: () -> Unit) {
             modifier = Modifier.fillMaxSize()
         ) {
             item {
-                SubCard("LumaTube v1.6.0") {
+                Surface(
+                    shape = RoundedCornerShape(26.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp, horizontal = 20.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(68.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(
+                                    androidx.compose.ui.graphics.Brush.linearGradient(
+                                        colors = listOf(Color(0xFFFF2E63), Color(0xFFFF8C42))
+                                    )
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.PlayArrow,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(40.dp)
+                            )
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            text = "LumaTube",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                        ) {
+                            Text(
+                                text = "v2.0.0 • Build 8 • Release",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                            )
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            text = "An open-source, ad-free Android YouTube client focused on privacy, real recommendations, and fluid Material 3 playback.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                    }
+                }
+            }
+
+            item {
+                SubCard("What's New in v2.0.0") {
                     Text(
-                        "An open-source, ad-free Android YouTube client built with Kotlin, Jetpack Compose, Material 3, AndroidX Media3, Room, DataStore, and NewPipeExtractor.",
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = "• Fixed WebView login cookie capture (matches User-Agent & waits for onPageFinished with SID + SAPISID)\n" +
+                            "• Live INNERTUBE_API_KEY & clientVersion extraction with multi-variant SAPISIDHASH / 1PHASH / 3PHASH headers\n" +
+                            "• Real inline ExoPlayer inside Shorts with Like, Dislike, Save, Share, Mute & double-tap heart burst\n" +
+                            "• Working Like/Dislike pills & scrollable Description sheet with clickable timestamps\n" +
+                            "• Expressive Material 3 Settings, Library summary grid & rich About page",
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(Modifier.height(10.dp))
-                    SubActionRow(Icons.Rounded.OpenInBrowser, "GitHub Repository", "View source & releases") {
+                }
+            }
+
+            item {
+                SubCard("Links & Updates") {
+                    SubActionRow(Icons.Rounded.OpenInBrowser, "Check for Updates", "Open GitHub Releases page") {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Apurvajha1/LumaTube/releases")))
+                        }
+                    }
+                    SubActionRow(Icons.Rounded.OpenInBrowser, "GitHub Repository", "Source code & documentation") {
                         runCatching {
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Apurvajha1/LumaTube")))
                         }
                     }
+                    SubActionRow(Icons.Rounded.BugReport, "Report a Bug or Feature", "Open a GitHub issue") {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Apurvajha1/LumaTube/issues/new")))
+                        }
+                    }
+                    SubActionRow(Icons.Rounded.ContentCopy, "Copy Debug Info", "Version, Android SDK & device model") {
+                        val info = "LumaTube v2.0.0 (code 8)\nAndroid ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})\nDevice: ${Build.MANUFACTURER} ${Build.MODEL}"
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        cm?.setPrimaryClip(ClipData.newPlainText("LumaTube Debug Info", info))
+                        Toast.makeText(context, "Debug info copied", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+
+            item {
+                SubCard("Privacy & Open-Source Credits") {
+                    SubActionRow(Icons.Rounded.Security, "Local-First Privacy", "YouTube session cookies stay only on this device. No analytics or tracking servers.") {}
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "Built with Kotlin, Jetpack Compose, Material 3, AndroidX Media3/ExoPlayer, NewPipeExtractor, Room, DataStore, OkHttp, Coil & SponsorBlock.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }

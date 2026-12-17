@@ -103,6 +103,26 @@ fun LibraryScreen(
                 )
             )
 
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+            ) {
+                LibraryStatChip("Subs", state.subscriptions.size.toString(), selectedTab == LibraryTab.SUBSCRIPTIONS) {
+                    selectedTab = LibraryTab.SUBSCRIPTIONS
+                }
+                LibraryStatChip("History", state.history.size.toString(), selectedTab == LibraryTab.HISTORY) {
+                    selectedTab = LibraryTab.HISTORY
+                }
+                LibraryStatChip("Later", state.watchLater.size.toString(), selectedTab == LibraryTab.WATCH_LATER) {
+                    selectedTab = LibraryTab.WATCH_LATER
+                }
+                LibraryStatChip("Lists", state.playlists.size.toString(), selectedTab == LibraryTab.PLAYLISTS) {
+                    selectedTab = LibraryTab.PLAYLISTS
+                }
+            }
+
             ScrollableTabRow(
                 selectedTabIndex = selectedTab.ordinal,
                 edgePadding = 16.dp,
@@ -427,5 +447,38 @@ fun LibraryScreen(
                 }
             }
         )
+    }
+}
+
+
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.LibraryStatChip(
+    label: String,
+    count: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    androidx.compose.material3.Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.weight(1f)
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp)
+        ) {
+            Text(
+                text = count,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
