@@ -60,6 +60,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.lumatube.app.data.model.VideoItem
 import com.lumatube.app.di.AppContainer
+import com.lumatube.app.ui.auth.GoogleLoginScreen
 import com.lumatube.app.ui.channel.ChannelScreen
 import com.lumatube.app.ui.channel.ChannelViewModel
 import com.lumatube.app.ui.home.HomeScreen
@@ -279,9 +280,23 @@ fun LumaTubeAppRoot(
                             libraryRepository = container.libraryRepository
                         )
                     )
+                    val accountSession by container.accountStore.session.collectAsStateWithLifecycle(initialValue = com.lumatube.app.data.local.GoogleAccountSession())
                     SettingsScreen(
                         viewModel = vm,
+                        accountSession = accountSession,
+                        onOpenGoogleLogin = { navController.navigate(AppRoutes.GOOGLE_LOGIN) },
+                        onSignOutGoogle = {
+                            scope.launch { container.accountStore.signOut() }
+                        },
                         bottomPadding = innerPadding.calculateBottomPadding()
+                    )
+                }
+
+                composable(AppRoutes.GOOGLE_LOGIN) {
+                    GoogleLoginScreen(
+                        accountStore = container.accountStore,
+                        onSignedIn = { navController.popBackStack() },
+                        onBack = { navController.popBackStack() }
                     )
                 }
 

@@ -124,7 +124,8 @@ class HomeViewModel(
     }
 
     private fun filterVideos(items: List<VideoItem>): List<VideoItem> {
-        return if (_uiState.value.hideShorts) items.filterNot { it.isShort } else items
+        val distinct = items.distinctBy { it.id }
+        return if (_uiState.value.hideShorts) distinct.filterNot { it.isShort } else distinct
     }
 
     private suspend fun buildForYouFeed(): Result<Pair<List<VideoItem>, String?>> = runCatching {

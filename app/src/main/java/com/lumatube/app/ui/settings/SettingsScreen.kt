@@ -63,6 +63,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lumatube.app.data.local.GoogleAccountSession
 import com.lumatube.app.data.model.QualityPreset
 import com.lumatube.app.data.model.SponsorCategory
 import com.lumatube.app.data.model.ThemeMode
@@ -74,6 +75,9 @@ import kotlinx.coroutines.withContext
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
+    accountSession: GoogleAccountSession = GoogleAccountSession(),
+    onOpenGoogleLogin: () -> Unit = {},
+    onSignOutGoogle: () -> Unit = {},
     bottomPadding: Dp
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -409,9 +413,48 @@ fun SettingsScreen(
             }
 
             item {
-                SectionCard("Connect YouTube Account") {
+                SectionCard("Google Account (Metrolist-style)") {
+                    if (accountSession.isSignedIn) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column {
+                                Text(
+                                    text = accountSession.displayName.ifBlank { "Google Account Connected" },
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "YouTube session active for authenticated streams",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            TextButton(onClick = onSignOutGoogle) {
+                                Text("Sign Out", color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(onClick = onOpenGoogleLogin)
+                                .padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(Icons.Rounded.AccountCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Column {
+                                Text("Sign in with Google / YouTube", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                Text("Uses official Google WebView sign-in (cookies stay local)", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
                     Text(
-                        "Import your real YouTube subscriptions privately using Google Takeout (no password shared with LumaTube).",
+                        "Or import your subscriptions privately using Google Takeout CSV:", 
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -516,7 +559,7 @@ fun SettingsScreen(
 
             item {
                 SectionCard("About") {
-                    Text("LumaTube v1.2.0", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text("LumaTube v1.3.0", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
                     Text(
                         "Open-source, ad-free, privacy-first YouTube client powered by NewPipeExtractor v0.27.1, Media3, Jetpack Compose, and SponsorBlock.",

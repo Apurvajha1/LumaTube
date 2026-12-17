@@ -61,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -110,7 +111,14 @@ fun ExpandablePlayerSheet(
     Surface(
         color = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground,
-        modifier = modifier.fillMaxSize()
+        modifier = modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                translationY = swipeOffsetY.coerceAtLeast(0f)
+                val progress = (swipeOffsetY / 900f).coerceIn(0f, 0.25f)
+                scaleX = 1f - progress * 0.25f
+                scaleY = 1f - progress * 0.25f
+            }
     ) {
         Column(
             modifier = Modifier
@@ -132,7 +140,7 @@ fun ExpandablePlayerSheet(
                                     }
                                 },
                                 onDragEnd = {
-                                    if (swipeOffsetY > 140f) {
+                                    if (swipeOffsetY > 160f) {
                                         viewModel.playerController.collapsePlayer()
                                     }
                                     swipeOffsetY = 0f
@@ -225,8 +233,17 @@ fun ExpandablePlayerSheet(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .animateContentSize()
-                                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                                    .padding(horizontal = 16.dp, vertical = 10.dp)
                             ) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.CenterHorizontally)
+                                        .padding(bottom = 10.dp)
+                                        .width(40.dp)
+                                        .height(4.dp)
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(MaterialTheme.colorScheme.outlineVariant)
+                                )
                                 Text(
                                     text = video.title,
                                     style = MaterialTheme.typography.titleLarge,
@@ -431,7 +448,7 @@ fun ExpandablePlayerSheet(
                             )
                         }
 
-                        items(state.queue.filter { it.id != video.id }, key = { "upnext_${it.id}" }) { next ->
+                        items(state.queue.filter { it.id != video.id }.distinctBy { it.id }, key = { "upnext_${it.id}" }) { next ->
                             CompactVideoRow(
                                 video = next,
                                 onClick = {

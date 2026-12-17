@@ -9,7 +9,8 @@ import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
 import java.io.IOException
 
 class OkHttpDownloader(
-    private val client: OkHttpClient
+    private val client: OkHttpClient,
+    private val cookieProvider: () -> String = { "" }
 ) : Downloader() {
 
     @Throws(IOException::class, ReCaptchaException::class)
@@ -34,7 +35,15 @@ class OkHttpDownloader(
             .url(url)
             .header("User-Agent", DEFAULT_USER_AGENT)
 
+        val authCookie = cookieProvider().trim()
+        if (authCookie.isNotEmpty() && (url.contains("youtube.com") || url.contains("googlevideo.com"))) {
+            okRequestBuilder.header("Cookie", authCookie)
+        }
+
         for ((headerName, headerValues) in headers) {
+            if (headerName.equals("Cookie", ignoreCase = true) && authCookie.isNotEmpty()) {
+                continue
+            }
             if (headerValues.size > 1) {
                 okRequestBuilder.removeHeader(headerName)
                 for (value in headerValues) {

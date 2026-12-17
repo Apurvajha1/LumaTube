@@ -34,6 +34,7 @@ import com.lumatube.app.data.remote.SponsorBlockApi
 import com.lumatube.app.data.remote.YouTubeRepository
 import com.lumatube.app.data.repository.LibraryRepository
 import com.lumatube.app.util.NetworkUtils
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -79,7 +80,16 @@ class PlayerController(
     private val libraryRepository: LibraryRepository,
     private val settingsDataStore: SettingsDataStore
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
+        _state.update {
+            it.copy(
+                isLoadingStream = false,
+                isBuffering = false,
+                errorMessage = throwable.localizedMessage ?: "Playback error. Tap Retry."
+            )
+        }
+    }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + exceptionHandler)
 
     private val dataSourceFactory = OkHttpDataSource.Factory(okHttpClient)
         .setUserAgent(OkHttpDownloader.DEFAULT_USER_AGENT)
@@ -495,7 +505,7 @@ class PlayerController(
         val metadata = MediaMetadata.Builder()
             .setTitle(details.video.title)
             .setArtist(details.video.channelName)
-            .setArtworkUri(Uri.parse(details.video.thumbnailUrl))
+            .setArtworkUri(details.video.thumbnailUrl.takeIf { it.isNotBlank() }?.let { runCatching { Uri.parse(it) }.getOrNull() })
             .build()
 
         val baseMediaSource: MediaSource = when {
@@ -560,7 +570,7 @@ class PlayerController(
     private fun ensureServiceStarted() {
         val intent = Intent(context, PlaybackService::class.java)
         runCatching {
-            ContextCompat.startForegroundService(context, intent)
+            context.startService(intent)
         }
     }
 

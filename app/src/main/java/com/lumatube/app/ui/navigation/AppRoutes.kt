@@ -7,6 +7,7 @@ object AppRoutes {
     const val SEARCH = "search"
     const val LIBRARY = "library"
     const val SETTINGS = "settings"
+    const val GOOGLE_LOGIN = "google_login"
     const val CHANNEL = "channel/{channelUrl}"
 
     fun channel(channelUrl: String): String = "channel/${Uri.encode(channelUrl)}"

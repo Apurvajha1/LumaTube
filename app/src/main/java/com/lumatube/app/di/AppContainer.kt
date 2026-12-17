@@ -1,6 +1,7 @@
 package com.lumatube.app.di
 
 import android.content.Context
+import com.lumatube.app.data.local.AccountStore
 import com.lumatube.app.data.local.LumaTubeDatabase
 import com.lumatube.app.data.local.SettingsDataStore
 import com.lumatube.app.data.remote.NewPipeYouTubeRepository
@@ -32,8 +33,10 @@ class AppContainer(context: Context) {
         .retryOnConnectionFailure(true)
         .build()
 
+    val accountStore: AccountStore = AccountStore(context)
+
     init {
-        NewPipe.init(OkHttpDownloader(okHttpClient))
+        NewPipe.init(OkHttpDownloader(okHttpClient) { accountStore.cachedCookie })
     }
 
     val database: LumaTubeDatabase = LumaTubeDatabase.getInstance(context)

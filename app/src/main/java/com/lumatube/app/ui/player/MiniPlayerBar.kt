@@ -1,8 +1,11 @@
 package com.lumatube.app.ui.player
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,7 +14,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,15 +37,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.lumatube.app.player.ActivePlayerState
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 @Composable
 fun MiniPlayerBar(
@@ -55,7 +56,20 @@ fun MiniPlayerBar(
     modifier: Modifier = Modifier
 ) {
     val video = state.currentVideo ?: return
-    var offsetX by remember { mutableFloatStateOf(0f) }
+    var rawDragX by remember { mutableFloatStateOf(0f) }
+    var rawDragY by remember { mutableFloatStateOf(0f) }
+
+    val animX by animateFloatAsState(
+        targetValue = rawDragX,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "mini_x"
+    )
+    val animY by animateFloatAsState(
+        targetValue = rawDragY,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "mini_y"
+    )
+
     val progress = if (state.durationMs > 0L) {
         (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f)
     } else 0f
@@ -68,21 +82,33 @@ fun MiniPlayerBar(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 10.dp, vertical = 6.dp)
-            .offset { IntOffset(offsetX.roundToInt(), 0) }
+            .graphicsLayer {
+                translationX = animX
+                translationY = animY
+                alpha = (1f - (abs(animX) / 600f)).coerceIn(0.35f, 1f)
+            }
             .pointerInput(Unit) {
-                detectHorizontalDragGestures(
-                    onHorizontalDrag = { change, dragAmount ->
+                detectDragGestures(
+                    onDrag = { change, dragAmount ->
                         change.consume()
-                        offsetX += dragAmount
-                    },
-                    onDragEnd = {
-                        if (abs(offsetX) > 220f) {
-                            onDismiss()
+                        if (abs(dragAmount.y) > abs(dragAmount.x) && (rawDragY + dragAmount.y) < 0f) {
+                            rawDragY = (rawDragY + dragAmount.y).coerceIn(-260f, 0f)
                         } else {
-                            offsetX = 0f
+                            rawDragX += dragAmount.x
                         }
                     },
-                    onDragCancel = { offsetX = 0f }
+                    onDragEnd = {
+                        when {
+                            rawDragY < -90f -> onExpand()
+                            abs(rawDragX) > 200f -> onDismiss()
+                        }
+                        rawDragX = 0f
+                        rawDragY = 0f
+                    },
+                    onDragCancel = {
+                        rawDragX = 0f
+                        rawDragY = 0f
+                    }
                 )
             }
             .clip(RoundedCornerShape(18.dp))
@@ -113,6 +139,7 @@ fun MiniPlayerBar(
                     Text(
                         text = video.title,
                         style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

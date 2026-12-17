@@ -287,7 +287,7 @@ fun SearchScreen(
                 ) {
                     when (state.activeFilter) {
                         SearchFilter.VIDEOS -> {
-                            items(state.videos, key = { it.id }) { video ->
+                            items(state.videos.distinctBy { it.id }, key = { it.id }) { video ->
                                 VideoCard(
                                     video = video,
                                     onClick = { onVideoClick(video, state.videos) },
@@ -299,7 +299,7 @@ fun SearchScreen(
                             }
                         }
                         SearchFilter.CHANNELS -> {
-                            items(state.channels, key = { it.url }) { channel ->
+                            items(state.channels.distinctBy { it.url }, key = { it.url }) { channel ->
                                 ChannelResultRow(
                                     channel = channel,
                                     onClick = { onChannelClick(channel.url) }
@@ -307,7 +307,7 @@ fun SearchScreen(
                             }
                         }
                         SearchFilter.PLAYLISTS -> {
-                            items(state.playlists, key = { it.url }) { playlist ->
+                            items(state.playlists.distinctBy { it.url }, key = { it.url }) { playlist ->
                                 PlaylistResultRow(
                                     playlist = playlist,
                                     onClick = { onPlaylistClick(playlist) }

@@ -47,7 +47,6 @@ object FormatUtils {
     fun formatUploadDate(raw: String): String {
         if (raw.isBlank()) return ""
         val trimmed = raw.trim()
-        // If it already looks human-readable (e.g. "2 days ago", "Dec 7, 2026"), keep it.
         if (!trimmed.contains("T") || trimmed.length < 16) return trimmed
         return runCatching {
             val instant = OffsetDateTime.parse(trimmed).toInstant()

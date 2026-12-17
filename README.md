@@ -1,11 +1,17 @@
 # LumaTube
 
-LumaTube is an open-source, ad-free Android YouTube client built with Kotlin, Jetpack Compose, Material You, Media3, and NewPipeExtractor. It runs fast, blocks video ads and sponsors out of the box, builds personalized local recommendations, and never asks for your Google password.
+LumaTube is an open-source, ad-free Android YouTube client built with Kotlin, Jetpack Compose, Material You, Media3, and NewPipeExtractor. It runs smoothly with YouTube-style drag gestures, blocks video ads and sponsors out of the box, supports Metrolist-style Google account sign-in via an in-app WebView, and builds personalized local recommendations.
+
+## What's New in v1.3.0
+
+- **Real Google Account Login (Metrolist-style)** — Sign in directly inside an in-app WebView (Settings → Google Account). Session cookies are stored locally in DataStore and attached only to YouTube requests so you can use your signed-in session without any third-party servers.
+- **YouTube-Style Drag Controls & Gestures** — Swipe **up** on the mini-player to expand, swipe **left/right** to dismiss with spring physics, drag **down** on the expanded player with GPU-accelerated `graphicsLayer` translation and scale, and scrub the seek bar with a live **floating timestamp preview pill**.
+- **Crash & Stability Fixes** — Added coroutine exception guards and safe `Uri.parse` handling in `PlayerController`, switched foreground service startup to avoid Android 14+ background launch crashes, fixed Kotlin regex escape sequences in `FormatUtils`, and deduplicated LazyColumn keys across Home, Search, and Up Next queues.
 
 ## Highlights
 
 - **Personalized "For You" Feed** — Local on-device recommendation engine blends Trending with fresh videos based on your watch history, subscriptions, and search history (zero cloud tracking).
-- **Connect Your YouTube Subscriptions (Privately)** — Import your real YouTube subscriptions in seconds via Google Takeout `subscriptions.csv` (Settings → Connect YouTube Account) or full JSON backup/restore.
+- **Google Account Sign-In + Takeout Import** — Sign in with the Metrolist-style WebView flow, or import your real YouTube subscriptions privately via Google Takeout `subscriptions.csv` and JSON backup/restore.
 - **Custom Theme Builder + 8 Presets** — Choose **OLED**, **Midnight**, **Emerald**, **Amethyst**, **Sakura**, **Sunset**, **Light**, **System**, or build your own **Custom Theme** with 10 accent swatches and 4 background bases — all with smooth animated color transitions.
 - **Fast Media3 Video Player** — Tuned `DefaultLoadControl` (1.5s start buffer), OkHttp connection pooling, `NewPipeExtractor v0.27.1`, automatic Adaptive → Progressive → HLS fallback, and crisp Material 3 scrollable action pills.
 - **Ad-Block & SponsorBlock** — Strips video ads automatically, highlights sponsor/intro/outro segments on the seek bar, supports auto-skip or manual Skip Segment pill, and includes a **Hide Shorts** filter.
@@ -25,16 +31,15 @@ LumaTube is an open-source, ad-free Android YouTube client built with Kotlin, Je
 | Networking & Images | OkHttp `4.12` (connection pool), Coil `2.7` (128 MB disk cache), Kotlinx Serialization |
 | SDK | Min SDK 26 (Android 8.0+), Target/Compile SDK 35 |
 
-## How to Import Your YouTube Subscriptions
+## How to Sign In or Import Subscriptions
 
-1. In LumaTube, open **Settings → Connect YouTube Account**.
-2. Tap **1. Export from Google Takeout** (signs in privately in your browser) and download your YouTube `subscriptions.csv`.
-3. Tap **2. Import subscriptions.csv** and select the downloaded file. All your subscribed channels sync locally right away!
+1. **Google Account (Metrolist-style)**: Open **Settings → Google Account**, tap **Sign in with Google**, and finish logging in. Session cookies stay local on your device and can be cleared anytime with **Sign out**.
+2. **Google Takeout Import**: Open **Settings → Connect YouTube Account**, export `subscriptions.csv` from Google Takeout, and tap **Import subscriptions.csv** to sync all subscribed channels locally.
 
 ## Build & Release (GitHub Actions)
 
 - Push to `main` builds a **debug APK** (`LumaTube-debug` artifact).
-- Push a version tag (`v*`, e.g., `v1.2.0`) to build a **signed release APK** and publish it to **GitHub Releases** using repository secrets:
+- Push a version tag (`v*`, e.g., `v1.3.0`) to build a **signed release APK** and publish it to **GitHub Releases** using repository secrets:
   - `RELEASE_KEYSTORE_BASE64`
   - `KEYSTORE_PASSWORD`
   - `KEY_ALIAS`
