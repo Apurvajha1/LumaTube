@@ -14,6 +14,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -28,6 +29,7 @@ import com.lumatube.app.data.model.SubtitleOption
 import com.lumatube.app.data.model.VideoDetails
 import com.lumatube.app.data.model.VideoItem
 import com.lumatube.app.data.model.VideoQualityStream
+import com.lumatube.app.data.remote.OkHttpDownloader
 import com.lumatube.app.data.remote.SponsorBlockApi
 import com.lumatube.app.data.remote.YouTubeRepository
 import com.lumatube.app.data.repository.LibraryRepository
@@ -78,19 +80,34 @@ class PlayerController(
     private val settingsDataStore: SettingsDataStore
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
     private val dataSourceFactory = OkHttpDataSource.Factory(okHttpClient)
+        .setUserAgent(OkHttpDownloader.DEFAULT_USER_AGENT)
+        .setDefaultRequestProperties(
+            mapOf(
+                "Accept" to "*/*",
+                "Origin" to "https://www.youtube.com",
+                "Referer" to "https://www.youtube.com/"
+            )
+        )
 
     private var currentSettings: AppSettings = AppSettings()
     private val skippedSegmentIds = mutableSetOf<String>()
     private var loadJob: Job? = null
     private var tickerJob: Job? = null
     private var lastSavedPositionMs: Long = -1L
+    private var fallbackAttempt: Int = 0
 
     @Volatile
     var allowBackgroundPlayback: Boolean = true
         private set
 
     val exoPlayer: ExoPlayer = ExoPlayer.Builder(context)
+        .setLoadControl(
+            DefaultLoadControl.Builder()
+                .setBufferDurationsMs(15_000, 50_000, 1_500, 2_500)
+                .build()
+        )
         .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
         .setAudioAttributes(
             AudioAttributes.Builder()
@@ -122,11 +139,10 @@ class PlayerController(
             override fun onPlaybackStateChanged(playbackState: Int) {
                 val buffering = playbackState == Player.STATE_BUFFERING
                 val duration = exoPlayer.duration.takeIf { it > 0 && it != C.TIME_UNSET } ?: _state.value.durationMs
-                _state.update {
-                    it.copy(
-                        isBuffering = buffering,
-                        durationMs = duration
-                    )
+                if (playbackState == Player.STATE_READY) {
+                    _state.update { it.copy(errorMessage = null, isBuffering = false, durationMs = duration) }
+                } else {
+                    _state.update { it.copy(isBuffering = buffering, durationMs = duration) }
                 }
                 if (playbackState == Player.STATE_ENDED && currentSettings.autoPlayNext) {
                     playNextInQueue()
@@ -134,11 +150,28 @@ class PlayerController(
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                val details = _state.value.videoDetails
+                if (details != null && fallbackAttempt < 2) {
+                    fallbackAttempt++
+                    val pos = exoPlayer.currentPosition.coerceAtLeast(0L)
+                    if (fallbackAttempt == 1 && details.progressiveStreams.isNotEmpty()) {
+                        val prog = details.progressiveStreams.first()
+                        _state.update { it.copy(selectedQualityLabel = "${prog.label} (compat)") }
+                        prepareSource(details, prog, null, false, pos)
+                        return
+                    }
+                    if (!details.hlsUrl.isNullOrBlank()) {
+                        _state.update { it.copy(selectedQualityLabel = "HLS Auto") }
+                        prepareSource(details.copy(progressiveStreams = emptyList(), adaptiveVideoStreams = emptyList()), null, null, false, pos)
+                        return
+                    }
+                }
+
                 _state.update {
                     it.copy(
                         isBuffering = false,
                         isPlaying = false,
-                        errorMessage = error.localizedMessage ?: "Playback failed. Tap retry to reload the stream."
+                        errorMessage = "${error.errorCodeName}: ${error.localizedMessage ?: "Stream blocked or unavailable. Tap Retry."}"
                     )
                 }
             }
@@ -210,6 +243,7 @@ class PlayerController(
         loadJob?.cancel()
         skippedSegmentIds.clear()
         lastSavedPositionMs = -1L
+        fallbackAttempt = 0
 
         _state.update {
             it.copy(
@@ -288,7 +322,7 @@ class PlayerController(
                 _state.update {
                     it.copy(
                         isLoadingStream = false,
-                        errorMessage = err.localizedMessage ?: "Could not load video streams. Check your connection and retry."
+                        errorMessage = err.localizedMessage ?: "Could not extract video streams. Tap Retry to reload."
                     )
                 }
             }
@@ -368,39 +402,31 @@ class PlayerController(
     fun selectQuality(stream: VideoQualityStream) {
         val details = _state.value.videoDetails ?: return
         val pos = exoPlayer.currentPosition.coerceAtLeast(0L)
+        fallbackAttempt = 0
         _state.update {
             it.copy(
                 audioOnlyMode = false,
+                errorMessage = null,
                 selectedQualityLabel = stream.label
             )
         }
-        prepareSource(
-            details = details,
-            quality = stream,
-            subtitle = _state.value.selectedSubtitle,
-            audioOnly = false,
-            startPositionMs = pos
-        )
+        prepareSource(details, stream, _state.value.selectedSubtitle, false, pos)
     }
 
     fun toggleAudioOnlyMode() {
         val details = _state.value.videoDetails ?: return
         val next = !_state.value.audioOnlyMode
         val pos = exoPlayer.currentPosition.coerceAtLeast(0L)
+        fallbackAttempt = 0
         val quality = if (next) null else pickBestVideoStream(details, currentSettings.wifiQuality.heightPx)
         _state.update {
             it.copy(
                 audioOnlyMode = next,
+                errorMessage = null,
                 selectedQualityLabel = if (next) "Audio Only" else quality?.label ?: "Auto"
             )
         }
-        prepareSource(
-            details = details,
-            quality = quality,
-            subtitle = _state.value.selectedSubtitle,
-            audioOnly = next,
-            startPositionMs = pos
-        )
+        prepareSource(details, quality, _state.value.selectedSubtitle, next, pos)
     }
 
     fun selectSubtitle(subtitle: SubtitleOption?) {
@@ -409,13 +435,7 @@ class PlayerController(
         val currentQuality = getAllQualityStreams(details).firstOrNull { it.label == _state.value.selectedQualityLabel }
             ?: pickBestVideoStream(details, currentSettings.wifiQuality.heightPx)
         _state.update { it.copy(selectedSubtitle = subtitle) }
-        prepareSource(
-            details = details,
-            quality = currentQuality,
-            subtitle = subtitle,
-            audioOnly = _state.value.audioOnlyMode,
-            startPositionMs = pos
-        )
+        prepareSource(details, currentQuality, subtitle, _state.value.audioOnlyMode, pos)
     }
 
     fun playNextInQueue() {
@@ -444,12 +464,12 @@ class PlayerController(
 
     fun getAllQualityStreams(details: VideoDetails): List<VideoQualityStream> {
         val combined = mutableListOf<VideoQualityStream>()
+        combined.addAll(details.progressiveStreams)
         if (details.audioStreams.isNotEmpty()) {
-            combined.addAll(details.adaptiveVideoStreams)
-        }
-        details.progressiveStreams.forEach { prog ->
-            if (combined.none { it.height == prog.height && it.fps == prog.fps }) {
-                combined.add(prog)
+            details.adaptiveVideoStreams.forEach { adap ->
+                if (combined.none { it.height == adap.height && it.fps == adap.fps }) {
+                    combined.add(adap)
+                }
             }
         }
         return combined.sortedByDescending { it.height }
@@ -458,8 +478,9 @@ class PlayerController(
     private fun pickBestVideoStream(details: VideoDetails, preferredHeight: Int): VideoQualityStream? {
         val options = getAllQualityStreams(details)
         if (options.isEmpty()) return null
-        if (preferredHeight <= 0) return options.firstOrNull { it.height <= 1080 } ?: options.first()
-        return options.firstOrNull { it.height == preferredHeight }
+        if (preferredHeight <= 0) return options.firstOrNull { it.height <= 720 } ?: options.first()
+        return options.firstOrNull { it.height == preferredHeight && !it.isVideoOnly }
+            ?: options.firstOrNull { it.height == preferredHeight }
             ?: options.filter { it.height <= preferredHeight }.maxByOrNull { it.height }
             ?: options.minByOrNull { it.height }
     }

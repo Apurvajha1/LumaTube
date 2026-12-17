@@ -1,8 +1,11 @@
 package com.lumatube.app.ui.player
 
 import android.content.Intent
+import android.net.Uri
+import android.view.LayoutInflater
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -22,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,9 +33,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -55,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -100,293 +107,342 @@ fun ExpandablePlayerSheet(
     var showQueueSheet by remember { mutableStateOf(false) }
     var swipeOffsetY by remember { mutableFloatStateOf(0f) }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .then(if (!isFullscreen) Modifier.statusBarsPadding().navigationBarsPadding() else Modifier)
+    Surface(
+        color = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+        modifier = modifier.fillMaxSize()
     ) {
-        Box(
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .then(if (isFullscreen) Modifier.fillMaxSize() else Modifier.aspectRatio(16f / 9f))
-                .background(Color.Black)
-                .pointerInput(isFullscreen) {
-                    if (!isFullscreen) {
-                        detectVerticalDragGestures(
-                            onVerticalDrag = { change, dragAmount ->
-                                if (dragAmount > 0f) {
-                                    change.consume()
-                                    swipeOffsetY += dragAmount
-                                }
-                            },
-                            onDragEnd = {
-                                if (swipeOffsetY > 140f) {
-                                    viewModel.playerController.collapsePlayer()
-                                }
-                                swipeOffsetY = 0f
-                            },
-                            onDragCancel = { swipeOffsetY = 0f }
-                        )
-                    }
-                }
+                .fillMaxSize()
+                .then(if (!isFullscreen) Modifier.statusBarsPadding().navigationBarsPadding() else Modifier)
         ) {
-            if (state.audioOnlyMode) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    AsyncImage(
-                        model = video.thumbnailUrl,
-                        contentDescription = video.title,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                    Surface(
-                        color = Color.Black.copy(alpha = 0.65f),
-                        shape = RoundedCornerShape(24.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                        ) {
-                            Icon(Icons.Rounded.Headphones, contentDescription = null, tint = Color.White)
-                            Text("Audio-only mode", color = Color.White, style = MaterialTheme.typography.labelLarge)
-                        }
-                    }
-                }
-            } else {
-                AndroidView(
-                    factory = { ctx ->
-                        PlayerView(ctx).apply {
-                            useController = false
-                            player = viewModel.playerController.exoPlayer
-                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                        }
-                    },
-                    update = { view ->
-                        view.player = viewModel.playerController.exoPlayer
-                        view.resizeMode = if (isZoomedFill) {
-                            AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                        } else {
-                            AspectRatioFrameLayout.RESIZE_MODE_FIT
-                        }
-                    },
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-
-            if (!state.isInPipMode) {
-                PlayerControlsOverlay(
-                    state = state,
-                    enabledSponsorCategories = settings.enabledSponsorCategories,
-                    isZoomedFill = isZoomedFill,
-                    isFullscreen = isFullscreen,
-                    onToggleZoomFill = { isZoomedFill = it },
-                    onToggleFullscreen = onToggleFullscreen,
-                    onCollapse = { viewModel.playerController.collapsePlayer() },
-                    onEnterPip = onEnterPip,
-                    onPlayPause = { viewModel.playerController.togglePlayPause() },
-                    onSeekTo = { viewModel.playerController.seekTo(it) },
-                    onSeekRelative = { viewModel.playerController.seekRelative(it) },
-                    onSkipNext = { viewModel.playerController.playNextInQueue() },
-                    onSkipSponsorSegment = { viewModel.playerController.skipActiveSegment() },
-                    onOpenQuality = { showQualityDialog = true },
-                    onOpenSpeed = { showSpeedDialog = true },
-                    onOpenSubtitles = { showSubtitlesDialog = true },
-                    onToggleAudioOnly = { viewModel.toggleAudioOnly() }
-                )
-            }
-        }
-
-        if (!isFullscreen && !state.isInPipMode) {
-            if (state.errorMessage != null) {
-                ErrorState(
-                    message = state.errorMessage.orEmpty(),
-                    onRetry = { viewModel.playerController.retryCurrentVideo() }
-                )
-            } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(bottom = 28.dp),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    item(key = "info") {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 14.dp)
-                        ) {
-                            Text(
-                                text = video.title,
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.clickable { showDescription = !showDescription }
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                text = buildString {
-                                    val views = FormatUtils.formatViews(video.viewCount)
-                                    if (views.isNotBlank()) append(views)
-                                    if (video.uploadDateText.isNotBlank()) {
-                                        if (isNotEmpty()) append(" • ")
-                                        append(video.uploadDateText)
-                                    }
-                                    state.videoDetails?.likeCount?.takeIf { it > 0 }?.let { likes ->
-                                        if (isNotEmpty()) append(" • ")
-                                        append("${FormatUtils.formatCount(likes)} likes")
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (isFullscreen) Modifier.fillMaxSize() else Modifier.aspectRatio(16f / 9f))
+                    .background(Color.Black)
+                    .pointerInput(isFullscreen) {
+                        if (!isFullscreen) {
+                            detectVerticalDragGestures(
+                                onVerticalDrag = { change, dragAmount ->
+                                    if (dragAmount > 0f) {
+                                        change.consume()
+                                        swipeOffsetY += dragAmount
                                     }
                                 },
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                onDragEnd = {
+                                    if (swipeOffsetY > 140f) {
+                                        viewModel.playerController.collapsePlayer()
+                                    }
+                                    swipeOffsetY = 0f
+                                },
+                                onDragCancel = { swipeOffsetY = 0f }
                             )
-
-                            Spacer(Modifier.height(14.dp))
-
+                        }
+                    }
+            ) {
+                if (state.audioOnlyMode) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        AsyncImage(
+                            model = video.thumbnailUrl,
+                            contentDescription = video.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        Surface(
+                            color = Color.Black.copy(alpha = 0.68f),
+                            shape = RoundedCornerShape(24.dp)
+                        ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clickable {
-                                            if (video.channelUrl.isNotBlank()) {
-                                                viewModel.playerController.collapsePlayer()
-                                                onChannelClick(video.channelUrl)
-                                            }
-                                        },
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    AsyncImage(
-                                        model = video.channelAvatarUrl,
-                                        contentDescription = video.channelName,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                    )
-                                    Spacer(Modifier.width(10.dp))
-                                    Column {
-                                        Text(
-                                            text = video.channelName,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        state.videoDetails?.subscriberCount?.takeIf { it > 0 }?.let { subs ->
-                                            Text(
-                                                text = "${FormatUtils.formatCount(subs)} subscribers",
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                    }
-                                }
-
-                                if (isSubscribed) {
-                                    FilledTonalButton(onClick = viewModel::toggleSubscribe) {
-                                        Text("Subscribed")
-                                    }
-                                } else {
-                                    Button(onClick = viewModel::toggleSubscribe) {
-                                        Text("Subscribe")
-                                    }
-                                }
-                            }
-
-                            Spacer(Modifier.height(12.dp))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                FilledTonalButton(
-                                    onClick = viewModel::toggleWatchLater,
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(horizontal = 8.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = if (isWatchLater) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(Modifier.width(4.dp))
-                                    Text(if (isWatchLater) "Saved" else "Later", maxLines = 1)
-                                }
-
-                                FilledTonalButton(
-                                    onClick = { onAddToPlaylistClick(video) },
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(horizontal = 8.dp)
-                                ) {
-                                    Icon(Icons.Rounded.PlaylistAdd, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Playlist", maxLines = 1)
-                                }
-
-                                FilledTonalButton(
-                                    onClick = { showQueueSheet = true },
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(horizontal = 8.dp)
-                                ) {
-                                    Icon(Icons.Rounded.QueueMusic, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Queue", maxLines = 1)
-                                }
-
-                                FilledTonalButton(
-                                    onClick = {
-                                        val share = Intent(Intent.ACTION_SEND).apply {
-                                            type = "text/plain"
-                                            putExtra(Intent.EXTRA_TEXT, video.videoUrl)
-                                        }
-                                        context.startActivity(Intent.createChooser(share, "Share video"))
-                                    },
-                                    contentPadding = PaddingValues(horizontal = 12.dp)
-                                ) {
-                                    Icon(Icons.Rounded.Share, contentDescription = "Share", modifier = Modifier.size(18.dp))
-                                }
-                            }
-
-                            AnimatedVisibility(visible = showDescription) {
-                                Surface(
-                                    color = MaterialTheme.colorScheme.surfaceContainer,
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = 12.dp)
-                                ) {
-                                    Text(
-                                        text = state.videoDetails?.description?.ifBlank { "No description." }
-                                            ?: "Loading description...",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        modifier = Modifier.padding(14.dp)
-                                    )
-                                }
+                                Icon(Icons.Rounded.Headphones, contentDescription = null, tint = Color.White)
+                                Text("Audio-only mode", color = Color.White, style = MaterialTheme.typography.labelLarge)
                             }
                         }
                     }
-
-                    item(key = "divider") {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        Text(
-                            text = "Up Next",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-                        )
-                    }
-
-                    items(state.queue.filter { it.id != video.id }, key = { "upnext_${it.id}" }) { next ->
-                        CompactVideoRow(
-                            video = next,
-                            onClick = {
-                                viewModel.playerController.playVideo(
-                                    video = next,
-                                    expand = true,
-                                    initialQueue = state.queue
-                                )
+                } else {
+                    AndroidView(
+                        factory = { ctx ->
+                            PlayerView(ctx).apply {
+                                useController = false
+                                keepScreenOn = true
+                                player = viewModel.playerController.exoPlayer
+                                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                             }
-                        )
+                        },
+                        update = { view ->
+                            view.player = viewModel.playerController.exoPlayer
+                            view.resizeMode = if (isZoomedFill) {
+                                AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                            } else {
+                                AspectRatioFrameLayout.RESIZE_MODE_FIT
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+
+                if (!state.isInPipMode) {
+                    PlayerControlsOverlay(
+                        state = state,
+                        enabledSponsorCategories = settings.enabledSponsorCategories,
+                        isZoomedFill = isZoomedFill,
+                        isFullscreen = isFullscreen,
+                        onToggleZoomFill = { isZoomedFill = it },
+                        onToggleFullscreen = onToggleFullscreen,
+                        onCollapse = { viewModel.playerController.collapsePlayer() },
+                        onEnterPip = onEnterPip,
+                        onPlayPause = { viewModel.playerController.togglePlayPause() },
+                        onSeekTo = { viewModel.playerController.seekTo(it) },
+                        onSeekRelative = { viewModel.playerController.seekRelative(it) },
+                        onSkipNext = { viewModel.playerController.playNextInQueue() },
+                        onSkipSponsorSegment = { viewModel.playerController.skipActiveSegment() },
+                        onOpenQuality = { showQualityDialog = true },
+                        onOpenSpeed = { showSpeedDialog = true },
+                        onOpenSubtitles = { showSubtitlesDialog = true },
+                        onToggleAudioOnly = { viewModel.toggleAudioOnly() }
+                    )
+                }
+            }
+
+            if (!isFullscreen && !state.isInPipMode) {
+                if (state.errorMessage != null) {
+                    ErrorState(
+                        message = state.errorMessage.orEmpty(),
+                        onRetry = { viewModel.playerController.retryCurrentVideo() }
+                    )
+                } else {
+                    LazyColumn(
+                        contentPadding = PaddingValues(bottom = 28.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        item(key = "info") {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .animateContentSize()
+                                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                            ) {
+                                Text(
+                                    text = video.title,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    modifier = Modifier.clickable { showDescription = !showDescription }
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = buildString {
+                                            val views = FormatUtils.formatViews(video.viewCount)
+                                            if (views.isNotBlank()) append(views)
+                                            val prettyDate = FormatUtils.formatUploadDate(video.uploadDateText)
+                                            if (prettyDate.isNotBlank()) {
+                                                if (isNotEmpty()) append(" • ")
+                                                append(prettyDate)
+                                            }
+                                            state.videoDetails?.likeCount?.takeIf { it > 0 }?.let { likes ->
+                                                if (isNotEmpty()) append(" • ")
+                                                append("${FormatUtils.formatCount(likes)} likes")
+                                            }
+                                        },
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    if (state.sponsorSegments.isNotEmpty()) {
+                                        Surface(
+                                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                                            shape = RoundedCornerShape(10.dp)
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                            ) {
+                                                Icon(
+                                                    Icons.Rounded.Shield,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(12.dp)
+                                                )
+                                                Spacer(Modifier.width(3.dp))
+                                                Text(
+                                                    text = "${state.sponsorSegments.size} SB",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.primary
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Spacer(Modifier.height(14.dp))
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clickable {
+                                                if (video.channelUrl.isNotBlank()) {
+                                                    viewModel.playerController.collapsePlayer()
+                                                    onChannelClick(video.channelUrl)
+                                                }
+                                            },
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        AsyncImage(
+                                            model = video.channelAvatarUrl,
+                                            contentDescription = video.channelName,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .size(42.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                        )
+                                        Spacer(Modifier.width(12.dp))
+                                        Column {
+                                            Text(
+                                                text = video.channelName,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.onBackground,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            state.videoDetails?.subscriberCount?.takeIf { it > 0 }?.let { subs ->
+                                                Text(
+                                                    text = "${FormatUtils.formatCount(subs)} subscribers",
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    if (isSubscribed) {
+                                        FilledTonalButton(onClick = viewModel::toggleSubscribe) {
+                                            Text("Subscribed", maxLines = 1)
+                                        }
+                                    } else {
+                                        Button(onClick = viewModel::toggleSubscribe) {
+                                            Text("Subscribe", maxLines = 1)
+                                        }
+                                    }
+                                }
+
+                                Spacer(Modifier.height(14.dp))
+
+                                LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    item {
+                                        PlayerActionPill(
+                                            icon = if (isWatchLater) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                                            label = if (isWatchLater) "Saved" else "Watch Later",
+                                            onClick = viewModel::toggleWatchLater
+                                        )
+                                    }
+                                    item {
+                                        PlayerActionPill(
+                                            icon = Icons.Rounded.PlaylistAdd,
+                                            label = "Playlist",
+                                            onClick = { onAddToPlaylistClick(video) }
+                                        )
+                                    }
+                                    item {
+                                        PlayerActionPill(
+                                            icon = Icons.Rounded.Headphones,
+                                            label = if (state.audioOnlyMode) "Video" else "Audio",
+                                            onClick = { viewModel.toggleAudioOnly() }
+                                        )
+                                    }
+                                    item {
+                                        PlayerActionPill(
+                                            icon = Icons.Rounded.QueueMusic,
+                                            label = "Queue",
+                                            onClick = { showQueueSheet = true }
+                                        )
+                                    }
+                                    item {
+                                        PlayerActionPill(
+                                            icon = Icons.Rounded.Share,
+                                            label = "Share",
+                                            onClick = {
+                                                val share = Intent(Intent.ACTION_SEND).apply {
+                                                    type = "text/plain"
+                                                    putExtra(Intent.EXTRA_TEXT, video.videoUrl)
+                                                }
+                                                context.startActivity(Intent.createChooser(share, "Share video"))
+                                            }
+                                        )
+                                    }
+                                    item {
+                                        PlayerActionPill(
+                                            icon = Icons.Rounded.OpenInBrowser,
+                                            label = "Browser",
+                                            onClick = {
+                                                runCatching {
+                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(video.videoUrl)))
+                                                }
+                                            }
+                                        )
+                                    }
+                                }
+
+                                AnimatedVisibility(visible = showDescription) {
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.surfaceContainer,
+                                        shape = RoundedCornerShape(16.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 12.dp)
+                                    ) {
+                                        Text(
+                                            text = state.videoDetails?.description?.ifBlank { "No description." }
+                                                ?: "Loading description...",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.padding(14.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        item(key = "divider") {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Text(
+                                text = "Up Next",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                            )
+                        }
+
+                        items(state.queue.filter { it.id != video.id }, key = { "upnext_${it.id}" }) { next ->
+                            CompactVideoRow(
+                                video = next,
+                                onClick = {
+                                    viewModel.playerController.playVideo(
+                                        video = next,
+                                        expand = true,
+                                        initialQueue = state.queue
+                                    )
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -550,6 +606,38 @@ fun ExpandablePlayerSheet(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PlayerActionPill(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1
+            )
         }
     }
 }

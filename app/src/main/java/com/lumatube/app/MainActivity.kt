@@ -33,7 +33,10 @@ class MainActivity : ComponentActivity() {
 
             LumaTubeTheme(
                 themeMode = settings.themeMode,
-                dynamicColor = settings.dynamicColor
+                dynamicColor = settings.dynamicColor,
+                customAccentHex = settings.customAccentHex,
+                customBgHex = settings.customBgHex,
+                customIsDark = settings.customIsDark
             ) {
                 LumaTubeAppRoot(
                     container = appContainer,

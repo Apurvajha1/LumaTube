@@ -152,7 +152,7 @@ fun VideoCard(
                     }
                     if (video.uploadDateText.isNotBlank()) {
                         if (isNotEmpty()) append(" • ")
-                        append(video.uploadDateText)
+                        append(FormatUtils.formatUploadDate(video.uploadDateText))
                     }
                 }
                 Text(

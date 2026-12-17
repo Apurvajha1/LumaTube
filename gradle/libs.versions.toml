@@ -14,7 +14,7 @@ okhttp = "4.12.0"
 coil = "2.7.0"
 kotlinxSerializationJson = "1.7.3"
 kotlinxCoroutines = "1.9.0"
-newpipeExtractor = "v0.26.3"
+newpipeExtractor = "v0.27.1"
 desugarJdkLibsNio = "2.1.5"
 
 [libraries]

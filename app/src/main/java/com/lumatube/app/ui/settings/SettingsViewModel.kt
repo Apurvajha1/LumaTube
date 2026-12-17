@@ -8,6 +8,7 @@ import com.lumatube.app.data.model.AppSettings
 import com.lumatube.app.data.model.QualityPreset
 import com.lumatube.app.data.model.ThemeMode
 import com.lumatube.app.data.repository.BackupManager
+import com.lumatube.app.data.repository.LibraryRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,7 +18,8 @@ import kotlinx.coroutines.launch
 
 class SettingsViewModel(
     private val settingsDataStore: SettingsDataStore,
-    private val backupManager: BackupManager
+    private val backupManager: BackupManager,
+    private val libraryRepository: LibraryRepository
 ) : ViewModel() {
 
     val settings: StateFlow<AppSettings> = settingsDataStore.settings.stateIn(
@@ -31,6 +33,22 @@ class SettingsViewModel(
 
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch { settingsDataStore.setThemeMode(mode) }
+    }
+
+    fun setCustomAccent(hex: Long) {
+        viewModelScope.launch { settingsDataStore.setCustomAccent(hex) }
+    }
+
+    fun setCustomBackground(hex: Long, isDark: Boolean) {
+        viewModelScope.launch { settingsDataStore.setCustomBackground(hex, isDark) }
+    }
+
+    fun restoreSubscriptionsCsv(rawCsv: String) {
+        viewModelScope.launch {
+            backupManager.importSubscriptionsCsv(rawCsv)
+                .onSuccess { msg -> _statusMessage.value = msg }
+                .onFailure { err -> _statusMessage.value = "CSV import failed: ${err.localizedMessage}" }
+        }
     }
 
     fun setDynamicColor(enabled: Boolean) {
@@ -57,6 +75,10 @@ class SettingsViewModel(
         viewModelScope.launch { settingsDataStore.setAutoPlayNext(enabled) }
     }
 
+    fun setHideShorts(enabled: Boolean) {
+        viewModelScope.launch { settingsDataStore.setHideShorts(enabled) }
+    }
+
     fun setSponsorBlockEnabled(enabled: Boolean) {
         viewModelScope.launch { settingsDataStore.setSponsorBlockEnabled(enabled) }
     }
@@ -67,6 +89,20 @@ class SettingsViewModel(
 
     fun toggleSponsorCategory(key: String, enabled: Boolean) {
         viewModelScope.launch { settingsDataStore.toggleSponsorCategory(key, enabled) }
+    }
+
+    fun clearWatchHistory() {
+        viewModelScope.launch {
+            libraryRepository.clearHistory()
+            _statusMessage.value = "Watch history cleared."
+        }
+    }
+
+    fun clearSearchHistory() {
+        viewModelScope.launch {
+            libraryRepository.clearSearchHistory()
+            _statusMessage.value = "Search history cleared."
+        }
     }
 
     suspend fun generateBackupJson(): Result<String> = backupManager.exportToJson()
@@ -89,10 +125,11 @@ class SettingsViewModel(
 
     class Factory(
         private val settingsDataStore: SettingsDataStore,
-        private val backupManager: BackupManager
+        private val backupManager: BackupManager,
+        private val libraryRepository: LibraryRepository
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            SettingsViewModel(settingsDataStore, backupManager) as T
+            SettingsViewModel(settingsDataStore, backupManager, libraryRepository) as T
     }
 }

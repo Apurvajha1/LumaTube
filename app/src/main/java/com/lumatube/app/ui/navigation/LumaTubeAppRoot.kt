@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -122,10 +123,11 @@ fun LumaTubeAppRoot(
         }
     }
 
-    val showBottomBar = currentRoute in setOf(AppRoutes.HOME, AppRoutes.SEARCH, AppRoutes.LIBRARY)
+    val showBottomBar = currentRoute in setOf(AppRoutes.HOME, AppRoutes.SEARCH, AppRoutes.LIBRARY, AppRoutes.SETTINGS)
     val hasActiveVideo = playerState.currentVideo != null
-    val miniPlayerHeight = if (hasActiveVideo && !playerState.isExpanded) 62.dp else 0.dp
+    val miniPlayerHeight = if (hasActiveVideo && !playerState.isExpanded) 74.dp else 0.dp
 
+    androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground, modifier = Modifier.fillMaxSize()) {
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             bottomBar = {
@@ -140,6 +142,7 @@ fun LumaTubeAppRoot(
                                 state = playerState,
                                 onExpand = { container.playerController.expandPlayer() },
                                 onPlayPause = { container.playerController.togglePlayPause() },
+                                onSkipNext = { container.playerController.playNextInQueue() },
                                 onDismiss = { container.playerController.dismissPlayer() }
                             )
                         }
@@ -183,6 +186,18 @@ fun LumaTubeAppRoot(
                                 icon = { Icon(Icons.Rounded.VideoLibrary, contentDescription = null) },
                                 label = { Text("Library") }
                             )
+                            NavigationBarItem(
+                                selected = currentRoute == AppRoutes.SETTINGS,
+                                onClick = {
+                                    navController.navigate(AppRoutes.SETTINGS) {
+                                        popUpTo(AppRoutes.HOME) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                },
+                                icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
+                                label = { Text("Settings") }
+                            )
                         }
                     }
                 }
@@ -197,7 +212,8 @@ fun LumaTubeAppRoot(
                     val vm: HomeViewModel = viewModel(
                         factory = HomeViewModel.Factory(
                             youTubeRepository = container.youTubeRepository,
-                            libraryRepository = container.libraryRepository
+                            libraryRepository = container.libraryRepository,
+                            settingsDataStore = container.settingsDataStore
                         )
                     )
                     HomeScreen(
@@ -259,13 +275,13 @@ fun LumaTubeAppRoot(
                     val vm: SettingsViewModel = viewModel(
                         factory = SettingsViewModel.Factory(
                             settingsDataStore = container.settingsDataStore,
-                            backupManager = container.backupManager
+                            backupManager = container.backupManager,
+                            libraryRepository = container.libraryRepository
                         )
                     )
                     SettingsScreen(
                         viewModel = vm,
-                        onBack = { navController.popBackStack() },
-                        bottomPadding = miniPlayerHeight
+                        bottomPadding = innerPadding.calculateBottomPadding()
                     )
                 }
 
@@ -301,6 +317,7 @@ fun LumaTubeAppRoot(
                 state = playerState,
                 onExpand = { container.playerController.expandPlayer() },
                 onPlayPause = { container.playerController.togglePlayPause() },
+                onSkipNext = { container.playerController.playNextInQueue() },
                 onDismiss = { container.playerController.dismissPlayer() },
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
@@ -371,6 +388,7 @@ fun LumaTubeAppRoot(
             viewModel = playerViewModel,
             onDismiss = { playlistTargetVideo = null }
         )
+    }
     }
 }
 

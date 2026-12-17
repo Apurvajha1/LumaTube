@@ -80,6 +80,26 @@ class BackupManager(
         }
     }
 
+    suspend fun importSubscriptionsCsv(rawCsv: String): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            val lines = rawCsv.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
+            if (lines.isEmpty()) throw IllegalArgumentException("CSV file is empty")
+            val parsed = lines.drop(1).mapNotNull { line ->
+                val cols = line.split(",", limit = 3).map { it.trim().trim('"') }
+                if (cols.size >= 3 && cols[1].startsWith("http")) {
+                    SubscriptionEntity(
+                        channelId = cols[0].ifBlank { cols[1] },
+                        channelUrl = cols[1],
+                        channelName = cols[2].ifBlank { "YouTube Channel" },
+                        avatarUrl = ""
+                    )
+                } else null
+            }
+            db.subscriptionDao().upsertAll(parsed)
+            "Imported ${parsed.size} YouTube subscriptions from CSV!"
+        }
+    }
+
     suspend fun importFromJson(rawJson: String): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
             val data = json.decodeFromString<BackupData>(rawJson)

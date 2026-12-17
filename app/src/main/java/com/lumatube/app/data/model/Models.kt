@@ -3,7 +3,17 @@ package com.lumatube.app.data.model
 import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
 
-enum class ThemeMode { SYSTEM, LIGHT, OLED_DARK }
+enum class ThemeMode(val label: String, val previewBg: Long, val previewAccent: Long, val isDark: Boolean) {
+    OLED_DARK("OLED", 0xFF000000, 0xFFFF5252, true),
+    MIDNIGHT("Midnight", 0xFF0A0F1E, 0xFF4DA3FF, true),
+    EMERALD("Emerald", 0xFF07140E, 0xFF34D399, true),
+    AMETHYST("Amethyst", 0xFF110B1C, 0xFFA78BFA, true),
+    SAKURA("Sakura", 0xFF180D14, 0xFFF472B6, true),
+    SUNSET("Sunset", 0xFF18100A, 0xFFFB923C, true),
+    LIGHT("Light", 0xFFFAFAFC, 0xFFD93025, false),
+    CUSTOM("Custom", 0xFF121216, 0xFF22D3EE, true),
+    SYSTEM("System", 0xFF202124, 0xFFFF5252, true)
+}
 
 enum class SearchFilter(val apiFilter: String, val label: String) {
     VIDEOS("videos", "Videos"),
@@ -29,7 +39,7 @@ enum class QualityPreset(val heightPx: Int, val label: String) {
 enum class SponsorCategory(val key: String, val label: String, val colorHex: Long) {
     SPONSOR("sponsor", "Sponsor", 0xFF00D400),
     INTRO("intro", "Intro", 0xFF00FFFF),
-    OUTRO("outro", "Outro", 0xFF0202ED),
+    OUTRO("outro", "Outro", 0xFF4466FF),
     SELF_PROMO("selfpromo", "Self-Promo", 0xFFFFFF00),
     INTERACTION("interaction", "Interaction Reminder", 0xFFCC00FF),
     PREVIEW("preview", "Preview / Recap", 0xFF008FD6),
@@ -51,6 +61,8 @@ data class VideoItem(
     val isLive: Boolean = false
 ) {
     val videoUrl: String get() = "https://www.youtube.com/watch?v=$id"
+    val isShort: Boolean
+        get() = (!isLive && durationSeconds in 1L..60L) || title.contains("#shorts", ignoreCase = true)
 }
 
 @Immutable
@@ -153,12 +165,16 @@ data class SponsorSegment(
 @Immutable
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.OLED_DARK,
-    val dynamicColor: Boolean = true,
-    val wifiQuality: QualityPreset = QualityPreset.P1080,
+    val dynamicColor: Boolean = false,
+    val customAccentHex: Long = 0xFF22D3EE,
+    val customBgHex: Long = 0xFF0B0E14,
+    val customIsDark: Boolean = true,
+    val wifiQuality: QualityPreset = QualityPreset.P720,
     val mobileQuality: QualityPreset = QualityPreset.P480,
     val backgroundPlayback: Boolean = true,
     val pipEnabled: Boolean = true,
     val autoPlayNext: Boolean = true,
+    val hideShorts: Boolean = false,
     val sponsorBlockEnabled: Boolean = true,
     val sponsorBlockAutoSkip: Boolean = true,
     val enabledSponsorCategories: Set<String> = setOf(

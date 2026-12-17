@@ -34,6 +34,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 interface YouTubeRepository {
     suspend fun getTrending(pageToken: String? = null): Result<PagedVideos>
+    suspend fun getCategoryFeed(query: String, pageToken: String? = null): Result<PagedVideos>
     suspend fun getSubscriptionsFeed(channelUrls: List<String>): Result<List<VideoItem>>
     suspend fun getSearchSuggestions(query: String): List<String>
     suspend fun search(
@@ -59,21 +60,24 @@ class NewPipeYouTubeRepository : YouTubeRepository {
         return token
     }
 
-    private fun resolveTrendingUrl(): String {
+    private fun resolveTrendingUrl(): String? {
         trendingKioskUrl?.let { return it }
-        val kioskList = service.kioskList
-        val url = kioskList.defaultKioskExtractor.url
-        trendingKioskUrl = url
-        return url
+        return runCatching {
+            val kioskList = service.kioskList
+            val url = kioskList.defaultKioskExtractor.url
+            trendingKioskUrl = url
+            url
+        }.getOrNull()
     }
 
     override suspend fun getTrending(pageToken: String?): Result<PagedVideos> =
         withContext(Dispatchers.IO) {
-            runCatching {
-                val kioskUrl = resolveTrendingUrl()
+            val kioskResult = runCatching {
+                val kioskUrl = resolveTrendingUrl() ?: throw IllegalStateException("Trending unavailable")
                 if (pageToken == null) {
                     val info = KioskInfo.getInfo(service, kioskUrl)
                     val items = info.relatedItems.filterIsInstance<StreamInfoItem>().map { it.toVideoItem() }
+                    if (items.isEmpty()) throw IllegalStateException("Empty trending feed")
                     val nextToken = if (info.hasNextPage()) cachePage("trending", info.nextPage) else null
                     PagedVideos(items = items, nextPageToken = nextToken)
                 } else {
@@ -83,6 +87,19 @@ class NewPipeYouTubeRepository : YouTubeRepository {
                     val nextToken = if (more.hasNextPage()) cachePage("trending", more.nextPage) else null
                     PagedVideos(items = items, nextPageToken = nextToken)
                 }
+            }
+
+            if (kioskResult.isSuccess && kioskResult.getOrNull()?.items?.isNotEmpty() == true) {
+                kioskResult
+            } else {
+                getCategoryFeed("popular videos today", pageToken)
+            }
+        }
+
+    override suspend fun getCategoryFeed(query: String, pageToken: String?): Result<PagedVideos> =
+        withContext(Dispatchers.IO) {
+            search(query, SearchFilter.VIDEOS, pageToken).map { res ->
+                PagedVideos(items = res.videos, nextPageToken = res.nextPageToken)
             }
         }
 

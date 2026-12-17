@@ -1,79 +1,50 @@
 # LumaTube
 
-LumaTube is an open-source, ad-free Android YouTube client built with Kotlin, Jetpack Compose, Material You (with pure `#000000` OLED dark mode), Media3, and NewPipeExtractor. No Google account is required — subscriptions, watch history, watch later, and custom playlists stay locally on your device.
+LumaTube is an open-source, ad-free Android YouTube client built with Kotlin, Jetpack Compose, Material You, Media3, and NewPipeExtractor. It runs fast, blocks video ads and sponsors out of the box, builds personalized local recommendations, and never asks for your Google password.
 
-## Features
+## Highlights
 
-- **Home & Subscriptions Feed** — Switch between Trending and your local Subscriptions feed (newest-first) with pull-to-refresh, infinite pagination, and shimmer skeletons.
-- **Instant Search** — Debounced search suggestions, filter chips for Videos / Channels / Playlists, and local search history with one-tap clear.
-- **Seamless Media3 Player** — Spring-animated expandable mini-player (swipe down to dock, tap to expand, swipe sideways to dismiss) backed by `MediaSessionService` for uninterrupted background audio, lock-screen/notification controls, and Picture-in-Picture (PiP).
-- **Adaptive Streams & Controls** — Merges video + audio streams via Media3 `MergingMediaSource`, supports 144p–1080p+/Auto quality selection, playback speed (0.5x–2.0x), captions/subtitles, and audio-only mode.
-- **Touch Gestures** — Double-tap left/right to seek ±10s, vertical swipe left for brightness / right for volume, pinch-to-zoom fill/fit.
-- **SponsorBlock Integration** — Queries the public SponsorBlock API asynchronously, highlights segments directly on the seek bar, and supports both auto-skip and manual Skip Segment pill modes.
-- **Local Library & Backup** — Subscriptions, Watch History (with resume timestamps), Watch Later, custom Playlists, and full JSON export/import via Android Storage Access Framework.
-- **Material You & OLED Dark** — Dynamic Color on Android 12+, pure `#000000` OLED dark mode, System, and Light themes.
+- **Personalized "For You" Feed** — Local on-device recommendation engine blends Trending with fresh videos based on your watch history, subscriptions, and search history (zero cloud tracking).
+- **Connect Your YouTube Subscriptions (Privately)** — Import your real YouTube subscriptions in seconds via Google Takeout `subscriptions.csv` (Settings → Connect YouTube Account) or full JSON backup/restore.
+- **Custom Theme Builder + 8 Presets** — Choose **OLED**, **Midnight**, **Emerald**, **Amethyst**, **Sakura**, **Sunset**, **Light**, **System**, or build your own **Custom Theme** with 10 accent swatches and 4 background bases — all with smooth animated color transitions.
+- **Fast Media3 Video Player** — Tuned `DefaultLoadControl` (1.5s start buffer), OkHttp connection pooling, `NewPipeExtractor v0.27.1`, automatic Adaptive → Progressive → HLS fallback, and crisp Material 3 scrollable action pills.
+- **Ad-Block & SponsorBlock** — Strips video ads automatically, highlights sponsor/intro/outro segments on the seek bar, supports auto-skip or manual Skip Segment pill, and includes a **Hide Shorts** filter.
+- **Smooth Animations & Gestures** — Spring-animated expandable mini-player, smooth theme color morphing, `animateContentSize` descriptions, double-tap ±10s seek, vertical swipe brightness/volume, and pinch-to-zoom fill/fit.
+- **Local Library & Background Play** — Subscriptions, watch history (with resume timestamps), watch later, custom playlists, `MediaSessionService` background audio, lock-screen controls, and Picture-in-Picture (PiP).
 
 ## Tech Stack
 
 | Layer | Library |
 | --- | --- |
 | Language & Async | Kotlin 2.0, Coroutines, StateFlow |
-| UI | Jetpack Compose, Material 3 (Dynamic Color + OLED `#000000`), Navigation Compose |
+| UI & Animations | Jetpack Compose, Material 3, Navigation Compose |
 | Architecture | Clean MVVM + lightweight manual DI (`AppContainer`) |
-| Stream Extraction | NewPipeExtractor `v0.26.3` (isolated behind `YouTubeRepository`) |
+| Stream Extraction | NewPipeExtractor `v0.27.1` (isolated behind `YouTubeRepository`) |
 | Playback | AndroidX Media3 `1.5.1` (ExoPlayer, HLS, OkHttp DataSource, `MediaSessionService`) |
 | Storage | Room `2.6.1` (SQLite) + Preferences DataStore `1.1.1` |
-| Networking & Images | OkHttp `4.12`, Coil `2.7` (memory + 128 MB disk cache), Kotlinx Serialization |
+| Networking & Images | OkHttp `4.12` (connection pool), Coil `2.7` (128 MB disk cache), Kotlinx Serialization |
 | SDK | Min SDK 26 (Android 8.0+), Target/Compile SDK 35 |
 
-## Build Instructions
+## How to Import Your YouTube Subscriptions
 
-### Option 1: GitHub Actions (Recommended)
-1. Push this repository to GitHub.
-2. Every push to `main` builds a **debug APK** and uploads it as the `LumaTube-debug` workflow artifact.
-3. Pushing a version tag (`v*`, e.g., `v1.0.0`) builds a **signed release APK** and publishes a GitHub Release automatically using these repository secrets:
-   - `RELEASE_KEYSTORE_BASE64` — base64-encoded `.jks` keystore
-   - `KEYSTORE_PASSWORD`
-   - `KEY_ALIAS`
-   - `KEY_PASSWORD`
+1. In LumaTube, open **Settings → Connect YouTube Account**.
+2. Tap **1. Export from Google Takeout** (signs in privately in your browser) and download your YouTube `subscriptions.csv`.
+3. Tap **2. Import subscriptions.csv** and select the downloaded file. All your subscribed channels sync locally right away!
 
-### Option 2: Local Build (Android Studio / CLI)
-```bash
-./gradlew assembleDebug
-```
-The output APK is located at `app/build/outputs/apk/debug/app-debug.apk`.
-Note: If building from CLI without a wrapper jar, install Gradle 8.10.2 and run `gradle assembleDebug`.
+## Build & Release (GitHub Actions)
 
-## Installing with Obtainium
+- Push to `main` builds a **debug APK** (`LumaTube-debug` artifact).
+- Push a version tag (`v*`, e.g., `v1.2.0`) to build a **signed release APK** and publish it to **GitHub Releases** using repository secrets:
+  - `RELEASE_KEYSTORE_BASE64`
+  - `KEYSTORE_PASSWORD`
+  - `KEY_ALIAS`
+  - `KEY_PASSWORD`
 
-1. Open **Obtainium** and tap **Add App**.
-2. Paste your GitHub repository URL: `https://github.com/<your-username>/LumaTube`.
-3. Select **GitHub** as the source and enable **Include prereleases** only if you publish pre-releases.
-4. Tap **Add** to install signed release APKs directly from GitHub Releases and receive automatic update checks.
+## Install & Auto-Update with Obtainium
 
-## Project Structure
-
-```
-app/src/main/java/com/lumatube/app/
-├── data/
-│   ├── local/        # Room entities, DAOs, database, DataStore settings
-│   ├── model/        # Immutable UI & backup serialization models
-│   ├── remote/       # OkHttpDownloader, NewPipe YouTubeRepository, SponsorBlockApi
-│   └── repository/   # LibraryRepository, JSON BackupManager
-├── di/               # Lightweight manual DI container
-├── player/           # PlaybackService (MediaSessionService), PlayerController
-├── ui/
-│   ├── channel/      # Channel details & paginated videos
-│   ├── components/   # VideoCard, shimmer skeletons, error/empty states
-│   ├── home/         # Trending & Subscriptions feed
-│   ├── library/      # Subscriptions, History, Watch Later, Playlists
-│   ├── navigation/   # NavHost, bottom bar, expandable player host
-│   ├── player/       # ExpandablePlayerSheet, MiniPlayerBar, gestures, SponsorBlockSeekBar
-│   ├── search/       # Debounced suggestions, filter chips, history
-│   ├── settings/     # Theme, quality, PiP, SponsorBlock, JSON backup
-│   └── theme/        # Material You + OLED #000000 theme
-└── util/             # Formatting & network helpers
-```
+1. Open **Obtainium** → **Add App**.
+2. Paste `https://github.com/Apurvajha1/LumaTube`.
+3. Choose **GitHub** and tap **Add**. Obtainium will pull every signed release APK automatically.
 
 ## License
 

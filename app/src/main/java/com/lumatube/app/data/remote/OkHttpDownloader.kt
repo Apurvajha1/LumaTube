@@ -19,11 +19,20 @@ class OkHttpDownloader(
         val headers = request.headers()
         val dataToSend = request.dataToSend()
 
-        val requestBody = dataToSend?.toRequestBody(null)
+        val requiresBody = httpMethod.equals("POST", ignoreCase = true) ||
+            httpMethod.equals("PUT", ignoreCase = true) ||
+            httpMethod.equals("PATCH", ignoreCase = true)
+
+        val requestBody = when {
+            dataToSend != null -> dataToSend.toRequestBody(null)
+            requiresBody -> ByteArray(0).toRequestBody(null)
+            else -> null
+        }
+
         val okRequestBuilder = okhttp3.Request.Builder()
             .method(httpMethod, requestBody)
             .url(url)
-            .addHeader("User-Agent", DEFAULT_USER_AGENT)
+            .header("User-Agent", DEFAULT_USER_AGENT)
 
         for ((headerName, headerValues) in headers) {
             if (headerValues.size > 1) {
@@ -36,26 +45,25 @@ class OkHttpDownloader(
             }
         }
 
-        val okResponse = client.newCall(okRequestBuilder.build()).execute()
-        if (okResponse.code == 429) {
-            okResponse.close()
-            throw ReCaptchaException("reCaptcha Challenge requested", url)
+        client.newCall(okRequestBuilder.build()).execute().use { okResponse ->
+            if (okResponse.code == 429) {
+                throw ReCaptchaException("reCaptcha Challenge requested", url)
+            }
+            val responseBody = okResponse.body?.string()
+            val latestUrl = okResponse.request.url.toString()
+
+            return Response(
+                okResponse.code,
+                okResponse.message,
+                okResponse.headers.toMultimap(),
+                responseBody,
+                latestUrl
+            )
         }
-
-        val responseBody = okResponse.body?.string()
-        val latestUrl = okResponse.request.url.toString()
-
-        return Response(
-            okResponse.code,
-            okResponse.message,
-            okResponse.headers.toMultimap(),
-            responseBody,
-            latestUrl
-        )
     }
 
     companion object {
-        private const val DEFAULT_USER_AGENT =
-            "Mozilla/5.0 (Windows NT 10.0; rv:128.0) Gecko/20100101 Firefox/128.0"
+        const val DEFAULT_USER_AGENT =
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
     }
 }

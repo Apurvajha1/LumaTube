@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -21,11 +22,15 @@ class SettingsDataStore(private val context: Context) {
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+        val CUSTOM_ACCENT = longPreferencesKey("custom_accent_hex")
+        val CUSTOM_BG = longPreferencesKey("custom_bg_hex")
+        val CUSTOM_IS_DARK = booleanPreferencesKey("custom_is_dark")
         val WIFI_QUALITY = intPreferencesKey("wifi_quality")
         val MOBILE_QUALITY = intPreferencesKey("mobile_quality")
         val BACKGROUND_PLAYBACK = booleanPreferencesKey("background_playback")
         val PIP_ENABLED = booleanPreferencesKey("pip_enabled")
         val AUTO_PLAY_NEXT = booleanPreferencesKey("auto_play_next")
+        val HIDE_SHORTS = booleanPreferencesKey("hide_shorts")
         val SB_ENABLED = booleanPreferencesKey("sb_enabled")
         val SB_AUTO_SKIP = booleanPreferencesKey("sb_auto_skip")
         val SB_CATEGORIES = stringSetPreferencesKey("sb_categories")
@@ -42,12 +47,16 @@ class SettingsDataStore(private val context: Context) {
             themeMode = prefs[Keys.THEME_MODE]
                 ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
                 ?: ThemeMode.OLED_DARK,
-            dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: true,
-            wifiQuality = QualityPreset.fromHeight(prefs[Keys.WIFI_QUALITY] ?: QualityPreset.P1080.heightPx),
+            dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: false,
+            customAccentHex = prefs[Keys.CUSTOM_ACCENT] ?: 0xFF22D3EE,
+            customBgHex = prefs[Keys.CUSTOM_BG] ?: 0xFF0B0E14,
+            customIsDark = prefs[Keys.CUSTOM_IS_DARK] ?: true,
+            wifiQuality = QualityPreset.fromHeight(prefs[Keys.WIFI_QUALITY] ?: QualityPreset.P720.heightPx),
             mobileQuality = QualityPreset.fromHeight(prefs[Keys.MOBILE_QUALITY] ?: QualityPreset.P480.heightPx),
             backgroundPlayback = prefs[Keys.BACKGROUND_PLAYBACK] ?: true,
             pipEnabled = prefs[Keys.PIP_ENABLED] ?: true,
             autoPlayNext = prefs[Keys.AUTO_PLAY_NEXT] ?: true,
+            hideShorts = prefs[Keys.HIDE_SHORTS] ?: false,
             sponsorBlockEnabled = prefs[Keys.SB_ENABLED] ?: true,
             sponsorBlockAutoSkip = prefs[Keys.SB_AUTO_SKIP] ?: true,
             enabledSponsorCategories = prefs[Keys.SB_CATEGORIES] ?: defaultCategories
@@ -60,6 +69,21 @@ class SettingsDataStore(private val context: Context) {
 
     suspend fun setDynamicColor(enabled: Boolean) {
         context.settingsDataStore.edit { it[Keys.DYNAMIC_COLOR] = enabled }
+    }
+
+    suspend fun setCustomAccent(hex: Long) {
+        context.settingsDataStore.edit {
+            it[Keys.CUSTOM_ACCENT] = hex
+            it[Keys.THEME_MODE] = ThemeMode.CUSTOM.name
+        }
+    }
+
+    suspend fun setCustomBackground(hex: Long, isDark: Boolean) {
+        context.settingsDataStore.edit {
+            it[Keys.CUSTOM_BG] = hex
+            it[Keys.CUSTOM_IS_DARK] = isDark
+            it[Keys.THEME_MODE] = ThemeMode.CUSTOM.name
+        }
     }
 
     suspend fun setWifiQuality(preset: QualityPreset) {
@@ -80,6 +104,10 @@ class SettingsDataStore(private val context: Context) {
 
     suspend fun setAutoPlayNext(enabled: Boolean) {
         context.settingsDataStore.edit { it[Keys.AUTO_PLAY_NEXT] = enabled }
+    }
+
+    suspend fun setHideShorts(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.HIDE_SHORTS] = enabled }
     }
 
     suspend fun setSponsorBlockEnabled(enabled: Boolean) {
