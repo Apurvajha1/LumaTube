@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.lumatube.app.ui.theme.tabular
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,6 +44,8 @@ fun SponsorBlockSeekBar(
     segments: List<SponsorSegment>,
     enabledCategories: Set<String>,
     onSeekTo: (Long) -> Unit,
+    abStartMs: Long? = null,
+    abEndMs: Long? = null,
     modifier: Modifier = Modifier
 ) {
     val activeColor = MaterialTheme.colorScheme.primary
@@ -72,7 +76,7 @@ fun SponsorBlockSeekBar(
                 Text(
                     text = FormatUtils.formatDurationMs((dragFraction * safeDuration).toLong()),
                     color = Color.White,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.labelLarge.tabular(),
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                 )
@@ -84,6 +88,7 @@ fun SponsorBlockSeekBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(30.dp)
+                    .systemGestureExclusion()
                     .pointerInput(safeDuration) {
                         detectTapGestures { offset ->
                             val fraction = (offset.x / size.width.toFloat()).coerceIn(0f, 1f)
@@ -145,6 +150,23 @@ fun SponsorBlockSeekBar(
                     size = Size(size.width * currentFraction, trackHeight),
                     cornerRadius = radius
                 )
+
+                if (abStartMs != null) {
+                    val aX = (abStartMs.toFloat() / safeDuration.toFloat()).coerceIn(0f, 1f) * size.width
+                    val bX = ((abEndMs ?: safeDuration).toFloat() / safeDuration.toFloat()).coerceIn(0f, 1f) * size.width
+                    if (bX > aX) {
+                        drawRoundRect(
+                            color = Color(0xFF22D3EE).copy(alpha = 0.42f),
+                            topLeft = Offset(aX, trackTop - 3.dp.toPx()),
+                            size = Size((bX - aX).coerceAtLeast(4.dp.toPx()), trackHeight + 6.dp.toPx()),
+                            cornerRadius = radius
+                        )
+                    }
+                    drawCircle(color = Color(0xFF22D3EE), radius = 4.dp.toPx(), center = Offset(aX, size.height / 2f))
+                    if (abEndMs != null) {
+                        drawCircle(color = Color(0xFF22D3EE), radius = 4.dp.toPx(), center = Offset(bX, size.height / 2f))
+                    }
+                }
 
                 val thumbRadius = if (isDragging) 10.dp.toPx() else 6.5.dp.toPx()
                 drawCircle(

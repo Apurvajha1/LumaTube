@@ -188,10 +188,22 @@ fun ExpandablePlayerSheet(
 
     LaunchedEffect(sleepTimerMinutes) {
         if (sleepTimerMinutes > 0) {
-            delay(sleepTimerMinutes * 60_000L)
+            val totalMs = sleepTimerMinutes * 60_000L
+            val fadeMs = 10_000L
+            if (totalMs > fadeMs) {
+                delay(totalMs - fadeMs)
+            }
+            val steps = 10
+            val stepDelay = (fadeMs / steps).coerceAtLeast(250L)
+            val originalVol = viewModel.playerController.exoPlayer.volume
+            for (i in steps downTo 1) {
+                viewModel.playerController.exoPlayer.volume = originalVol * (i.toFloat() / steps.toFloat())
+                delay(stepDelay)
+            }
             if (state.isPlaying) {
                 viewModel.playerController.togglePlayPause()
             }
+            viewModel.playerController.exoPlayer.volume = originalVol
             sleepTimerMinutes = 0
         }
     }
@@ -1240,6 +1252,37 @@ fun ExpandablePlayerSheet(
                     onClick = {
                         showPlayerToolsSheet = false
                         showQueueSheet = true
+                    }
+                )
+                PlayerToolActionRow(
+                    icon = Icons.Rounded.Headphones,
+                    title = "Pocket lecture mode",
+                    subtitle = "Audio-only + skip silence + lock touches",
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        if (!state.audioOnlyMode) viewModel.toggleAudioOnly()
+                        silenceSkipEnabled = true
+                        viewModel.playerController.setSilenceSkippingEnabled(true)
+                        isControlsLocked = true
+                        showPlayerToolsSheet = false
+                    }
+                )
+                PlayerToolActionRow(
+                    icon = Icons.Rounded.OpenInBrowser,
+                    title = "Open in external player",
+                    subtitle = "Send stream to VLC, Next Player or mpvEx",
+                    onClick = {
+                        showPlayerToolsSheet = false
+                        val streamUrl = state.videoDetails?.progressiveStreams?.firstOrNull()?.url
+                            ?: state.videoDetails?.adaptiveVideoStreams?.firstOrNull()?.url
+                            ?: video.videoUrl
+                        val intent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(Uri.parse(streamUrl), "video/*")
+                            putExtra("title", video.title)
+                        }
+                        runCatching {
+                            context.startActivity(Intent.createChooser(intent, "Open video with"))
+                        }
                     }
                 )
                 PlayerToolActionRow(

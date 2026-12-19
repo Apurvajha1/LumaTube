@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.3.7-beta] — 2026-12-19
+
+### Added
+- **External Player Handoff (`ExpandablePlayerSheet.kt`):** One-tap **Open in external player** inside the in-player Controls sheet sending the resolved stream URL (`video/*` MIME type + `title`) to **Next Player**, **mpvEx**, or **VLC**.
+- **Pocket Lecture Mode (`ExpandablePlayerSheet.kt`):** One-tap toggle enabling **Audio-Only + Skip Silence + Touch Lock** for spoken-word lectures.
+- **A–B Segment Highlight Band (`SponsorBlockSeekBar.kt`):** Renders a translucent cyan loop band and endpoint markers directly on the seekbar canvas, protected by `Modifier.systemGestureExclusion()`.
+- **Sleep Timer Smooth Fade-Out (`ExpandablePlayerSheet.kt`):** Smooth 10-second volume fade-out before pausing, restoring original player volume afterward.
+- **Tabular Numerals (`SponsorBlockSeekBar.kt`, `PlayerControlsOverlay.kt`):** Applied `tabular()` (`fontFeatureSettings = "tnum"`) to seekbar drag preview and live duration counters.
+- **Version:** Bumped to `v1.3.7` (`versionCode = 16`, non-debug R8-minified **`LumaTube-Beta-v1.3.7.apk`**).
+
 ## [1.3.6-beta] — 2026-12-19
 
 ### Changed
