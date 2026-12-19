@@ -8,6 +8,14 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
+import com.lumatube.app.ui.motion.tactilePress
+import com.lumatube.app.ui.motion.LumaMotion
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -189,8 +197,8 @@ fun LumaTubeAppRoot(
                         Column {
                             AnimatedVisibility(
                                 visible = hasActiveVideo && !playerState.isExpanded,
-                                enter = slideInVertically(initialOffsetY = { it }),
-                                exit = slideOutVertically(targetOffsetY = { it })
+                                enter = slideInVertically(initialOffsetY = { it }, animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow)) + fadeIn(LumaMotion.OverlayFade),
+                                exit = slideOutVertically(targetOffsetY = { it }, animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium)) + fadeOut(LumaMotion.OverlayFade)
                             ) {
                                 MiniPlayerBar(
                                     state = playerState,
@@ -224,13 +232,33 @@ fun LumaTubeAppRoot(
                                     )
                                     navItems.forEach { (route, label, icon) ->
                                         val selected = currentRoute == route
+                                        val itemInteraction = remember { MutableInteractionSource() }
+                                        val pillColor by animateColorAsState(
+                                            targetValue = if (selected) LumaPink.copy(alpha = 0.18f) else Color.Transparent,
+                                            animationSpec = androidx.compose.animation.core.tween(240),
+                                            label = "nav_pill_$route"
+                                        )
+                                        val iconScale by animateFloatAsState(
+                                            targetValue = if (selected) 1.12f else 1.0f,
+                                            animationSpec = LumaMotion.ExpressiveBounce,
+                                            label = "nav_scale_$route"
+                                        )
+                                        val iconTint by animateColorAsState(
+                                            targetValue = if (selected) LumaPink else LumaTextMuted,
+                                            animationSpec = androidx.compose.animation.core.tween(200),
+                                            label = "nav_tint_$route"
+                                        )
                                         Column(
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                             verticalArrangement = Arrangement.Center,
                                             modifier = Modifier
                                                 .weight(1f)
+                                                .tactilePress(itemInteraction, pressedScale = 0.92f)
                                                 .clip(RoundedCornerShape(20.dp))
-                                                .clickable {
+                                                .clickable(
+                                                    interactionSource = itemInteraction,
+                                                    indication = null
+                                                ) {
                                                     navController.navigate(route) {
                                                         popUpTo(AppRoutes.HOME) { saveState = true }
                                                         launchSingleTop = true
@@ -243,19 +271,17 @@ fun LumaTubeAppRoot(
                                                 contentAlignment = Alignment.Center,
                                                 modifier = Modifier
                                                     .clip(RoundedCornerShape(14.dp))
-                                                    .then(
-                                                        if (selected) {
-                                                            Modifier.background(LumaPink.copy(alpha = 0.18f))
-                                                        } else {
-                                                            Modifier
-                                                        }
-                                                    )
+                                                    .background(pillColor)
                                                     .padding(horizontal = 14.dp, vertical = 3.dp)
                                             ) {
                                                 Icon(
                                                     imageVector = icon,
                                                     contentDescription = label,
-                                                    tint = if (selected) LumaPink else LumaTextMuted
+                                                    tint = iconTint,
+                                                    modifier = Modifier.graphicsLayer {
+                                                        scaleX = iconScale
+                                                        scaleY = iconScale
+                                                    }
                                                 )
                                             }
                                             Text(
@@ -275,6 +301,22 @@ fun LumaTubeAppRoot(
                 NavHost(
                     navController = navController,
                     startDestination = AppRoutes.HOME,
+                    enterTransition = {
+                        slideInHorizontally(initialOffsetX = { (it * 0.08f).toInt() }, animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)) +
+                            fadeIn(LumaMotion.OverlayFade)
+                    },
+                    exitTransition = {
+                        slideOutHorizontally(targetOffsetX = { -(it * 0.05f).toInt() }, animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)) +
+                            fadeOut(LumaMotion.OverlayFade)
+                    },
+                    popEnterTransition = {
+                        slideInHorizontally(initialOffsetX = { -(it * 0.08f).toInt() }, animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)) +
+                            fadeIn(LumaMotion.OverlayFade)
+                    },
+                    popExitTransition = {
+                        slideOutHorizontally(targetOffsetX = { (it * 0.08f).toInt() }, animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)) +
+                            fadeOut(LumaMotion.OverlayFade)
+                    },
                     modifier = Modifier.fillMaxSize()
                 ) {
                     composable(AppRoutes.HOME) {

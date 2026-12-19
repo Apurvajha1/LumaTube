@@ -5,9 +5,19 @@ import android.content.Context
 import android.media.AudioManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
+import com.lumatube.app.ui.motion.tactilePress
+import com.lumatube.app.ui.motion.LumaMotion
+import com.lumatube.app.ui.motion.LumaHaptics
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -366,8 +376,8 @@ fun PlayerControlsOverlay(
 
         AnimatedVisibility(
             visible = controlsVisible && !isControlsLocked,
-            enter = fadeIn(),
-            exit = fadeOut(),
+            enter = fadeIn(LumaMotion.OverlayFade),
+            exit = fadeOut(LumaMotion.OverlayFade),
             modifier = Modifier.fillMaxSize()
         ) {
             Box(
@@ -456,19 +466,39 @@ fun PlayerControlsOverlay(
                         Icon(Icons.Rounded.FastRewind, contentDescription = "Rewind", tint = Color.White)
                     }
 
-                    IconButton(
-                        onClick = onPlayPause,
+                    val playCorner by animateDpAsState(
+                        targetValue = if (state.isPlaying) 20.dp else 32.dp,
+                        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = androidx.compose.animation.core.Spring.StiffnessMedium),
+                        label = "play_squircle_corner"
+                    )
+                    val playInteraction = remember { MutableInteractionSource() }
+                    Box(
+                        contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .size(64.dp)
-                            .clip(CircleShape)
-                            .background(Color.Black.copy(alpha = 0.45f))
+                            .tactilePress(playInteraction, pressedScale = 0.90f)
+                            .clip(RoundedCornerShape(playCorner))
+                            .background(Color.Black.copy(alpha = 0.48f))
+                            .clickable(interactionSource = playInteraction, indication = null) {
+                                LumaHaptics.actionPulse(haptics)
+                                onPlayPause()
+                            }
                     ) {
-                        Icon(
-                            imageVector = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                            contentDescription = if (state.isPlaying) "Pause" else "Play",
-                            tint = Color.White,
-                            modifier = Modifier.size(36.dp)
-                        )
+                        AnimatedContent(
+                            targetState = state.isPlaying,
+                            transitionSpec = {
+                                (fadeIn(LumaMotion.OverlayFade) + scaleIn(initialScale = 0.80f, animationSpec = LumaMotion.ExpressiveBounce)) togetherWith
+                                    (fadeOut(LumaMotion.OverlayFade) + scaleOut(targetScale = 0.80f))
+                            },
+                            label = "play_pause_icon_morph"
+                        ) { playing ->
+                            Icon(
+                                imageVector = if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                contentDescription = if (playing) "Pause" else "Play",
+                                tint = Color.White,
+                                modifier = Modifier.size(36.dp)
+                            )
+                        }
                     }
 
                     IconButton(

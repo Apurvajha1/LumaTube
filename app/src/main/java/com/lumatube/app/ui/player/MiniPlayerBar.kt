@@ -38,6 +38,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import com.lumatube.app.ui.motion.LumaMotion
+import com.lumatube.app.ui.motion.LumaHaptics
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -59,17 +65,18 @@ fun MiniPlayerBar(
     modifier: Modifier = Modifier
 ) {
     val video = state.currentVideo ?: return
+    val haptic = LocalHapticFeedback.current
     var rawDragX by remember { mutableFloatStateOf(0f) }
     var rawDragY by remember { mutableFloatStateOf(0f) }
 
     val animX by animateFloatAsState(
         targetValue = rawDragX,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = LumaMotion.SpatialSpring,
         label = "mini_x"
     )
     val animY by animateFloatAsState(
         targetValue = rawDragY,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = LumaMotion.SpatialSpring,
         label = "mini_y"
     )
 
@@ -96,15 +103,16 @@ fun MiniPlayerBar(
                     onDrag = { change, dragAmount ->
                         change.consume()
                         if (abs(dragAmount.y) > abs(dragAmount.x) && (rawDragY + dragAmount.y) < 0f) {
-                            rawDragY = (rawDragY + dragAmount.y).coerceIn(-260f, 0f)
+                            val nextY = rawDragY + dragAmount.y
+                            rawDragY = (if (nextY < -140f) -140f + (nextY + 140f) * 0.45f else nextY).coerceIn(-240f, 0f)
                         } else {
                             rawDragX += dragAmount.x
                         }
                     },
                     onDragEnd = {
                         when {
-                            rawDragY < -90f -> onExpand()
-                            abs(rawDragX) > 200f -> onDismiss()
+                            rawDragY < -90f -> { LumaHaptics.actionPulse(haptic); onExpand() }
+                            abs(rawDragX) > 200f -> { LumaHaptics.actionPulse(haptic); onDismiss() }
                         }
                         rawDragX = 0f
                         rawDragY = 0f
@@ -188,15 +196,17 @@ fun MiniPlayerBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(2.5.dp)
-                    .background(MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(progress)
-                        .height(2.5.dp)
-                        .background(Brush.horizontalGradient(listOf(Color(0xFFFF2E63), Color(0xFFFF7B3D))))
-                )
-            }
+                    .drawWithContent {
+                        drawRect(color = Color.White.copy(alpha = 0.14f))
+                        if (progress > 0f) {
+                            drawRect(
+                                brush = Brush.horizontalGradient(listOf(Color(0xFFFF2E63), Color(0xFFFF7B3D))),
+                                topLeft = Offset.Zero,
+                                size = Size(size.width * progress, size.height)
+                            )
+                        }
+                    }
+            )
         }
     }
 }

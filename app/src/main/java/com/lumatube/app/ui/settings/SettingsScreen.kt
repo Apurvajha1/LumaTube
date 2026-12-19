@@ -39,6 +39,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import com.lumatube.app.ui.motion.tactilePress
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -129,7 +131,7 @@ fun SettingsScreen(
             SettingsEntry(
                 icon = Icons.Rounded.Info,
                 title = "About LumaTube",
-                subtitle = "Version 1.3.3, changelog and updates",
+                subtitle = "Version 1.3.4 Beta, changelog and updates",
                 keywords = "about version update github changelog debug privacy",
                 route = AppRoutes.SETTINGS_ABOUT
             )
@@ -314,11 +316,15 @@ private fun CleanSettingsGroup(
             modifier = Modifier.padding(start = 12.dp, bottom = 6.dp)
         )
         entries.forEachIndexed { idx, entry ->
+            val rowInteraction = remember { MutableInteractionSource() }
             Surface(
                 onClick = { onNavigate(entry.route) },
+                interactionSource = rowInteraction,
                 shape = connectedShape(idx, entries.size),
                 color = MaterialTheme.colorScheme.surfaceContainer,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .tactilePress(rowInteraction, pressedScale = 0.98f)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

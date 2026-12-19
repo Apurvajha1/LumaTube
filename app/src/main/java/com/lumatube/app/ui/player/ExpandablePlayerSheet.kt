@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -538,19 +539,48 @@ fun ExpandablePlayerSheet(
                                         }
                                     }
 
-                                    if (isSubscribed) {
-                                        FilledTonalButton(
-                                            onClick = viewModel::toggleSubscribe,
-                                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                                    val subBg by animateColorAsState(
+                                        targetValue = if (isSubscribed) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.primary,
+                                        animationSpec = androidx.compose.animation.core.tween(240),
+                                        label = "sub_bg"
+                                    )
+                                    val subFg by animateColorAsState(
+                                        targetValue = if (isSubscribed) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onPrimary,
+                                        animationSpec = androidx.compose.animation.core.tween(240),
+                                        label = "sub_fg"
+                                    )
+                                    Surface(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            viewModel.toggleSubscribe()
+                                        },
+                                        shape = CircleShape,
+                                        color = subBg,
+                                        modifier = Modifier.animateContentSize(
+                                            animationSpec = spring(dampingRatio = 0.68f, stiffness = Spring.StiffnessMedium)
+                                        )
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)
                                         ) {
-                                            Text("Subscribed", maxLines = 1, softWrap = false)
-                                        }
-                                    } else {
-                                        Button(
-                                            onClick = viewModel::toggleSubscribe,
-                                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp)
-                                        ) {
-                                            Text("Subscribe", maxLines = 1, softWrap = false)
+                                            if (isSubscribed) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Check,
+                                                    contentDescription = null,
+                                                    tint = subFg,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
+                                            Text(
+                                                text = if (isSubscribed) "Subscribed" else "Subscribe",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = subFg,
+                                                maxLines = 1,
+                                                softWrap = false
+                                            )
                                         }
                                     }
                                 }

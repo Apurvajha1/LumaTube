@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.3.4-beta] — 2026-12-19
+
+### Added
+- **Private Beta Build Support (`app/build.gradle.kts`, `app/src/debug/res/values/strings.xml`):** Distinct launcher label **`LumaTube Beta`**, side-by-side `applicationIdSuffix = ".debug"`, and dynamic APK output **`LumaTube-Beta-v1.3.4.apk`**.
+- **Unified Motion System (`LumaMotion.kt`):** Standardized `SpatialSpring`, `ExpressiveBounce`, `SmoothFade`, `OverlayFade`, `rememberReducedMotion()` (respects `ANIMATOR_DURATION_SCALE == 0f`), `Modifier.tactilePress()`, and `Modifier.staggeredEntrance()`.
+
+### Changed
+- **App-Wide Transitions (`LumaTubeAppRoot.kt`):** Shared-axis horizontal slide + fade `NavHost` transitions, mirrored pop transitions for predictive back, spring-animated mini-player enter/exit, and animated active tab pill color + `ExpressiveBounce` icon scale pop.
+- **Mini-Player (`MiniPlayerBar.kt`):** Upgraded drag snapping to `SpatialSpring`, added rubber-band resistance past `-140f`, haptics on expand/dismiss, and moved the `2.5.dp` progress hairline into `drawWithContent` (zero row relayout/recomposition on playback ticks).
+- **Home & Cards (`HomeScreen.kt`, `VideoCard.kt`):** Smooth `AnimatedContent` crossfade + slide when switching feed tabs, staggered upward entrance for the first visible batch, and `0.98f` tactile card press inside `graphicsLayer`.
+- **Player & Watch Screen (`PlayerControlsOverlay.kt`, `ExpandablePlayerSheet.kt`):** Crisp `200ms` overlay fade, **Squircle Play/Pause morph** (`32.dp ↔ 20.dp` corner radius + icon scale/fade + haptic pulse), and animated **Subscribe → Subscribed** morph with checkmark pop.
+- **Settings (`SettingsScreen.kt`):** Crisp `0.98f` tactile press feedback on connected rows; bumped subtitle to `Version 1.3.4 Beta`.
+- **Version:** Bumped to `v1.3.4` (`versionCode = 13`, `LumaTube-Beta-v1.3.4.apk`).
+
 ## [1.3.3] — 2026-12-19
 
 ### Fixed

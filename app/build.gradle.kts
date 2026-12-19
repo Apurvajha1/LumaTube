@@ -14,8 +14,8 @@ android {
         applicationId = "com.lumatube.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "1.3.3"
+        versionCode = 13
+        versionName = "1.3.4"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -79,8 +79,11 @@ android {
         outputs.all {
             val output = this as? com.android.build.gradle.internal.api.BaseVariantOutputImpl
             if (output != null) {
-                val suffix = if (variant.buildType.name == "debug") "-debug" else ""
-                output.outputFileName = "LumaTube-v${variant.versionName}${suffix}.apk"
+                output.outputFileName = if (variant.buildType.name == "debug") {
+                    "LumaTube-Beta-v${variant.versionName}.apk"
+                } else {
+                    "LumaTube-v${variant.versionName}.apk"
+                }
             }
         }
     }

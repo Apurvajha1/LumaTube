@@ -17,6 +17,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import com.lumatube.app.ui.motion.staggeredEntrance
+import com.lumatube.app.ui.motion.LumaMotion
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -192,20 +201,29 @@ fun HomeScreen(
                     )
                 }
                 else -> {
+                    AnimatedContent(
+                        targetState = state.selectedTab,
+                        transitionSpec = {
+                            (fadeIn(LumaMotion.OverlayFade) + slideInHorizontally { (it * 0.04f).toInt() }) togetherWith
+                                (fadeOut(LumaMotion.OverlayFade) + slideOutHorizontally { -(it * 0.04f).toInt() })
+                        },
+                        label = "home_tab_transition"
+                    ) { _ ->
                     LazyColumn(
                         state = listState,
                         contentPadding = PaddingValues(bottom = bottomPadding + 16.dp),
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        items(
+                        itemsIndexed(
                             items = state.videos,
-                            key = { it.id },
-                            contentType = { if (state.compactCards) "compact" else "card" }
-                        ) { video ->
+                            key = { _, it -> it.id },
+                            contentType = { _, _ -> if (state.compactCards) "compact" else "card" }
+                        ) { index, video ->
                             if (state.compactCards) {
                                 CompactVideoRow(
                                     video = video,
-                                    onClick = { onVideoClick(video, state.videos) }
+                                    onClick = { onVideoClick(video, state.videos) },
+                                    modifier = Modifier.staggeredEntrance(index)
                                 )
                             } else {
                                 VideoCard(
@@ -214,7 +232,8 @@ fun HomeScreen(
                                     onChannelClick = {
                                         if (video.channelUrl.isNotBlank()) onChannelClick(video.channelUrl)
                                     },
-                                    onMoreClick = { onVideoMenuClick(video) }
+                                    onMoreClick = { onVideoMenuClick(video) },
+                                    modifier = Modifier.staggeredEntrance(index)
                                 )
                             }
                         }
@@ -233,6 +252,7 @@ fun HomeScreen(
                         } else {
                             item(key = "spacer") { Spacer(Modifier.height(8.dp)) }
                         }
+                    }
                     }
                 }
             }

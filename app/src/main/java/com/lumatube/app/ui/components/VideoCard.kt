@@ -27,6 +27,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.lumatube.app.ui.motion.tactilePress
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,10 +52,12 @@ fun VideoCard(
     progressFraction: Float? = null,
     modifier: Modifier = Modifier
 ) {
+    val cardInteraction = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .tactilePress(cardInteraction, pressedScale = 0.98f)
+            .clickable(interactionSource = cardInteraction, indication = null, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp)
     ) {
         Box(
