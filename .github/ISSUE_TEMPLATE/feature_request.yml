@@ -1,0 +1,31 @@
+name: Feature Request
+description: Suggest a new feature or improvement for LumaTube
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Player & Gestures
+        - Shorts
+        - Account & Sync
+        - UI & Themes
+        - Settings & Backup
+        - Documentation / Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Need
+      description: What problem does this solve or what feels missing?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Feature
+      description: Describe how you'd like this feature to work.
+    validations:
+      required: true

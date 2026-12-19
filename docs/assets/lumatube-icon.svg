@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="256" height="256" role="img" aria-label="LumaTube Logo">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#12101A" />
+      <stop offset="55%" stop-color="#1C1429" />
+      <stop offset="100%" stop-color="#2B1228" />
+    </linearGradient>
+    <linearGradient id="badge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF2E63" />
+      <stop offset="100%" stop-color="#FF7B3D" />
+    </linearGradient>
+  </defs>
+  <rect width="108" height="108" rx="26" fill="url(#bg)" />
+  <circle cx="54" cy="54" r="34" fill="#FF2E63" fill-opacity="0.16" />
+  <rect x="22" y="28" width="64" height="52" rx="14" fill="url(#badge)" />
+  <polygon points="47,42.5 68,54 47,65.5" fill="#FFFFFF" />
+</svg>
