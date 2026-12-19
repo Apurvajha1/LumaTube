@@ -79,7 +79,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.lumatube.app.data.local.GoogleAccountSession
 import com.lumatube.app.data.model.QualityPreset
 import com.lumatube.app.data.model.SponsorCategory
 import com.lumatube.app.data.model.StartupTab
@@ -623,88 +622,6 @@ fun ContentSettingsScreen(
 }
 
 @Composable
-fun AccountSettingsScreen(
-    accountSession: GoogleAccountSession,
-    onOpenLogin: () -> Unit,
-    onSyncNow: () -> Unit,
-    onSignOut: () -> Unit,
-    onBack: () -> Unit
-) {
-    SubPageScaffold(title = "Account & Sync", onBack = onBack) { innerPadding ->
-        LazyColumn(
-            contentPadding = PaddingValues(
-                start = 16.dp, end = 16.dp,
-                top = innerPadding.calculateTopPadding() + 8.dp, bottom = 36.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier.fillMaxSize()
-        ) {
-            item {
-                SubCard("Google / YouTube Account") {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Icon(Icons.Rounded.AccountCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(40.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = if (accountSession.isSignedIn) accountSession.displayName.ifBlank { "Google Account" } else "Not signed in",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = when {
-                                    !accountSession.isSignedIn -> "Sign in to load real YouTube recommendations and import History, Liked Videos, Watch Later & Subscriptions."
-                                    accountSession.authExpired -> "Session expired — please sign in again."
-                                    accountSession.lastSyncSummary.isNotBlank() -> accountSession.lastSyncSummary
-                                    else -> "Ready to sync"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (accountSession.authExpired) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(14.dp))
-                    if (accountSession.isSignedIn) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Button(onClick = onSyncNow, enabled = !accountSession.isSyncing) {
-                                if (accountSession.isSyncing) {
-                                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = Color.White)
-                                } else {
-                                    Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                                }
-                                Spacer(Modifier.width(6.dp))
-                                Text(if (accountSession.isSyncing) "Syncing…" else "Sync Now")
-                            }
-                            if (accountSession.authExpired) {
-                                TextButton(onClick = onOpenLogin) { Text("Re-authenticate") }
-                            }
-                            Spacer(Modifier.weight(1f))
-                            TextButton(onClick = onSignOut) {
-                                Text("Sign out", color = MaterialTheme.colorScheme.error)
-                            }
-                        }
-                    } else {
-                        Button(onClick = onOpenLogin) {
-                            Text("Sign in with Google")
-                        }
-                    }
-                }
-            }
-            item {
-                SubCard("Privacy") {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Icon(Icons.Rounded.Shield, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Text(
-                            "Session cookies stay strictly inside Android's local app sandbox and are only sent to youtube.com. Signing out wipes them immediately.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 fun BackupSettingsScreen(
     viewModel: SettingsViewModel,
     onBack: () -> Unit
@@ -798,8 +715,6 @@ fun BackupSettingsScreen(
 
 @Composable
 fun AboutSettingsScreen(
-    accountSession: GoogleAccountSession = GoogleAccountSession(),
-    accountStore: com.lumatube.app.data.local.AccountStore? = null,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -852,7 +767,7 @@ fun AboutSettingsScreen(
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                         ) {
                             Text(
-                                text = "v1.2.0 • Release",
+                                text = "v1.1.0 • On-Device",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold,
@@ -871,7 +786,7 @@ fun AboutSettingsScreen(
             }
 
             item {
-                SubCard("What's New in v1.2.0") {
+                SubCard("What's New in v1.1.0") {
                     Text(
                         text = "• Fixed WebView login cookie capture (matches User-Agent & waits for onPageFinished with SID + SAPISID)\n" +
                             "• Live INNERTUBE_API_KEY & clientVersion extraction with multi-variant SAPISIDHASH / 1PHASH / 3PHASH headers\n" +
@@ -902,20 +817,11 @@ fun AboutSettingsScreen(
                         }
                     }
                     SubActionRow(Icons.Rounded.ContentCopy, "Copy Diagnostic Info", "Safe status & device details (no secrets)") {
-                        val cookie = accountStore?.cachedCookie.orEmpty()
-                        val hasSapisid = cookie.contains("SAPISID=") ||
-                            cookie.contains("__Secure-1PAPISID=") ||
-                            cookie.contains("__Secure-3PAPISID=")
                         val info = buildString {
-                            appendLine("LumaTube v1.2.0 (code 12)")
+                            appendLine("LumaTube v1.1.0 (code 2)")
+                            appendLine("Mode: 100% On-Device (No Account)")
                             appendLine("Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
-                            appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
-                            appendLine("signedIn: ${accountSession.isSignedIn}")
-                            appendLine("cookiePresent: ${cookie.isNotBlank()}")
-                            appendLine("sapisidPresent: $hasSapisid")
-                            appendLine("authExpired: ${accountSession.authExpired}")
-                            appendLine("handle: ${accountSession.handle.ifBlank { "(none)" }}")
-                            append("lastSyncStatus: ${accountSession.lastSyncSummary.ifBlank { "(never)" }}")
+                            append("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
                         }
                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                         cm?.setPrimaryClip(ClipData.newPlainText("LumaTube Diagnostic Info", info))

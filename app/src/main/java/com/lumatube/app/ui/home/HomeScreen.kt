@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Subscriptions
@@ -64,9 +63,7 @@ fun HomeScreen(
     onVideoClick: (VideoItem, List<VideoItem>) -> Unit,
     onChannelClick: (String) -> Unit,
     onSearchClick: () -> Unit,
-    onAccountClick: () -> Unit = {},
     onVideoMenuClick: (VideoItem) -> Unit,
-    authExpired: Boolean = false,
     bottomPadding: Dp
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -136,44 +133,11 @@ fun HomeScreen(
                 IconButton(onClick = onSearchClick) {
                     Icon(Icons.Rounded.Search, contentDescription = "Search")
                 }
-                IconButton(onClick = onAccountClick) {
-                    Icon(
-                        imageVector = Icons.Rounded.AccountCircle,
-                        contentDescription = "Account",
-                        tint = if (state.isSignedIn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
             },
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = MaterialTheme.colorScheme.background
             )
         )
-
-        if (authExpired && state.isSignedIn) {
-            Surface(
-                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-                ) {
-                    Text(
-                        text = "YouTube session expired",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onErrorContainer
-                    )
-                    TextButton(onClick = onAccountClick) {
-                        Text("Sign in again")
-                    }
-                }
-            }
-        }
 
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
@@ -211,11 +175,11 @@ fun HomeScreen(
                         modifier = Modifier.padding(top = 64.dp)
                     )
                 }
-                state.selectedTab == HomeFeedTab.SUBSCRIPTIONS && state.subscriptionCount == 0 && !state.isSignedIn -> {
+                state.selectedTab == HomeFeedTab.SUBSCRIPTIONS && state.subscriptionCount == 0 -> {
                     EmptyState(
                         icon = Icons.Rounded.Subscriptions,
                         title = "No subscriptions yet",
-                        subtitle = "Sign in with Google or subscribe to channels to see new uploads here.",
+                        subtitle = "Subscribe to channels locally or import Takeout CSV in Settings → Backup.",
                         modifier = Modifier.padding(top = 72.dp)
                     )
                 }

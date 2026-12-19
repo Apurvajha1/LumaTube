@@ -75,11 +75,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.lumatube.app.data.local.GoogleAccountSession
 import com.lumatube.app.data.model.AppSettings
 import com.lumatube.app.data.model.VideoItem
 import com.lumatube.app.di.AppContainer
-import com.lumatube.app.ui.auth.GoogleLoginScreen
 import com.lumatube.app.ui.channel.ChannelScreen
 import com.lumatube.app.ui.channel.ChannelViewModel
 import com.lumatube.app.ui.home.HomeScreen
@@ -93,7 +91,6 @@ import com.lumatube.app.ui.player.PlayerViewModel
 import com.lumatube.app.ui.search.SearchScreen
 import com.lumatube.app.ui.search.SearchViewModel
 import com.lumatube.app.ui.settings.AboutSettingsScreen
-import com.lumatube.app.ui.settings.AccountSettingsScreen
 import com.lumatube.app.ui.settings.AppearanceSettingsScreen
 import com.lumatube.app.ui.settings.BackupSettingsScreen
 import com.lumatube.app.ui.settings.ContentSettingsScreen
@@ -116,15 +113,12 @@ fun LumaTubeAppRoot(
     val scope = rememberCoroutineScope()
 
     val appSettings by container.settingsDataStore.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
-    val accountSession by container.accountStore.session.collectAsStateWithLifecycle(initialValue = GoogleAccountSession())
 
     val playerViewModel: PlayerViewModel = viewModel(
         factory = PlayerViewModel.Factory(
             playerController = container.playerController,
             libraryRepository = container.libraryRepository,
             settingsDataStore = container.settingsDataStore,
-            accountFeedApi = container.accountFeedApi,
-            accountStore = container.accountStore,
             returnYouTubeDislikeApi = container.returnYouTubeDislikeApi
         )
     )
@@ -282,9 +276,7 @@ fun LumaTubeAppRoot(
                                 youTubeRepository = container.youTubeRepository,
                                 libraryRepository = container.libraryRepository,
                                 settingsDataStore = container.settingsDataStore,
-                                accountStore = container.accountStore,
-                                accountFeedApi = container.accountFeedApi
-                            )
+                                                )
                         )
                         HomeScreen(
                             viewModel = vm,
@@ -293,9 +285,7 @@ fun LumaTubeAppRoot(
                             },
                             onChannelClick = { url -> navController.navigate(AppRoutes.channel(url)) },
                             onSearchClick = { navController.navigate(AppRoutes.SEARCH) },
-                            onAccountClick = { navController.navigate(AppRoutes.SETTINGS_ACCOUNT) },
                             onVideoMenuClick = { video -> menuVideo = video },
-                            authExpired = accountSession.authExpired,
                             bottomPadding = innerPadding.calculateBottomPadding()
                         )
                     }
@@ -351,7 +341,6 @@ fun LumaTubeAppRoot(
 
                     composable(AppRoutes.SETTINGS) {
                         SettingsScreen(
-                            accountSession = accountSession,
                             appSettings = appSettings,
                             onNavigate = { route -> navController.navigate(route) },
                             bottomPadding = innerPadding.calculateBottomPadding()
@@ -379,16 +368,6 @@ fun LumaTubeAppRoot(
                         )
                     }
 
-                    composable(AppRoutes.SETTINGS_ACCOUNT) {
-                        AccountSettingsScreen(
-                            accountSession = accountSession,
-                            onOpenLogin = { navController.navigate(AppRoutes.GOOGLE_LOGIN) },
-                            onSyncNow = { scope.launch { container.accountSyncManager.syncAll() } },
-                            onSignOut = { scope.launch { container.accountStore.signOut() } },
-                            onBack = { navController.popBackStack() }
-                        )
-                    }
-
                     composable(AppRoutes.SETTINGS_BACKUP) {
                         BackupSettingsScreen(
                             viewModel = settingsViewModel,
@@ -398,18 +377,7 @@ fun LumaTubeAppRoot(
 
                     composable(AppRoutes.SETTINGS_ABOUT) {
                         AboutSettingsScreen(
-                            accountSession = accountSession,
-                            accountStore = container.accountStore,
-                            onBack = { navController.popBackStack() }
-                        )
-                    }
-
-                    composable(AppRoutes.GOOGLE_LOGIN) {
-                        GoogleLoginScreen(
-                            accountStore = container.accountStore,
-                            accountSyncManager = container.accountSyncManager,
-                            onSignedIn = { navController.popBackStack() },
-                            onBack = { navController.popBackStack() }
+                                            onBack = { navController.popBackStack() }
                         )
                     }
 

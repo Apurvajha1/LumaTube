@@ -1,7 +1,6 @@
 package com.lumatube.app.di
 
 import android.content.Context
-import com.lumatube.app.data.local.AccountStore
 import com.lumatube.app.data.local.LumaTubeDatabase
 import com.lumatube.app.data.local.SettingsDataStore
 import com.lumatube.app.data.remote.DeArrowApi
@@ -9,9 +8,7 @@ import com.lumatube.app.data.remote.NewPipeYouTubeRepository
 import com.lumatube.app.data.remote.OkHttpDownloader
 import com.lumatube.app.data.remote.ReturnYouTubeDislikeApi
 import com.lumatube.app.data.remote.SponsorBlockApi
-import com.lumatube.app.data.remote.YouTubeAccountFeedApi
 import com.lumatube.app.data.remote.YouTubeRepository
-import com.lumatube.app.data.repository.AccountSyncManager
 import com.lumatube.app.data.repository.BackupManager
 import com.lumatube.app.data.repository.LibraryRepository
 import com.lumatube.app.player.PlayerController
@@ -39,21 +36,17 @@ class AppContainer(context: Context) {
         .retryOnConnectionFailure(true)
         .build()
 
-    val accountStore: AccountStore = AccountStore(context)
-
     init {
-        NewPipe.init(OkHttpDownloader(okHttpClient) { accountStore.cachedCookie })
+        NewPipe.init(OkHttpDownloader(okHttpClient))
     }
 
     val database: LumaTubeDatabase = LumaTubeDatabase.getInstance(context)
     val settingsDataStore: SettingsDataStore = SettingsDataStore(context)
     val youTubeRepository: YouTubeRepository = NewPipeYouTubeRepository()
-    val accountFeedApi: YouTubeAccountFeedApi = YouTubeAccountFeedApi(okHttpClient, accountStore, json)
     val sponsorBlockApi: SponsorBlockApi = SponsorBlockApi(okHttpClient, json)
     val returnYouTubeDislikeApi: ReturnYouTubeDislikeApi = ReturnYouTubeDislikeApi(okHttpClient, json)
     val deArrowApi: DeArrowApi = DeArrowApi(okHttpClient, json)
     val libraryRepository: LibraryRepository = LibraryRepository(database)
-    val accountSyncManager: AccountSyncManager = AccountSyncManager(accountStore, accountFeedApi, libraryRepository)
     val backupManager: BackupManager = BackupManager(database, json)
     val playerController: PlayerController = PlayerController(
         context = context.applicationContext,

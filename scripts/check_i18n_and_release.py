@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Verify LumaTube i18n string resource parity and v1.0.0 release metadata."""
-import re
+"""Verify LumaTube i18n string resource parity and v1.1.0 release metadata."""
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -19,14 +18,12 @@ errors = []
 for name, keys in [("hi", hi), ("es", es)]:
     missing = sorted(en - keys)
     extra = sorted(keys - en)
-    if missing:
-        errors.append(f"values-{name} missing keys: {missing}")
-    if extra:
-        errors.append(f"values-{name} extra keys: {extra}")
+    if missing: errors.append(f"values-{name} missing keys: {missing}")
+    if extra: errors.append(f"values-{name} extra keys: {extra}")
 
 gradle = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
-if 'versionName = "1.0.0"' not in gradle or "versionCode = 1" not in gradle:
-    errors.append("app/build.gradle.kts version mismatch (expected 1.0.0 / versionCode 1)")
+if 'versionName = "1.1.0"' not in gradle or "versionCode = 2" not in gradle:
+    errors.append("app/build.gradle.kts version mismatch (expected 1.1.0 / versionCode 2)")
 if 'LumaTube-v${variant.versionName}' not in gradle:
     errors.append("app/build.gradle.kts missing LumaTube-v${variant.versionName} APK naming")
 
@@ -35,4 +32,4 @@ if errors:
         print("ERROR:", err, file=sys.stderr)
     sys.exit(1)
 
-print(f"OK: {len(en)} string keys matched across en/hi/es and v1.0.0 metadata verified.")
+print(f"OK: {len(en)} string keys matched across en/hi/es and v1.1.0 metadata verified.")

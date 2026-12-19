@@ -1,5 +1,7 @@
 package com.lumatube.app.ui.settings
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,50 +19,151 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.layout.ContentScale
-import coil.compose.AsyncImage
-import com.lumatube.app.data.local.GoogleAccountSession
 import com.lumatube.app.data.model.AppSettings
 import com.lumatube.app.ui.navigation.AppRoutes
+import com.lumatube.app.ui.theme.LumaGlassBorder
+import com.lumatube.app.ui.theme.LumaOrange
+import com.lumatube.app.ui.theme.LumaPink
+
+private data class SettingsEntry(
+    val icon: ImageVector,
+    val tint: Color,
+    val title: String,
+    val subtitle: String,
+    val keywords: String,
+    val badge: String?,
+    val route: String
+)
+
+private fun connectedShape(index: Int, count: Int): Shape = when {
+    count <= 1 -> RoundedCornerShape(20.dp)
+    index == 0 -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
+    index == count - 1 -> RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 20.dp, bottomEnd = 20.dp)
+    else -> RoundedCornerShape(4.dp)
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    accountSession: GoogleAccountSession,
     appSettings: AppSettings = AppSettings(),
     onNavigate: (String) -> Unit,
     bottomPadding: Dp
 ) {
+    var searchQuery by remember { mutableStateOf("") }
+
+    val appearanceEntries = remember(appSettings.themeMode) {
+        listOf(
+            SettingsEntry(
+                icon = Icons.Rounded.Palette,
+                tint = Color(0xFFA78BFA),
+                title = "Appearance & Language",
+                subtitle = "AMOLED, themes, card density & language",
+                keywords = "theme amoled dark light dynamic color font language hindi spanish english",
+                badge = appSettings.themeMode.name.replace("_", " ").take(8),
+                route = AppRoutes.SETTINGS_APPEARANCE
+            )
+        )
+    }
+
+    val playbackEntries = remember(appSettings.defaultPlaybackSpeed, appSettings.sponsorBlockEnabled) {
+        listOf(
+            SettingsEntry(
+                icon = Icons.Rounded.PlayArrow,
+                tint = LumaPink,
+                title = "Player & Gestures",
+                subtitle = "Quality, speed, subtitles, loudness boost & PiP",
+                keywords = "video player speed pitch subtitle cc caption equalizer loudness pip gesture",
+                badge = "${appSettings.defaultPlaybackSpeed}×",
+                route = AppRoutes.SETTINGS_PLAYER
+            ),
+            SettingsEntry(
+                icon = Icons.Rounded.Tune,
+                tint = Color(0xFF34D399),
+                title = "Content & Privacy",
+                subtitle = "Startup feed, SponsorBlock, DeArrow & mute filters",
+                keywords = "sponsorblock dearrow focus mute keyword channel privacy filter",
+                badge = if (appSettings.sponsorBlockEnabled) "SB ON" else "SB OFF",
+                route = AppRoutes.SETTINGS_CONTENT
+            )
+        )
+    }
+
+    val dataEntries = remember {
+        listOf(
+            SettingsEntry(
+                icon = Icons.Rounded.Storage,
+                tint = Color(0xFF4DA3FF),
+                title = "Backup & Data",
+                subtitle = "Import Takeout CSV, JSON backup & clear history",
+                keywords = "backup restore export import csv json takeout history storage cache",
+                badge = null,
+                route = AppRoutes.SETTINGS_BACKUP
+            ),
+            SettingsEntry(
+                icon = Icons.Rounded.Info,
+                tint = LumaOrange,
+                title = "About LumaTube",
+                subtitle = "Changelog, updates, privacy & diagnostic info",
+                keywords = "about version update github changelog debug privacy",
+                badge = "v1.1.0",
+                route = AppRoutes.SETTINGS_ABOUT
+            )
+        )
+    }
+
+    val q = searchQuery.trim().lowercase()
+    fun List<SettingsEntry>.filtered() = if (q.isEmpty()) this else filter {
+        it.title.lowercase().contains(q) || it.subtitle.lowercase().contains(q) || it.keywords.contains(q)
+    }
+
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Settings", fontWeight = FontWeight.Bold) },
+                title = {
+                    Text(
+                        text = "Settings",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
                 )
@@ -71,182 +174,130 @@ fun SettingsScreen(
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = innerPadding.calculateTopPadding() + 6.dp,
+                top = innerPadding.calculateTopPadding() + 4.dp,
                 bottom = bottomPadding + 32.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier.fillMaxSize()
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+            modifier = Modifier.fillMaxSize().animateContentSize()
         ) {
-            // Expressive Account Hero Card
-            item {
-                Surface(
-                    onClick = { onNavigate(AppRoutes.SETTINGS_ACCOUNT) },
-                    shape = RoundedCornerShape(26.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(18.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(54.dp)
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(
-                                    Brush.linearGradient(
-                                        colors = listOf(Color(0xFFFF2E63), Color(0xFFFF8C42))
-                                    )
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (accountSession.isSignedIn && accountSession.avatarUrl.isNotBlank()) {
-                                AsyncImage(
-                                    model = accountSession.avatarUrl,
-                                    contentDescription = accountSession.displayName,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp))
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Rounded.AccountCircle,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(32.dp)
-                                )
+            // Inline Search Settings pill
+            item(key = "search_settings") {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = { Text("Search settings…") },
+                    leadingIcon = {
+                        Icon(Icons.Rounded.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(Icons.Rounded.Close, contentDescription = "Clear")
                             }
                         }
-                        Spacer(Modifier.width(14.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(24.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        focusedBorderColor = LumaPink.copy(alpha = 0.6f),
+                        unfocusedBorderColor = Color.White.copy(alpha = 0.08f)
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            // Quick-Status Hero Card (shown when not filtering)
+            if (q.isEmpty()) {
+                item(key = "hero_status") {
+                    Surface(
+                        shape = RoundedCornerShape(26.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        border = BorderStroke(1.dp, LumaGlassBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(16.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(Brush.linearGradient(listOf(LumaPink, LumaOrange))),
+                                contentAlignment = Alignment.Center
                             ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Shield,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            }
+                            Spacer(Modifier.width(14.dp))
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = if (accountSession.isSignedIn) {
-                                        accountSession.displayName.ifBlank { "Google Account" }
-                                    } else {
-                                        "Account & Sync"
-                                    },
+                                    text = "100% On-Device",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
-                                StatusPill(
-                                    label = when {
-                                        accountSession.authExpired -> "Expired"
-                                        accountSession.isSignedIn -> "Signed In"
-                                        else -> "Guest"
-                                    },
-                                    tint = when {
-                                        accountSession.authExpired -> MaterialTheme.colorScheme.error
-                                        accountSession.isSignedIn -> Color(0xFF10B981)
-                                        else -> MaterialTheme.colorScheme.onSurfaceVariant
-                                    }
+                                Text(
+                                    text = "${appSettings.themeMode.name.replace("_", " ")} • ${if (appSettings.sponsorBlockEnabled) "SB ON" else "SB OFF"} • No Account",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                text = when {
-                                    !accountSession.isSignedIn -> "Sign in for real YouTube recommendations & history sync"
-                                    accountSession.authExpired -> "Tap to re-login & refresh session cookies"
-                                    accountSession.isSyncing -> "Syncing your YouTube library…"
-                                    accountSession.handle.isNotBlank() && accountSession.lastSyncSummary.isNotBlank() ->
-                                        "${accountSession.handle} • ${accountSession.lastSyncSummary}"
-                                    accountSession.handle.isNotBlank() -> accountSession.handle
-                                    accountSession.lastSyncSummary.isNotBlank() -> accountSession.lastSyncSummary
-                                    else -> "Connected • Tap to manage sync"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (accountSession.authExpired) {
-                                    MaterialTheme.colorScheme.error
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
+                            Surface(
+                                onClick = { onNavigate(AppRoutes.SETTINGS_BACKUP) },
+                                shape = CircleShape,
+                                color = LumaPink.copy(alpha = 0.16f),
+                                border = BorderStroke(1.dp, LumaPink.copy(alpha = 0.35f))
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Backup,
+                                        contentDescription = null,
+                                        tint = LumaPink,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(Modifier.width(5.dp))
+                                    Text(
+                                        text = "Backup",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = LumaPink,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
                                 }
-                            )
+                            }
                         }
-                        Icon(
-                            imageVector = Icons.Rounded.ChevronRight,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
                 }
             }
 
-            // Grouped Personalization & Playback Card
-            item {
-                SettingsGroupHeader("Personalization & Playback")
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column {
-                        SettingsRowTile(
-                            icon = Icons.Rounded.Palette,
-                            iconTint = Color(0xFFA78BFA),
-                            title = "Appearance & Themes",
-                            subtitle = "OLED Black, palettes, card density & fonts",
-                            badge = appSettings.themeMode.name.replace("_", " ").take(8),
-                            onClick = { onNavigate(AppRoutes.SETTINGS_APPEARANCE) }
-                        )
-                        HorizontalDivider(
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                            modifier = Modifier.padding(horizontal = 16.dp)
-                        )
-                        SettingsRowTile(
-                            icon = Icons.Rounded.PlayArrow,
-                            iconTint = Color(0xFFFF4D6D),
-                            title = "Player & Gestures",
-                            subtitle = "Quality, speed (up to 3×), gestures, PiP & stats",
-                            badge = "${appSettings.defaultPlaybackSpeed}×",
-                            onClick = { onNavigate(AppRoutes.SETTINGS_PLAYER) }
-                        )
-                        HorizontalDivider(
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                            modifier = Modifier.padding(horizontal = 16.dp)
-                        )
-                        SettingsRowTile(
-                            icon = Icons.Rounded.Tune,
-                            iconTint = Color(0xFF34D399),
-                            title = "Content & SponsorBlock",
-                            subtitle = "Startup feed & SponsorBlock auto-skip",
-                            badge = if (appSettings.sponsorBlockEnabled) "SB ON" else "SB OFF",
-                            onClick = { onNavigate(AppRoutes.SETTINGS_CONTENT) }
-                        )
-                    }
+            val aList = appearanceEntries.filtered()
+            if (aList.isNotEmpty()) {
+                item(key = "group_appearance") {
+                    ConnectedSettingsGroup("APPEARANCE & LANGUAGE", aList, onNavigate)
                 }
             }
 
-            // Grouped Data & App Card
-            item {
-                SettingsGroupHeader("Data & Info")
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column {
-                        SettingsRowTile(
-                            icon = Icons.Rounded.Storage,
-                            iconTint = Color(0xFF4DA3FF),
-                            title = "Storage & Backup",
-                            subtitle = "Import Takeout CSV, JSON backup & clear history",
-                            onClick = { onNavigate(AppRoutes.SETTINGS_BACKUP) }
-                        )
-                        HorizontalDivider(
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                            modifier = Modifier.padding(horizontal = 16.dp)
-                        )
-                        SettingsRowTile(
-                            icon = Icons.Rounded.Info,
-                            iconTint = Color(0xFFFB923C),
-                            title = "About LumaTube",
-                            subtitle = "Changelog, credits, privacy & debug info",
-                            badge = "v1.2.0",
-                            onClick = { onNavigate(AppRoutes.SETTINGS_ABOUT) }
-                        )
-                    }
+            val pList = playbackEntries.filtered()
+            if (pList.isNotEmpty()) {
+                item(key = "group_playback") {
+                    ConnectedSettingsGroup("PLAYBACK & PRIVACY", pList, onNavigate)
+                }
+            }
+
+            val dList = dataEntries.filtered()
+            if (dList.isNotEmpty()) {
+                item(key = "group_data") {
+                    ConnectedSettingsGroup("DATA & ABOUT", dList, onNavigate)
                 }
             }
         }
@@ -254,89 +305,86 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsGroupHeader(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(start = 8.dp, bottom = 6.dp)
-    )
-}
-
-@Composable
-private fun StatusPill(label: String, tint: Color) {
-    Surface(
-        shape = CircleShape,
-        color = tint.copy(alpha = 0.16f)
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = tint,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-        )
-    }
-}
-
-@Composable
-private fun SettingsRowTile(
-    icon: ImageVector,
-    iconTint: Color,
-    title: String,
-    subtitle: String,
-    badge: String? = null,
-    onClick: () -> Unit
+private fun ConnectedSettingsGroup(
+    header: String,
+    entries: List<SettingsEntry>,
+    onNavigate: (String) -> Unit
 ) {
-    Surface(
-        onClick = onClick,
-        color = Color.Transparent,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(iconTint.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = header,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 10.dp, bottom = 6.dp)
+        )
+        entries.forEachIndexed { idx, entry ->
+            Surface(
+                onClick = { onNavigate(entry.route) },
+                shape = connectedShape(idx, entries.size),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.05f)),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(22.dp)
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(entry.tint.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = entry.icon,
+                            contentDescription = null,
+                            tint = entry.tint,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = entry.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = entry.subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (!entry.badge.isNullOrBlank()) {
+                        Surface(
+                            shape = CircleShape,
+                            color = entry.tint.copy(alpha = 0.15f)
+                        ) {
+                            Text(
+                                text = entry.badge,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = entry.tint,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    Icon(
+                        imageVector = Icons.Rounded.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            if (!badge.isNullOrBlank()) {
-                StatusPill(label = badge, tint = iconTint)
-                Spacer(Modifier.width(6.dp))
-            }
-            Icon(
-                imageVector = Icons.Rounded.ChevronRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
     }
 }

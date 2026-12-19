@@ -4,14 +4,11 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.lumatube.app.data.local.AccountStore
 import com.lumatube.app.data.local.SettingsDataStore
 import com.lumatube.app.data.model.SearchFilter
 import com.lumatube.app.data.model.StartupTab
 import com.lumatube.app.data.model.ThemeMode
 import com.lumatube.app.data.model.VideoItem
-import com.lumatube.app.data.remote.YouTubeAccountFeedApi
-import com.lumatube.app.data.remote.YouTubeAuthExpiredException
 import com.lumatube.app.data.remote.YouTubeRepository
 import com.lumatube.app.data.repository.LibraryRepository
 import kotlinx.coroutines.async
@@ -43,8 +40,6 @@ data class HomeUiState(
     val compactCards: Boolean = false,
     val mutedKeywords: Set<String> = emptySet(),
     val mutedChannels: Set<String> = emptySet(),
-    val isSignedIn: Boolean = false,
-    val isUsingAccountFeed: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.OLED_DARK,
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
@@ -56,16 +51,13 @@ data class HomeUiState(
 class HomeViewModel(
     private val youTubeRepository: YouTubeRepository,
     private val libraryRepository: LibraryRepository,
-    private val settingsDataStore: SettingsDataStore,
-    private val accountStore: AccountStore,
-    private val accountFeedApi: YouTubeAccountFeedApi
+    private val settingsDataStore: SettingsDataStore
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     private val cache = mutableMapOf<HomeFeedTab, Pair<List<VideoItem>, String?>>()
-    private var lastSignedInState: Boolean? = null
 
     init {
         viewModelScope.launch {
@@ -94,20 +86,6 @@ class HomeViewModel(
             }
             _uiState.update { it.copy(selectedTab = initialTab) }
             loadTab(initialTab, refresh = false)
-
-            accountStore.session.collect { session ->
-                val changed = lastSignedInState != null && lastSignedInState != session.isSignedIn
-                lastSignedInState = session.isSignedIn
-                _uiState.update { it.copy(isSignedIn = session.isSignedIn) }
-                if (changed) {
-                    cache.remove(HomeFeedTab.FOR_YOU)
-                    cache.remove(HomeFeedTab.SUBSCRIPTIONS)
-                    val cur = _uiState.value.selectedTab
-                    if (cur == HomeFeedTab.FOR_YOU || cur == HomeFeedTab.SUBSCRIPTIONS) {
-                        loadTab(cur, refresh = true)
-                    }
-                }
-            }
         }
     }
 
@@ -142,10 +120,7 @@ class HomeViewModel(
         if (tab == HomeFeedTab.SUBSCRIPTIONS || current.isLoadingMore || current.nextPageToken == null) return
         _uiState.update { it.copy(isLoadingMore = true) }
         viewModelScope.launch {
-            val result = if (tab == HomeFeedTab.FOR_YOU && current.isUsingAccountFeed) {
-                accountFeedApi.fetchPersonalizedHomeFeedPaged(current.nextPageToken)
-                    .map { paged -> com.lumatube.app.data.model.PagedVideos(paged.items, paged.continuation) }
-            } else if (tab == HomeFeedTab.TRENDING || tab == HomeFeedTab.FOR_YOU) {
+            val result = if (tab == HomeFeedTab.TRENDING || tab == HomeFeedTab.FOR_YOU) {
                 youTubeRepository.getTrending(current.nextPageToken)
             } else {
                 youTubeRepository.getCategoryFeed(tab.query.orEmpty(), current.nextPageToken)
@@ -181,33 +156,17 @@ class HomeViewModel(
             }
     }
 
-    private suspend fun buildForYouFeed(): Result<Triple<List<VideoItem>, String?, Boolean>> = runCatching {
-        val signedIn = accountStore.cachedCookie.isNotBlank()
-        if (signedIn) {
-            val pagedRes = accountFeedApi.fetchPersonalizedHomeFeedPaged(continuation = null)
-            pagedRes.onSuccess { paged ->
-                if (paged.items.isNotEmpty()) {
-                    return@runCatching Triple(paged.items.distinctBy { it.id }, paged.continuation, true)
-                }
-            }.onFailure { err ->
-                if (err is YouTubeAuthExpiredException) {
-                    accountStore.updateSyncResult(err.message ?: "Session expired.", authExpired = true)
-                    throw err
-                }
-            }
-            throw IllegalStateException("Could not load your YouTube For You feed. Pull to refresh or sign in again.")
-        }
-
-        val history = libraryRepository.watchHistory.first().take(5)
-        val searches = libraryRepository.searchHistory.first().take(2)
-        val subs = libraryRepository.subscriptions.first().take(2)
+    private suspend fun buildForYouFeed(): Result<Pair<List<VideoItem>, String?>> = runCatching {
+        val history = libraryRepository.watchHistory.first().take(6)
+        val searches = libraryRepository.searchHistory.first().take(3)
+        val subs = libraryRepository.subscriptions.first().take(3)
 
         val watchedIds = history.map { it.videoId }.toSet()
         val seedQueries = buildList {
             history.map { it.channelName }.filter { it.isNotBlank() }.distinct().take(2).forEach { add(it) }
             searches.map { it.query }.filter { it.isNotBlank() }.forEach { add(it) }
             subs.map { it.channelName }.filter { it.isNotBlank() }.forEach { add(it) }
-        }.distinct().take(3)
+        }.distinct().take(4)
 
         coroutineScope {
             val trendingDeferred = async { youTubeRepository.getTrending(null).getOrNull() }
@@ -237,7 +196,7 @@ class HomeViewModel(
 
             val finalItems = if (blended.isNotEmpty()) blended else trending?.items.orEmpty()
             if (finalItems.isEmpty()) throw IllegalStateException("Could not load recommendations.")
-            Triple(finalItems, trending?.nextPageToken, false)
+            finalItems to trending?.nextPageToken
         }
     }
 
@@ -255,14 +214,13 @@ class HomeViewModel(
             when (tab) {
                 HomeFeedTab.FOR_YOU -> {
                     buildForYouFeed()
-                        .onSuccess { (items, token, fromAccount) ->
+                        .onSuccess { (items, token) ->
                             cache[tab] = items to token
                             if (_uiState.value.selectedTab == tab) {
                                 _uiState.update {
                                     it.copy(
                                         videos = filterVideos(items),
                                         nextPageToken = token,
-                                        isUsingAccountFeed = fromAccount,
                                         isLoading = false,
                                         isRefreshing = false,
                                         errorMessage = null
@@ -285,12 +243,7 @@ class HomeViewModel(
 
                 HomeFeedTab.SUBSCRIPTIONS -> {
                     val urls = libraryRepository.subscriptions.first().map { it.channelUrl }
-                    val signedIn = accountStore.cachedCookie.isNotBlank()
-                    val remoteSubs = if (signedIn) {
-                        accountFeedApi.fetchSubscriptionsFeed().getOrNull().orEmpty()
-                    } else emptyList()
-
-                    if (urls.isEmpty() && remoteSubs.isEmpty()) {
+                    if (urls.isEmpty()) {
                         cache[tab] = emptyList<VideoItem>() to null
                         if (_uiState.value.selectedTab == tab) {
                             _uiState.update {
@@ -300,20 +253,16 @@ class HomeViewModel(
                         return@launch
                     }
 
-                    val localSubs = if (urls.isNotEmpty()) {
-                        youTubeRepository.getSubscriptionsFeed(urls).getOrNull().orEmpty()
-                    } else emptyList()
-                    val merged = (remoteSubs + localSubs).distinctBy { it.id }
-
-                    cache[tab] = merged to null
+                    val localSubs = youTubeRepository.getSubscriptionsFeed(urls).getOrNull().orEmpty().distinctBy { it.id }
+                    cache[tab] = localSubs to null
                     if (_uiState.value.selectedTab == tab) {
                         _uiState.update {
                             it.copy(
-                                videos = filterVideos(merged),
+                                videos = filterVideos(localSubs),
                                 nextPageToken = null,
                                 isLoading = false,
                                 isRefreshing = false,
-                                errorMessage = if (merged.isEmpty()) "Could not refresh subscriptions." else null
+                                errorMessage = if (localSubs.isEmpty()) "Could not refresh subscriptions." else null
                             )
                         }
                     }
@@ -383,12 +332,10 @@ class HomeViewModel(
     class Factory(
         private val youTubeRepository: YouTubeRepository,
         private val libraryRepository: LibraryRepository,
-        private val settingsDataStore: SettingsDataStore,
-        private val accountStore: AccountStore,
-        private val accountFeedApi: YouTubeAccountFeedApi
+        private val settingsDataStore: SettingsDataStore
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            HomeViewModel(youTubeRepository, libraryRepository, settingsDataStore, accountStore, accountFeedApi) as T
+            HomeViewModel(youTubeRepository, libraryRepository, settingsDataStore) as T
     }
 }
