@@ -14,6 +14,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.ThumbDown
 import androidx.compose.material.icons.rounded.ThumbDownOffAlt
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.ThumbUp
 import androidx.compose.material.icons.rounded.ThumbUpOffAlt
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -120,6 +122,7 @@ fun ExpandablePlayerSheet(
     val isWatchLater by viewModel.isWatchLater.collectAsStateWithLifecycle()
     val likedIds by viewModel.likedVideoIds.collectAsStateWithLifecycle()
     val dislikedIds by viewModel.dislikedVideoIds.collectAsStateWithLifecycle()
+    val rydDislikeCount by viewModel.dislikeCount.collectAsStateWithLifecycle()
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -508,9 +511,12 @@ fun ExpandablePlayerSheet(
                                         )
                                     }
                                     item {
+                                        val baseDislikes = rydDislikeCount ?: 0L
+                                        val shownDislikes = if (isDisliked && baseDislikes > 0L) baseDislikes + 1L else baseDislikes
+                                        val dislikeLabel = if (shownDislikes > 0L) FormatUtils.formatCount(shownDislikes) else "Dislike"
                                         PlayerActionPill(
                                             icon = if (isDisliked) Icons.Rounded.ThumbDown else Icons.Rounded.ThumbDownOffAlt,
-                                            label = "Dislike",
+                                            label = dislikeLabel,
                                             active = isDisliked,
                                             onClick = {
                                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -562,6 +568,17 @@ fun ExpandablePlayerSheet(
                                     }
                                     item {
                                         PlayerActionPill(
+                                            icon = if (settings.focusModeEnabled) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                            label = if (settings.focusModeEnabled) "Focus ON" else "Focus",
+                                            active = settings.focusModeEnabled,
+                                            onClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                viewModel.toggleFocusMode()
+                                            }
+                                        )
+                                    }
+                                    item {
+                                        PlayerActionPill(
                                             icon = Icons.Rounded.QueueMusic,
                                             label = "Queue",
                                             onClick = { showQueueSheet = true }
@@ -597,27 +614,63 @@ fun ExpandablePlayerSheet(
                             }
                         }
 
-                        item(key = "divider") {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            Text(
-                                text = "Up Next",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onBackground,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-                            )
-                        }
-
-                        items(
-                            items = state.queue.filter { it.id != video.id }.distinctBy { it.id },
-                            key = { "upnext_${it.id}" }
-                        ) { nextVideo ->
-                            CompactVideoRow(
-                                video = nextVideo,
-                                onClick = {
-                                    viewModel.playerController.playVideo(nextVideo, expand = true, initialQueue = state.queue)
+                        if (settings.focusModeEnabled) {
+                            item(key = "focus_banner") {
+                                Surface(
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainer,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "Focus Mode active",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Text(
+                                                text = "Up Next recommendations are hidden for distraction-free watching.",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        Spacer(Modifier.width(12.dp))
+                                        FilledTonalButton(onClick = viewModel::toggleFocusMode) {
+                                            Text("Show")
+                                        }
+                                    }
                                 }
-                            )
+                            }
+                        } else {
+                            item(key = "divider") {
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                Text(
+                                    text = "Up Next",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                                )
+                            }
+
+                            items(
+                                items = state.queue.filter { it.id != video.id }.distinctBy { it.id },
+                                key = { "upnext_${it.id}" }
+                            ) { nextVideo ->
+                                CompactVideoRow(
+                                    video = nextVideo,
+                                    onClick = {
+                                        viewModel.playerController.playVideo(nextVideo, expand = true, initialQueue = state.queue)
+                                    }
+                                )
+                            }
                         }
                     }
                 }

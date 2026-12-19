@@ -70,9 +70,9 @@ class PlayerViewModel(
         .map { it.currentVideo?.id.orEmpty() }
         .flatMapLatest { videoId ->
             if (videoId.isBlank()) {
-                flowOf(null)
+                flowOf<Long?>(null)
             } else {
-                kotlinx.coroutines.flow.flow {
+                kotlinx.coroutines.flow.flow<Long?> {
                     emit(null)
                     if (accountStore.cachedCookie.isNotBlank()) {
                         viewModelScope.launch { accountFeedApi.reportPlaybackStart(videoId) }
