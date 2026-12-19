@@ -142,7 +142,7 @@ fun SettingsScreen(
                 title = "About LumaTube",
                 subtitle = "Changelog, updates, privacy & diagnostic info",
                 keywords = "about version update github changelog debug privacy",
-                badge = "v1.2.1",
+                badge = "v1.2.2",
                 route = AppRoutes.SETTINGS_ABOUT
             )
         )

@@ -2,6 +2,14 @@
 
 All notable changes to **LumaTube** are documented here.
 
+## [1.2.2] — Visible Watch Screen Player Controls
+
+### Added
+- **Floating Undo Seek Pill (`ExpandablePlayerSheet.kt`)**: Shows `Undo seek • MM:SS` for 3.2s after jumps `>= 4s`.
+- **A-B Repeat Action Pill (`ExpandablePlayerSheet.kt`)**: Interactive `A-B` → `Set B` → `Clear A-B` controls in the Watch Screen rail.
+- **Skip Silence Pill (`ExpandablePlayerSheet.kt`)**: One-tap `Silence` / `Skip ON` toggle wired to `playerController.setSilenceSkippingEnabled(...)`.
+- **Paused Frame-Step Pills (`ExpandablePlayerSheet.kt`)**: Compact `-1f` and `+1f` buttons shown when paused.
+
 ## [1.2.1] — Video Player & Watch Experience Deep Polish
 
 ### Added

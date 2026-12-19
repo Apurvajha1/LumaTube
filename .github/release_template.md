@@ -1,13 +1,14 @@
 ## Highlights
-**LumaTube `v1.2.1`** expands the **100% On-Device, Zero-Shorts** Media3 player with **5-band EQ presets**, **Silence Skipper**, **precision frame stepping**, and **timestamped sharing**, paired with a refreshed code-heavy GitHub repository & website.
+**LumaTube `v1.2.2`** brings the new Media3 player tools directly onto the **Watch Screen** so you can see and tap them immediately while watching.
 
 ## What's New
-- **EQ Presets (`EqualizerPreset.kt`)**: `FLAT`, `BASS_BOOST`, `VOCAL_LECTURE`, `CINEMA`, and `NIGHT`.
-- **Lecture & Precision Tools**: `setSilenceSkippingEnabled()` (Media3 `skipSilenceEnabled`), `stepFrame(forward)` (`±33ms`), and `ShareTimestampHelper` (`https://youtu.be/<id>?t=<seconds>`).
-- **Code-Heavy Docs**: Removed screenshot placeholders in favor of Mermaid architecture diagrams, module tree, and verified code snippets.
+- **Floating Undo Seek Pill**: Appears at the top of the video frame for 3.2s after jumps `>= 4s`, showing the exact prior timestamp (`Undo seek • MM:SS`).
+- **A-B Repeat Pill**: Added `A-B` → `Set B` → `Clear A-B` directly in the Watch Screen action rail.
+- **Skip Silence Toggle Pill**: One-tap `Silence` / `Skip ON` pill wired to Media3 `skipSilenceEnabled`.
+- **Frame-Step Pills (`-1f` / `+1f`)**: Appear in the Watch Screen action rail whenever playback is paused.
 
 ## Download & Requirements
-- **APK**: `LumaTube-v1.2.1.apk` (attached below)
+- **APK**: `LumaTube-v1.2.2.apk` (attached below)
 - **Requirements**: Android 8.0+ (`API 26–35`) · Signed release build
 - **Obtainium**: Add `https://github.com/Apurvajha1/LumaTube` for automatic update checks.
 - **Website**: https://apurvajha1.github.io/LumaTube/

@@ -52,6 +52,10 @@ import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.FastRewind
+import androidx.compose.material.icons.rounded.Undo
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Share
@@ -140,6 +144,7 @@ fun ExpandablePlayerSheet(
     )
 
     var isZoomedFill by remember { mutableStateOf(false) }
+    var silenceSkipEnabled by remember { mutableStateOf(false) }
     var showDescription by remember { mutableStateOf(false) }
     var showQualityDialog by remember { mutableStateOf(false) }
     var showSpeedDialog by remember { mutableStateOf(false) }
@@ -328,6 +333,43 @@ fun ExpandablePlayerSheet(
                             onOpenSubtitles = { showSubtitlesDialog = true },
                             onToggleAudioOnly = { viewModel.toggleAudioOnly() }
                         )
+                    }
+
+                    state.lastSeekOriginMs?.let { originMs ->
+                        if (!state.isInPipMode) {
+                            Surface(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    viewModel.playerController.undoLastSeek()
+                                },
+                                shape = CircleShape,
+                                color = Color(0xE60B0B11),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x66FF2E63)),
+                                shadowElevation = 8.dp,
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .padding(top = 12.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Undo,
+                                        contentDescription = "Undo seek",
+                                        tint = Color(0xFFFF2E63),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = "Undo seek • ${FormatUtils.formatDuration(originMs / 1000L)}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = Color.White,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -586,6 +628,64 @@ fun ExpandablePlayerSheet(
                                                 viewModel.toggleFocusMode()
                                             }
                                         )
+                                    }
+                                    item {
+                                        PlayerActionPill(
+                                            icon = Icons.Rounded.GraphicEq,
+                                            label = if (silenceSkipEnabled) "Skip ON" else "Silence",
+                                            active = silenceSkipEnabled,
+                                            onClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                silenceSkipEnabled = !silenceSkipEnabled
+                                                viewModel.playerController.setSilenceSkippingEnabled(silenceSkipEnabled)
+                                            }
+                                        )
+                                    }
+                                    item {
+                                        val abLabel = when {
+                                            state.abRepeatStartMs != null && state.abRepeatEndMs != null -> "Clear A-B"
+                                            state.abRepeatStartMs != null -> "Set B"
+                                            else -> "A-B"
+                                        }
+                                        val abActive = state.abRepeatStartMs != null
+                                        PlayerActionPill(
+                                            icon = Icons.Rounded.Repeat,
+                                            label = abLabel,
+                                            active = abActive,
+                                            onClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                when {
+                                                    state.abRepeatStartMs != null && state.abRepeatEndMs != null ->
+                                                        viewModel.playerController.clearAbRepeat()
+                                                    state.abRepeatStartMs != null ->
+                                                        viewModel.playerController.setAbPointB()
+                                                    else ->
+                                                        viewModel.playerController.setAbPointA()
+                                                }
+                                            }
+                                        )
+                                    }
+                                    if (!state.isPlaying) {
+                                        item {
+                                            PlayerActionPill(
+                                                icon = Icons.Rounded.FastRewind,
+                                                label = "-1f",
+                                                onClick = {
+                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    viewModel.playerController.stepFrame(false)
+                                                }
+                                            )
+                                        }
+                                        item {
+                                            PlayerActionPill(
+                                                icon = Icons.Rounded.FastForward,
+                                                label = "+1f",
+                                                onClick = {
+                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    viewModel.playerController.stepFrame(true)
+                                                }
+                                            )
+                                        }
                                     }
                                     item {
                                         PlayerActionPill(
