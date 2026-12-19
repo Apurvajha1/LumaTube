@@ -737,3 +737,114 @@ code {
     transition: none;
   }
 }
+
+/* Theme switcher & Luma Glass mini-player preview */
+.preview-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.theme-switcher {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+}
+
+.theme-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.32rem 0.78rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.theme-btn.active {
+  background: var(--gradient);
+  color: #fff;
+}
+
+.phone-frame[data-theme="obsidian"] .phone-screen {
+  background: #10121a;
+}
+
+.phone-frame[data-theme="light"] .phone-screen {
+  background: #f4f5f8;
+  color: #11131a;
+}
+
+.phone-frame[data-theme="light"] .mock-title {
+  background: rgba(17, 19, 26, 0.78);
+}
+
+.phone-frame[data-theme="light"] .mock-sub {
+  background: rgba(17, 19, 26, 0.25);
+}
+
+.phone-frame[data-theme="light"] .chip {
+  background: #e4e7ee;
+  color: #3f4456;
+}
+
+.phone-frame[data-theme="light"] .chip.active {
+  background: #11131a;
+  color: #fff;
+}
+
+.phone-frame[data-theme="light"] .mock-miniplayer {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(17, 19, 26, 0.12);
+  color: #11131a;
+}
+
+.mock-miniplayer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 14px;
+  background: rgba(16, 16, 24, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.mini-thumb {
+  width: 34px;
+  height: 20px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #ff2e63, #ff7b3d);
+  flex-shrink: 0;
+}
+
+.mini-lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mini-line {
+  height: 5px;
+  width: 90%;
+  border-radius: 3px;
+  background: currentColor;
+  opacity: 0.7;
+}
+
+.mini-line.short {
+  width: 55%;
+  opacity: 0.35;
+}
+
+.mini-play {
+  font-size: 0.7rem;
+  opacity: 0.85;
+}

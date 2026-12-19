@@ -56,6 +56,12 @@ class SettingsViewModel(
     fun setSponsorBlockEnabled(enabled: Boolean) { viewModelScope.launch { settingsDataStore.setSponsorBlockEnabled(enabled) } }
     fun setSponsorBlockAutoSkip(autoSkip: Boolean) { viewModelScope.launch { settingsDataStore.setSponsorBlockAutoSkip(autoSkip) } }
     fun toggleSponsorCategory(key: String, enabled: Boolean) { viewModelScope.launch { settingsDataStore.toggleSponsorCategory(key, enabled) } }
+    fun setDeArrowEnabled(enabled: Boolean) { viewModelScope.launch { settingsDataStore.setDeArrowEnabled(enabled) } }
+    fun setFocusModeEnabled(enabled: Boolean) { viewModelScope.launch { settingsDataStore.setFocusModeEnabled(enabled) } }
+    fun addMutedKeyword(keyword: String) { viewModelScope.launch { settingsDataStore.addMutedKeyword(keyword) } }
+    fun removeMutedKeyword(keyword: String) { viewModelScope.launch { settingsDataStore.removeMutedKeyword(keyword) } }
+    fun addMutedChannel(channel: String) { viewModelScope.launch { settingsDataStore.addMutedChannel(channel) } }
+    fun removeMutedChannel(channel: String) { viewModelScope.launch { settingsDataStore.removeMutedChannel(channel) } }
 
     fun restoreSubscriptionsCsv(rawCsv: String) {
         viewModelScope.launch {

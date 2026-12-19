@@ -50,7 +50,10 @@ class YouTubeAccountFeedApi(
     private var cachedApiKey: String? = null
 
     @Volatile
-    private var cachedVisitorData: String? = null
+    private var cachedVisitorData: String? = accountStore.cachedVisitorData.ifBlank { null }
+
+    @Volatile
+    private var cachedDataSyncId: String? = accountStore.cachedDataSyncId.ifBlank { null }
 
     suspend fun fetchAccountProfile(): Result<AccountProfile> =
         withContext(Dispatchers.IO) {
@@ -219,9 +222,15 @@ class YouTubeAccountFeedApi(
         }
         val visitor = Regex("\"VISITOR_DATA\":\"([^\"]+)\"").find(html)?.groupValues?.get(1)
             ?: Regex("\"visitorData\":\"([^\"]+)\"").find(html)?.groupValues?.get(1)
+        val syncId = Regex("\"DATASYNC_ID\":\"([^\"]+)\"").find(html)?.groupValues?.get(1)
+            ?: Regex("\"dataSyncId\":\"([^\"]+)\"").find(html)?.groupValues?.get(1)
         if (!visitor.isNullOrBlank()) {
             cachedVisitorData = visitor
         }
+        if (!syncId.isNullOrBlank()) {
+            cachedDataSyncId = syncId
+        }
+        accountStore.saveClientTokens(visitorData = visitor, dataSyncId = syncId)
     }
 
     private fun buildClientContextJson(extraField: String? = null): String {
@@ -301,13 +310,15 @@ class YouTubeAccountFeedApi(
             .header("Origin", "https://www.youtube.com")
             .header("Referer", "https://www.youtube.com/")
             .header("X-Origin", "https://www.youtube.com")
-            .header("X-Goog-AuthUser", "0")
+            .header("X-Goog-AuthUser", accountStore.cachedAuthUser.ifBlank { "0" })
             .header("X-YouTube-Client-Name", "1")
             .header("X-YouTube-Client-Version", cachedClientVersion)
             .header("Sec-Fetch-Site", "same-origin")
             .header("Accept-Language", "en-US,en;q=0.9")
 
-        cachedVisitorData?.takeIf { it.isNotBlank() }?.let {
+        val activeVisitor = cachedVisitorData?.takeIf { it.isNotBlank() }
+            ?: accountStore.cachedVisitorData.takeIf { it.isNotBlank() }
+        activeVisitor?.let {
             requestBuilder.header("X-Goog-Visitor-Id", it)
         }
 

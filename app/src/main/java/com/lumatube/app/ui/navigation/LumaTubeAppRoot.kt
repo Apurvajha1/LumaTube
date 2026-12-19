@@ -287,6 +287,12 @@ fun LumaTubeAppRoot(
                                 }
                             },
                             onVideoMenuClick = { video -> menuVideo = video },
+                            onBack = {
+                                navController.navigate(AppRoutes.HOME) {
+                                    popUpTo(AppRoutes.HOME) { inclusive = false }
+                                    launchSingleTop = true
+                                }
+                            },
                             bottomPadding = innerPadding.calculateBottomPadding()
                         )
                     }

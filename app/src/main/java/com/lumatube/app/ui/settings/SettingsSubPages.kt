@@ -432,8 +432,10 @@ fun ContentSettingsScreen(
     onBack: () -> Unit
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    var keywordInput by remember { mutableStateOf("") }
+    var channelInput by remember { mutableStateOf("") }
 
-    SubPageScaffold(title = "Content & SponsorBlock", onBack = onBack) { innerPadding ->
+    SubPageScaffold(title = "Content, Filters & SponsorBlock", onBack = onBack) { innerPadding ->
         LazyColumn(
             contentPadding = PaddingValues(
                 start = 16.dp, end = 16.dp,
@@ -451,6 +453,92 @@ fun ContentSettingsScreen(
                                 onClick = { viewModel.setStartupTab(tab) },
                                 label = { Text(tab.label) }
                             )
+                        }
+                    }
+                }
+            }
+            item {
+                SubCard("Focus & Community Enhancements") {
+                    SubSwitchRow(
+                        title = "DeArrow (Anti-Clickbait)",
+                        subtitle = "Replace clickbait titles & thumbnails with clean community alternatives",
+                        checked = settings.deArrowEnabled,
+                        onCheckedChange = viewModel::setDeArrowEnabled
+                    )
+                    SubSwitchRow(
+                        title = "Focus / Study Mode",
+                        subtitle = "Hide Up Next recommendations on the Watch Screen for distraction-free viewing",
+                        checked = settings.focusModeEnabled,
+                        onCheckedChange = viewModel::setFocusModeEnabled
+                    )
+                }
+            }
+            item {
+                SubCard("Muted Keywords") {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        androidx.compose.material3.OutlinedTextField(
+                            value = keywordInput,
+                            onValueChange = { keywordInput = it },
+                            placeholder = { Text("e.g. reaction, prank") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Button(onClick = {
+                            if (keywordInput.isNotBlank()) {
+                                viewModel.addMutedKeyword(keywordInput)
+                                keywordInput = ""
+                            }
+                        }) { Text("Mute") }
+                    }
+                    if (settings.mutedKeywords.isNotEmpty()) {
+                        Spacer(Modifier.height(10.dp))
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(settings.mutedKeywords.sorted()) { kw ->
+                                FilterChip(
+                                    selected = true,
+                                    onClick = { viewModel.removeMutedKeyword(kw) },
+                                    label = { Text("$kw ×") }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            item {
+                SubCard("Muted Channels") {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        androidx.compose.material3.OutlinedTextField(
+                            value = channelInput,
+                            onValueChange = { channelInput = it },
+                            placeholder = { Text("Channel name to hide") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Button(onClick = {
+                            if (channelInput.isNotBlank()) {
+                                viewModel.addMutedChannel(channelInput)
+                                channelInput = ""
+                            }
+                        }) { Text("Mute") }
+                    }
+                    if (settings.mutedChannels.isNotEmpty()) {
+                        Spacer(Modifier.height(10.dp))
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(settings.mutedChannels.sorted()) { ch ->
+                                FilterChip(
+                                    selected = true,
+                                    onClick = { viewModel.removeMutedChannel(ch) },
+                                    label = { Text("$ch ×") }
+                                )
+                            }
                         }
                     }
                 }
@@ -703,7 +791,7 @@ fun AboutSettingsScreen(
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                         ) {
                             Text(
-                                text = "v1.1.1 • Release",
+                                text = "v1.2.0 • Release",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold,
@@ -722,7 +810,7 @@ fun AboutSettingsScreen(
             }
 
             item {
-                SubCard("What's New in v1.1.1") {
+                SubCard("What's New in v1.2.0") {
                     Text(
                         text = "• Fixed WebView login cookie capture (matches User-Agent & waits for onPageFinished with SID + SAPISID)\n" +
                             "• Live INNERTUBE_API_KEY & clientVersion extraction with multi-variant SAPISIDHASH / 1PHASH / 3PHASH headers\n" +
@@ -758,7 +846,7 @@ fun AboutSettingsScreen(
                             cookie.contains("__Secure-1PAPISID=") ||
                             cookie.contains("__Secure-3PAPISID=")
                         val info = buildString {
-                            appendLine("LumaTube v1.1.1 (code 11)")
+                            appendLine("LumaTube v1.2.0 (code 12)")
                             appendLine("Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
                             appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
                             appendLine("signedIn: ${accountSession.isSignedIn}")

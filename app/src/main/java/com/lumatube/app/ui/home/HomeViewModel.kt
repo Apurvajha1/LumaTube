@@ -41,6 +41,8 @@ data class HomeUiState(
     val videos: List<VideoItem> = emptyList(),
     val subscriptionCount: Int = 0,
     val compactCards: Boolean = false,
+    val mutedKeywords: Set<String> = emptySet(),
+    val mutedChannels: Set<String> = emptySet(),
     val isSignedIn: Boolean = false,
     val isUsingAccountFeed: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.OLED_DARK,
@@ -76,6 +78,8 @@ class HomeViewModel(
                 _uiState.update {
                     it.copy(
                         compactCards = settings.compactCards,
+                        mutedKeywords = settings.mutedKeywords,
+                        mutedChannels = settings.mutedChannels,
                         themeMode = settings.themeMode
                     )
                 }
@@ -164,8 +168,17 @@ class HomeViewModel(
     }
 
     private fun filterVideos(items: List<VideoItem>): List<VideoItem> {
-        val distinct = items.distinctBy { it.id }
-        return distinct.filterNot { it.isShort }
+        val mutedKw = _uiState.value.mutedKeywords
+        val mutedCh = _uiState.value.mutedChannels
+        return items
+            .distinctBy { it.id }
+            .filterNot { it.isShort }
+            .filterNot { video ->
+                val titleLower = video.title.lowercase()
+                val channelLower = video.channelName.lowercase()
+                (mutedKw.isNotEmpty() && mutedKw.any { kw -> kw.isNotBlank() && titleLower.contains(kw) }) ||
+                    (mutedCh.isNotEmpty() && mutedCh.any { ch -> ch.isNotBlank() && channelLower.contains(ch) })
+            }
     }
 
     private suspend fun buildForYouFeed(): Result<Triple<List<VideoItem>, String?, Boolean>> = runCatching {

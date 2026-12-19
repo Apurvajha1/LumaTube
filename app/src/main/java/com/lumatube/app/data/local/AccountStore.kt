@@ -1,17 +1,22 @@
 package com.lumatube.app.data.local
 
 import android.content.Context
+import android.content.SharedPreferences
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
 import android.webkit.CookieManager
 import androidx.compose.runtime.Immutable
-import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.longPreferencesKey
-import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
-
-private val Context.accountDataStore by preferencesDataStore(name = "lumatube_account")
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 
 @Immutable
 data class GoogleAccountSession(
@@ -20,88 +25,243 @@ data class GoogleAccountSession(
     val handle: String = "",
     val avatarUrl: String = "",
     val youtubeCookie: String = "",
+    val visitorData: String = "",
+    val dataSyncId: String = "",
+    val authUser: String = "0",
     val isSyncing: Boolean = false,
     val authExpired: Boolean = false,
     val lastSyncSummary: String = "",
     val lastSyncAtMs: Long = 0L
 )
 
-class AccountStore(private val context: Context) {
+/**
+ * Hardware-backed encrypted account session store using Android Keystore (AES-256-GCM).
+ * Zero external crypto dependencies; keeps @Volatile in-memory copies so OkHttp requests
+ * never block on disk reads.
+ */
+class AccountStore(context: Context) {
 
-    private object Keys {
-        val DISPLAY_NAME = stringPreferencesKey("display_name")
-        val HANDLE = stringPreferencesKey("account_handle")
-        val AVATAR_URL = stringPreferencesKey("account_avatar_url")
-        val YOUTUBE_COOKIE = stringPreferencesKey("youtube_cookie")
-        val LAST_SYNC_SUMMARY = stringPreferencesKey("last_sync_summary")
-        val LAST_SYNC_AT = longPreferencesKey("last_sync_at")
-        val AUTH_EXPIRED = booleanPreferencesKey("auth_expired")
-    }
+    private val prefs: SharedPreferences =
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     @Volatile
     var cachedCookie: String = ""
         private set
 
     @Volatile
-    var isSyncingNow: Boolean = false
+    var cachedVisitorData: String = ""
+        private set
 
-    val session: Flow<GoogleAccountSession> = context.accountDataStore.data.map { prefs ->
-        val cookie = prefs[Keys.YOUTUBE_COOKIE].orEmpty()
+    @Volatile
+    var cachedDataSyncId: String = ""
+        private set
+
+    @Volatile
+    var cachedAuthUser: String = "0"
+        private set
+
+    @Volatile
+    var isSyncingNow: Boolean = false
+        private set
+
+    private val _session = MutableStateFlow(loadInitialSession())
+    val session: Flow<GoogleAccountSession> = _session.asStateFlow()
+
+    private fun loadInitialSession(): GoogleAccountSession {
+        val cookie = decrypt(prefs.getString(KEY_YOUTUBE_COOKIE, null))
+        val visitor = decrypt(prefs.getString(KEY_VISITOR_DATA, null))
+        val dataSyncId = decrypt(prefs.getString(KEY_DATA_SYNC_ID, null))
+        val authUser = prefs.getString(KEY_AUTH_USER, "0").orEmpty().ifBlank { "0" }
         cachedCookie = cookie
-        GoogleAccountSession(
+        cachedVisitorData = visitor
+        cachedDataSyncId = dataSyncId
+        cachedAuthUser = authUser
+        return GoogleAccountSession(
             isSignedIn = cookie.isNotBlank(),
-            displayName = prefs[Keys.DISPLAY_NAME].orEmpty(),
-            handle = prefs[Keys.HANDLE].orEmpty(),
-            avatarUrl = prefs[Keys.AVATAR_URL].orEmpty(),
+            displayName = prefs.getString(KEY_DISPLAY_NAME, "").orEmpty(),
+            handle = prefs.getString(KEY_HANDLE, "").orEmpty(),
+            avatarUrl = prefs.getString(KEY_AVATAR_URL, "").orEmpty(),
             youtubeCookie = cookie,
-            isSyncing = isSyncingNow,
-            authExpired = prefs[Keys.AUTH_EXPIRED] ?: false,
-            lastSyncSummary = prefs[Keys.LAST_SYNC_SUMMARY].orEmpty(),
-            lastSyncAtMs = prefs[Keys.LAST_SYNC_AT] ?: 0L
+            visitorData = visitor,
+            dataSyncId = dataSyncId,
+            authUser = authUser,
+            isSyncing = false,
+            authExpired = prefs.getBoolean(KEY_AUTH_EXPIRED, false),
+            lastSyncSummary = prefs.getString(KEY_LAST_SYNC_SUMMARY, "").orEmpty(),
+            lastSyncAtMs = prefs.getLong(KEY_LAST_SYNC_AT, 0L)
         )
     }
 
-    suspend fun saveSession(displayName: String, cookie: String) {
+    suspend fun saveSession(
+        displayName: String,
+        cookie: String,
+        authUser: String = "0",
+        visitorData: String = cachedVisitorData,
+        dataSyncId: String = cachedDataSyncId
+    ) = withContext(Dispatchers.IO) {
+        val resolvedName = displayName.ifBlank { "Google Account" }
+        val resolvedAuthUser = authUser.ifBlank { "0" }
         cachedCookie = cookie
-        context.accountDataStore.edit { prefs ->
-            prefs[Keys.DISPLAY_NAME] = displayName.ifBlank { "Google Account" }
-            prefs[Keys.YOUTUBE_COOKIE] = cookie
-            prefs[Keys.AUTH_EXPIRED] = false
+        cachedAuthUser = resolvedAuthUser
+        if (visitorData.isNotBlank()) cachedVisitorData = visitorData
+        if (dataSyncId.isNotBlank()) cachedDataSyncId = dataSyncId
+
+        prefs.edit()
+            .putString(KEY_DISPLAY_NAME, resolvedName)
+            .putString(KEY_YOUTUBE_COOKIE, encrypt(cookie))
+            .putString(KEY_AUTH_USER, resolvedAuthUser)
+            .putString(KEY_VISITOR_DATA, encrypt(cachedVisitorData))
+            .putString(KEY_DATA_SYNC_ID, encrypt(cachedDataSyncId))
+            .putBoolean(KEY_AUTH_EXPIRED, false)
+            .apply()
+
+        _session.value = _session.value.copy(
+            isSignedIn = cookie.isNotBlank(),
+            displayName = resolvedName,
+            youtubeCookie = cookie,
+            authUser = resolvedAuthUser,
+            visitorData = cachedVisitorData,
+            dataSyncId = cachedDataSyncId,
+            authExpired = false
+        )
+    }
+
+    fun saveClientTokens(visitorData: String? = null, dataSyncId: String? = null) {
+        val editor = prefs.edit()
+        var changed = false
+        if (!visitorData.isNullOrBlank() && visitorData != cachedVisitorData) {
+            cachedVisitorData = visitorData
+            editor.putString(KEY_VISITOR_DATA, encrypt(visitorData))
+            changed = true
+        }
+        if (!dataSyncId.isNullOrBlank() && dataSyncId != cachedDataSyncId) {
+            cachedDataSyncId = dataSyncId
+            editor.putString(KEY_DATA_SYNC_ID, encrypt(dataSyncId))
+            changed = true
+        }
+        if (changed) {
+            editor.apply()
+            _session.value = _session.value.copy(
+                visitorData = cachedVisitorData,
+                dataSyncId = cachedDataSyncId
+            )
         }
     }
 
-    suspend fun updateProfile(displayName: String, handle: String, avatarUrl: String) {
-        context.accountDataStore.edit { prefs ->
-            if (displayName.isNotBlank()) prefs[Keys.DISPLAY_NAME] = displayName
-            if (handle.isNotBlank()) prefs[Keys.HANDLE] = handle
-            if (avatarUrl.isNotBlank()) prefs[Keys.AVATAR_URL] = avatarUrl
-        }
+    fun setSyncing(syncing: Boolean) {
+        isSyncingNow = syncing
+        _session.value = _session.value.copy(isSyncing = syncing)
     }
 
-    suspend fun updateSyncResult(summary: String, authExpired: Boolean = false) {
-        context.accountDataStore.edit { prefs ->
-            prefs[Keys.LAST_SYNC_SUMMARY] = summary
-            prefs[Keys.LAST_SYNC_AT] = System.currentTimeMillis()
-            prefs[Keys.AUTH_EXPIRED] = authExpired
+    suspend fun updateProfile(displayName: String, handle: String, avatarUrl: String) =
+        withContext(Dispatchers.IO) {
+            val editor = prefs.edit()
+            if (displayName.isNotBlank()) editor.putString(KEY_DISPLAY_NAME, displayName)
+            if (handle.isNotBlank()) editor.putString(KEY_HANDLE, handle)
+            if (avatarUrl.isNotBlank()) editor.putString(KEY_AVATAR_URL, avatarUrl)
+            editor.apply()
+            _session.value = _session.value.copy(
+                displayName = displayName.ifBlank { _session.value.displayName },
+                handle = handle.ifBlank { _session.value.handle },
+                avatarUrl = avatarUrl.ifBlank { _session.value.avatarUrl }
+            )
         }
-    }
 
-    suspend fun signOut() {
+    suspend fun updateSyncResult(summary: String, authExpired: Boolean = false) =
+        withContext(Dispatchers.IO) {
+            val now = System.currentTimeMillis()
+            prefs.edit()
+                .putString(KEY_LAST_SYNC_SUMMARY, summary)
+                .putLong(KEY_LAST_SYNC_AT, now)
+                .putBoolean(KEY_AUTH_EXPIRED, authExpired)
+                .apply()
+            _session.value = _session.value.copy(
+                lastSyncSummary = summary,
+                lastSyncAtMs = now,
+                authExpired = authExpired
+            )
+        }
+
+    suspend fun signOut() = withContext(Dispatchers.IO) {
         cachedCookie = ""
+        cachedVisitorData = ""
+        cachedDataSyncId = ""
+        cachedAuthUser = "0"
         isSyncingNow = false
-        context.accountDataStore.edit { prefs ->
-            prefs.remove(Keys.DISPLAY_NAME)
-            prefs.remove(Keys.HANDLE)
-            prefs.remove(Keys.AVATAR_URL)
-            prefs.remove(Keys.YOUTUBE_COOKIE)
-            prefs.remove(Keys.LAST_SYNC_SUMMARY)
-            prefs.remove(Keys.LAST_SYNC_AT)
-            prefs.remove(Keys.AUTH_EXPIRED)
-        }
+        prefs.edit().clear().apply()
+        _session.value = GoogleAccountSession()
         runCatching {
             val cm = CookieManager.getInstance()
             cm.removeAllCookies(null)
             cm.flush()
         }
+    }
+
+    private fun getOrCreateSecretKey(): SecretKey? = runCatching {
+        val ks = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
+        (ks.getKey(KEY_ALIAS, null) as? SecretKey) ?: run {
+            val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE_PROVIDER)
+            gen.init(
+                KeyGenParameterSpec.Builder(
+                    KEY_ALIAS,
+                    KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+                )
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setKeySize(256)
+                    .build()
+            )
+            gen.generateKey()
+        }
+    }.getOrNull()
+
+    private fun encrypt(plain: String): String {
+        if (plain.isEmpty()) return ""
+        return runCatching {
+            val key = getOrCreateSecretKey() ?: return plain
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.ENCRYPT_MODE, key)
+            val iv = cipher.iv
+            val encrypted = cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
+            val combined = ByteArray(iv.size + encrypted.size)
+            System.arraycopy(iv, 0, combined, 0, iv.size)
+            System.arraycopy(encrypted, 0, combined, iv.size, encrypted.size)
+            ENC_PREFIX + Base64.encodeToString(combined, Base64.NO_WRAP)
+        }.getOrElse { plain }
+    }
+
+    private fun decrypt(stored: String?): String {
+        if (stored.isNullOrEmpty()) return ""
+        if (!stored.startsWith(ENC_PREFIX)) return stored
+        return runCatching {
+            val key = getOrCreateSecretKey() ?: return ""
+            val combined = Base64.decode(stored.removePrefix(ENC_PREFIX), Base64.NO_WRAP)
+            if (combined.size <= GCM_IV_LEN) return ""
+            val iv = combined.copyOfRange(0, GCM_IV_LEN)
+            val ciphertext = combined.copyOfRange(GCM_IV_LEN, combined.size)
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
+            String(cipher.doFinal(ciphertext), Charsets.UTF_8)
+        }.getOrDefault("")
+    }
+
+    companion object {
+        private const val PREFS_NAME = "lumatube_account_encrypted"
+        private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
+        private const val KEY_ALIAS = "lumatube_session_aes_key"
+        private const val TRANSFORMATION = "AES/GCM/NoPadding"
+        private const val GCM_IV_LEN = 12
+        private const val ENC_PREFIX = "enc:v1:"
+
+        private const val KEY_DISPLAY_NAME = "display_name"
+        private const val KEY_HANDLE = "account_handle"
+        private const val KEY_AVATAR_URL = "account_avatar_url"
+        private const val KEY_YOUTUBE_COOKIE = "youtube_cookie"
+        private const val KEY_VISITOR_DATA = "visitor_data"
+        private const val KEY_DATA_SYNC_ID = "data_sync_id"
+        private const val KEY_AUTH_USER = "auth_user"
+        private const val KEY_LAST_SYNC_SUMMARY = "last_sync_summary"
+        private const val KEY_LAST_SYNC_AT = "last_sync_at"
+        private const val KEY_AUTH_EXPIRED = "auth_expired"
     }
 }

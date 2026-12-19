@@ -3,6 +3,7 @@ package com.lumatube.app.ui.player
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -37,6 +38,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -75,10 +78,11 @@ fun MiniPlayerBar(
     } else 0f
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(22.dp),
         tonalElevation = 8.dp,
-        shadowElevation = 10.dp,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shadowElevation = 14.dp,
+        color = Color(0xE60B0B11),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 10.dp, vertical = 6.dp)
@@ -190,7 +194,7 @@ fun MiniPlayerBar(
                     modifier = Modifier
                         .fillMaxWidth(progress)
                         .height(2.5.dp)
-                        .background(MaterialTheme.colorScheme.primary)
+                        .background(Brush.horizontalGradient(listOf(Color(0xFFFF2E63), Color(0xFFFF7B3D))))
                 )
             }
         }

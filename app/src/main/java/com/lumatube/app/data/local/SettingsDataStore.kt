@@ -47,6 +47,10 @@ class SettingsDataStore(private val context: Context) {
         val SB_ENABLED = booleanPreferencesKey("sb_enabled")
         val SB_AUTO_SKIP = booleanPreferencesKey("sb_auto_skip")
         val SB_CATEGORIES = stringSetPreferencesKey("sb_categories")
+        val DEARROW_ENABLED = booleanPreferencesKey("dearrow_enabled")
+        val FOCUS_MODE_ENABLED = booleanPreferencesKey("focus_mode_enabled")
+        val MUTED_KEYWORDS = stringSetPreferencesKey("muted_keywords")
+        val MUTED_CHANNELS = stringSetPreferencesKey("muted_channels")
     }
 
     val settings: Flow<AppSettings> = context.settingsDataStore.data.map { prefs ->
@@ -85,7 +89,11 @@ class SettingsDataStore(private val context: Context) {
             autoPlayNext = prefs[Keys.AUTO_PLAY_NEXT] ?: true,
             sponsorBlockEnabled = prefs[Keys.SB_ENABLED] ?: true,
             sponsorBlockAutoSkip = prefs[Keys.SB_AUTO_SKIP] ?: true,
-            enabledSponsorCategories = prefs[Keys.SB_CATEGORIES] ?: defaultCategories
+            enabledSponsorCategories = prefs[Keys.SB_CATEGORIES] ?: defaultCategories,
+            deArrowEnabled = prefs[Keys.DEARROW_ENABLED] ?: false,
+            focusModeEnabled = prefs[Keys.FOCUS_MODE_ENABLED] ?: false,
+            mutedKeywords = prefs[Keys.MUTED_KEYWORDS] ?: emptySet(),
+            mutedChannels = prefs[Keys.MUTED_CHANNELS] ?: emptySet()
         )
     }
 
@@ -123,6 +131,40 @@ class SettingsDataStore(private val context: Context) {
     suspend fun setAutoPlayNext(enabled: Boolean) { context.settingsDataStore.edit { it[Keys.AUTO_PLAY_NEXT] = enabled } }
     suspend fun setSponsorBlockEnabled(enabled: Boolean) { context.settingsDataStore.edit { it[Keys.SB_ENABLED] = enabled } }
     suspend fun setSponsorBlockAutoSkip(autoSkip: Boolean) { context.settingsDataStore.edit { it[Keys.SB_AUTO_SKIP] = autoSkip } }
+    suspend fun setDeArrowEnabled(enabled: Boolean) { context.settingsDataStore.edit { it[Keys.DEARROW_ENABLED] = enabled } }
+    suspend fun setFocusModeEnabled(enabled: Boolean) { context.settingsDataStore.edit { it[Keys.FOCUS_MODE_ENABLED] = enabled } }
+    suspend fun addMutedKeyword(keyword: String) {
+        val clean = keyword.trim().lowercase()
+        if (clean.isEmpty()) return
+        context.settingsDataStore.edit { prefs ->
+            val current = prefs[Keys.MUTED_KEYWORDS]?.toMutableSet() ?: mutableSetOf()
+            current.add(clean)
+            prefs[Keys.MUTED_KEYWORDS] = current
+        }
+    }
+    suspend fun removeMutedKeyword(keyword: String) {
+        context.settingsDataStore.edit { prefs ->
+            val current = prefs[Keys.MUTED_KEYWORDS]?.toMutableSet() ?: mutableSetOf()
+            current.remove(keyword)
+            prefs[Keys.MUTED_KEYWORDS] = current
+        }
+    }
+    suspend fun addMutedChannel(channel: String) {
+        val clean = channel.trim().lowercase()
+        if (clean.isEmpty()) return
+        context.settingsDataStore.edit { prefs ->
+            val current = prefs[Keys.MUTED_CHANNELS]?.toMutableSet() ?: mutableSetOf()
+            current.add(clean)
+            prefs[Keys.MUTED_CHANNELS] = current
+        }
+    }
+    suspend fun removeMutedChannel(channel: String) {
+        context.settingsDataStore.edit { prefs ->
+            val current = prefs[Keys.MUTED_CHANNELS]?.toMutableSet() ?: mutableSetOf()
+            current.remove(channel)
+            prefs[Keys.MUTED_CHANNELS] = current
+        }
+    }
     suspend fun toggleSponsorCategory(categoryKey: String, enabled: Boolean) {
         context.settingsDataStore.edit { prefs ->
             val current = prefs[Keys.SB_CATEGORIES]?.toMutableSet() ?: mutableSetOf(

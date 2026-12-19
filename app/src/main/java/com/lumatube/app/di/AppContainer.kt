@@ -4,8 +4,10 @@ import android.content.Context
 import com.lumatube.app.data.local.AccountStore
 import com.lumatube.app.data.local.LumaTubeDatabase
 import com.lumatube.app.data.local.SettingsDataStore
+import com.lumatube.app.data.remote.DeArrowApi
 import com.lumatube.app.data.remote.NewPipeYouTubeRepository
 import com.lumatube.app.data.remote.OkHttpDownloader
+import com.lumatube.app.data.remote.ReturnYouTubeDislikeApi
 import com.lumatube.app.data.remote.SponsorBlockApi
 import com.lumatube.app.data.remote.YouTubeAccountFeedApi
 import com.lumatube.app.data.remote.YouTubeRepository
@@ -16,6 +18,7 @@ import com.lumatube.app.player.PlayerController
 import kotlinx.serialization.json.Json
 import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
 import org.schabi.newpipe.extractor.NewPipe
 import java.util.concurrent.TimeUnit
 
@@ -28,10 +31,11 @@ class AppContainer(context: Context) {
     }
 
     val okHttpClient: OkHttpClient = OkHttpClient.Builder()
-        .connectionPool(ConnectionPool(10, 5, TimeUnit.MINUTES))
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(20, TimeUnit.SECONDS)
-        .writeTimeout(10, TimeUnit.SECONDS)
+        .protocols(listOf(Protocol.HTTP_2, Protocol.HTTP_1_1))
+        .connectionPool(ConnectionPool(16, 5, TimeUnit.MINUTES))
+        .connectTimeout(8, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        .writeTimeout(8, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
         .build()
 
@@ -46,6 +50,8 @@ class AppContainer(context: Context) {
     val youTubeRepository: YouTubeRepository = NewPipeYouTubeRepository()
     val accountFeedApi: YouTubeAccountFeedApi = YouTubeAccountFeedApi(okHttpClient, accountStore, json)
     val sponsorBlockApi: SponsorBlockApi = SponsorBlockApi(okHttpClient, json)
+    val returnYouTubeDislikeApi: ReturnYouTubeDislikeApi = ReturnYouTubeDislikeApi(okHttpClient, json)
+    val deArrowApi: DeArrowApi = DeArrowApi(okHttpClient, json)
     val libraryRepository: LibraryRepository = LibraryRepository(database)
     val accountSyncManager: AccountSyncManager = AccountSyncManager(accountStore, accountFeedApi, libraryRepository)
     val backupManager: BackupManager = BackupManager(database, json)

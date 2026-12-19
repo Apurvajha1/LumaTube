@@ -1,5 +1,6 @@
 package com.lumatube.app.ui.search
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.NorthWest
@@ -72,11 +74,17 @@ fun SearchScreen(
     onChannelClick: (String) -> Unit,
     onPlaylistClick: (PlaylistSearchItem) -> Unit,
     onVideoMenuClick: (VideoItem) -> Unit,
+    onBack: () -> Unit = {},
     bottomPadding: Dp
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val focusManager = LocalFocusManager.current
     val listState = rememberLazyListState()
+
+    BackHandler {
+        focusManager.clearFocus()
+        onBack()
+    }
 
     val shouldLoadMore by remember {
         derivedStateOf {
@@ -102,7 +110,17 @@ fun SearchScreen(
             onValueChange = viewModel::onQueryChange,
             placeholder = { Text("Search videos, channels, playlists") },
             singleLine = true,
-            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+            leadingIcon = {
+                IconButton(onClick = {
+                    focusManager.clearFocus()
+                    onBack()
+                }) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back to Home"
+                    )
+                }
+            },
             trailingIcon = {
                 if (state.query.isNotEmpty()) {
                     IconButton(onClick = { viewModel.onQueryChange("") }) {

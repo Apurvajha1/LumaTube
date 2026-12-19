@@ -194,6 +194,10 @@ data class AppSettings(
     val autoPlayNext: Boolean = true,
     val sponsorBlockEnabled: Boolean = true,
     val sponsorBlockAutoSkip: Boolean = true,
+    val deArrowEnabled: Boolean = false,
+    val focusModeEnabled: Boolean = false,
+    val mutedKeywords: Set<String> = emptySet(),
+    val mutedChannels: Set<String> = emptySet(),
     val enabledSponsorCategories: Set<String> = setOf(
         SponsorCategory.SPONSOR.key,
         SponsorCategory.INTRO.key,

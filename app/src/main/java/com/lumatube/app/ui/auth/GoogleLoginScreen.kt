@@ -1,9 +1,12 @@
 package com.lumatube.app.ui.auth
 
 import android.annotation.SuppressLint
+import android.net.Uri
+import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Box
@@ -33,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +51,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.lumatube.app.data.local.AccountStore
 import com.lumatube.app.data.remote.OkHttpDownloader
 import com.lumatube.app.data.repository.AccountSyncManager
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @SuppressLint("SetJavaScriptEnabled")
@@ -61,6 +66,7 @@ fun GoogleLoginScreen(
     val scope = rememberCoroutineScope()
     var progress by remember { mutableIntStateOf(0) }
     var currentUrl by remember { mutableStateOf("") }
+    var pageTitle by remember { mutableStateOf("") }
     var captured by remember { mutableStateOf(false) }
     var statusText by remember { mutableStateOf("Sign in to Google. Cookies stay encrypted on this device.") }
 
@@ -90,8 +96,22 @@ fun GoogleLoginScreen(
         return merged.entries.joinToString("; ") { "${it.key}=${it.value}" }
     }
 
+    fun extractAuthUser(url: String): String {
+        return runCatching {
+            Uri.parse(url).getQueryParameter("authuser")
+                ?.takeIf { it.all(Char::isDigit) }
+        }.getOrNull() ?: "0"
+    }
+
     fun tryCaptureSession(url: String?, title: String?, force: Boolean = false) {
         if (captured) return
+        val activeUrl = url.orEmpty().ifBlank { currentUrl }
+        val onYouTube = activeUrl.contains("youtube.com") &&
+            !activeUrl.contains("accounts.google.com") &&
+            !activeUrl.contains("ServiceLogin")
+
+        if (!force && !onYouTube) return
+
         CookieManager.getInstance().flush()
         val combined = collectMergedCookies()
         val hasSapisid = combined.contains("SAPISID=") ||
@@ -101,32 +121,51 @@ fun GoogleLoginScreen(
             combined.contains("__Secure-1PSID=") ||
             combined.contains("__Secure-3PSID=") ||
             combined.contains("LOGIN_INFO=")
-        val activeUrl = url.orEmpty().ifBlank { currentUrl }
-        val onYouTube = activeUrl.contains("youtube.com") &&
-            !activeUrl.contains("accounts.google.com") &&
-            !activeUrl.contains("ServiceLogin")
 
         if ((hasSapisid && hasSessionId && onYouTube) || (force && hasSapisid && hasSessionId)) {
             captured = true
-            statusText = "Session captured! Syncing your YouTube profile & library…"
+            statusText = "Signed in! Syncing your YouTube library in the background…"
             CookieManager.getInstance().flush()
+            val authUser = extractAuthUser(activeUrl)
+            val displayName = title
+                .orEmpty()
+                .ifBlank { pageTitle }
+                .replace(" - YouTube", "", ignoreCase = true)
+                .takeIf { it.isNotBlank() && !it.equals("YouTube", true) && !it.contains("Sign in", true) }
+                ?: "Google Account"
+
+            // Persist immediately, dismiss screen instantly, sync asynchronously in background
             scope.launch {
-                val name = title
-                    ?.replace(" - YouTube", "", ignoreCase = true)
-                    ?.takeIf { it.isNotBlank() && !it.equals("YouTube", true) && !it.contains("Sign in", true) }
-                    ?: "Google Account"
-                accountStore.saveSession(name, combined)
+                accountStore.saveSession(
+                    displayName = displayName,
+                    cookie = combined,
+                    authUser = authUser
+                )
+                onSignedIn()
                 accountSyncManager?.let { manager ->
                     launch { manager.syncAll() }
                 }
-                onSignedIn()
             }
         } else if (force) {
             statusText = if (!hasSapisid) {
                 "Sign-in cookies not ready yet — finish logging in on YouTube first."
             } else {
-                "Session ID cookie missing — wait a moment on YouTube home, then tap again."
+                "Session ID cookie missing — wait a moment on YouTube, then tap again."
             }
+        }
+    }
+
+    // Reactive cookie polling — detects login immediately upon redirect to youtube.com
+    // without waiting for slow full-page SPA onPageFinished events.
+    LaunchedEffect(Unit) {
+        while (!captured) {
+            if (currentUrl.contains("youtube.com") &&
+                !currentUrl.contains("accounts.google.com") &&
+                !currentUrl.contains("ServiceLogin")
+            ) {
+                tryCaptureSession(currentUrl, pageTitle, force = false)
+            }
+            delay(450L)
         }
     }
 
@@ -158,16 +197,16 @@ fun GoogleLoginScreen(
                 ) {
                     Text(
                         text = if (currentUrl.contains("youtube.com") && !currentUrl.contains("accounts.google.com")) {
-                            "Signed in on YouTube? Tap below to verify cookies and finish."
+                            "YouTube detected — auto-verifying cookies, or tap below."
                         } else {
-                            "After signing in, tap Complete Sign-In once YouTube loads."
+                            "After signing in, we'll detect your session automatically."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
                     Button(
-                        onClick = { tryCaptureSession(currentUrl, null, force = true) },
+                        onClick = { tryCaptureSession(currentUrl, pageTitle, force = true) },
                         enabled = !captured,
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -179,7 +218,7 @@ fun GoogleLoginScreen(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = if (captured) "Syncing Account…" else "Complete Sign-In",
+                            text = if (captured) "Finishing…" else "Complete Sign-In",
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -224,18 +263,23 @@ fun GoogleLoginScreen(
                 AndroidView(
                     factory = { ctx ->
                         WebView(ctx).apply {
+                            setLayerType(View.LAYER_TYPE_HARDWARE, null)
                             val cm = CookieManager.getInstance()
                             cm.setAcceptCookie(true)
                             cm.setAcceptThirdPartyCookies(this, true)
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
                             settings.databaseEnabled = true
-                            // Match OkHttpDownloader's User-Agent for consistent session cookies & InnerTube auth
+                            settings.cacheMode = WebSettings.LOAD_DEFAULT
                             settings.userAgentString = OkHttpDownloader.DEFAULT_USER_AGENT
 
                             webChromeClient = object : WebChromeClient() {
                                 override fun onProgressChanged(view: WebView?, newProgress: Int) {
                                     progress = newProgress
+                                }
+
+                                override fun onReceivedTitle(view: WebView?, title: String?) {
+                                    if (!title.isNullOrBlank()) pageTitle = title
                                 }
                             }
 
@@ -243,7 +287,11 @@ fun GoogleLoginScreen(
                                 override fun shouldOverrideUrlLoading(
                                     view: WebView?,
                                     request: WebResourceRequest?
-                                ): Boolean = false
+                                ): Boolean {
+                                    val nextUrl = request?.url?.toString().orEmpty()
+                                    if (nextUrl.isNotBlank()) currentUrl = nextUrl
+                                    return false
+                                }
 
                                 override fun onPageStarted(
                                     view: WebView?,
@@ -257,7 +305,7 @@ fun GoogleLoginScreen(
                                 override fun onPageFinished(view: WebView?, url: String?) {
                                     super.onPageFinished(view, url)
                                     if (!url.isNullOrBlank()) currentUrl = url
-                                    // Auto-capture when SPA settles, backed up by the bottom Complete Sign-In button
+                                    if (!view?.title.isNullOrBlank()) pageTitle = view?.title.orEmpty()
                                     tryCaptureSession(url, view?.title)
                                 }
                             }
