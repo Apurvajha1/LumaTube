@@ -11,7 +11,23 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.lumatube.app.ui.theme.LumaGlassBorder
+import com.lumatube.app.ui.theme.LumaGlassFill
+import com.lumatube.app.ui.theme.LumaGradientBrush
+import com.lumatube.app.ui.theme.LumaPink
+import com.lumatube.app.ui.theme.LumaTextMuted
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -179,57 +195,75 @@ fun LumaTubeAppRoot(
                                 )
                             }
 
-                            NavigationBar(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                            Surface(
+                                shape = RoundedCornerShape(28.dp),
+                                color = LumaGlassFill,
+                                border = BorderStroke(1.dp, LumaGlassBorder),
+                                shadowElevation = 18.dp,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .navigationBarsPadding()
+                                    .padding(horizontal = 14.dp, vertical = 8.dp)
                             ) {
-                                NavigationBarItem(
-                                    selected = currentRoute == AppRoutes.HOME,
-                                    onClick = {
-                                        navController.navigate(AppRoutes.HOME) {
-                                            popUpTo(AppRoutes.HOME) { saveState = true }
-                                            launchSingleTop = true
-                                            restoreState = true
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(64.dp)
+                                        .padding(horizontal = 8.dp),
+                                    horizontalArrangement = Arrangement.SpaceEvenly,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    val navItems = listOf(
+                                        Triple(AppRoutes.HOME, "Home", Icons.Rounded.Home),
+                                        Triple(AppRoutes.SEARCH, "Search", Icons.Rounded.Search),
+                                        Triple(AppRoutes.LIBRARY, "Library", Icons.Rounded.VideoLibrary),
+                                        Triple(AppRoutes.SETTINGS, "Settings", Icons.Rounded.Settings)
+                                    )
+                                    navItems.forEach { (route, label, icon) ->
+                                        val selected = currentRoute == route
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.Center,
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .clip(RoundedCornerShape(20.dp))
+                                                .clickable {
+                                                    navController.navigate(route) {
+                                                        popUpTo(AppRoutes.HOME) { saveState = true }
+                                                        launchSingleTop = true
+                                                        restoreState = true
+                                                    }
+                                                }
+                                                .padding(vertical = 6.dp)
+                                        ) {
+                                            Box(
+                                                contentAlignment = Alignment.Center,
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(14.dp))
+                                                    .then(
+                                                        if (selected) {
+                                                            Modifier.background(LumaPink.copy(alpha = 0.18f))
+                                                        } else {
+                                                            Modifier
+                                                        }
+                                                    )
+                                                    .padding(horizontal = 14.dp, vertical = 3.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = icon,
+                                                    contentDescription = label,
+                                                    tint = if (selected) LumaPink else LumaTextMuted
+                                                )
+                                            }
+                                            Text(
+                                                text = label,
+                                                fontSize = 11.sp,
+                                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                                color = if (selected) Color(0xFFF5F5F7) else LumaTextMuted
+                                            )
                                         }
-                                    },
-                                    icon = { Icon(Icons.Rounded.Home, contentDescription = null) },
-                                    label = { Text("Home") }
-                                )
-                                NavigationBarItem(
-                                    selected = currentRoute == AppRoutes.SEARCH,
-                                    onClick = {
-                                        navController.navigate(AppRoutes.SEARCH) {
-                                            popUpTo(AppRoutes.HOME) { saveState = true }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
-                                    },
-                                    icon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                                    label = { Text("Search") }
-                                )
-                                NavigationBarItem(
-                                    selected = currentRoute == AppRoutes.LIBRARY,
-                                    onClick = {
-                                        navController.navigate(AppRoutes.LIBRARY) {
-                                            popUpTo(AppRoutes.HOME) { saveState = true }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
-                                    },
-                                    icon = { Icon(Icons.Rounded.VideoLibrary, contentDescription = null) },
-                                    label = { Text("Library") }
-                                )
-                                NavigationBarItem(
-                                    selected = currentRoute == AppRoutes.SETTINGS,
-                                    onClick = {
-                                        navController.navigate(AppRoutes.SETTINGS) {
-                                            popUpTo(AppRoutes.HOME) { saveState = true }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
-                                    },
-                                    icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
-                                    label = { Text("Settings") }
-                                )
+                                    }
+                                }
                             }
                         }
                     }

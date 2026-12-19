@@ -1,6 +1,8 @@
 package com.lumatube.app.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +36,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.lumatube.app.data.model.VideoItem
+import com.lumatube.app.ui.theme.LumaGradientBrush
+import com.lumatube.app.ui.theme.LumaPink
 import com.lumatube.app.util.FormatUtils
 
 @Composable
@@ -57,6 +61,7 @@ fun VideoCard(
                 .aspectRatio(16f / 9f)
                 .clip(RoundedCornerShape(16.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
         ) {
             AsyncImage(
                 model = video.thumbnailUrl,
@@ -66,8 +71,9 @@ fun VideoCard(
             )
 
             Surface(
-                color = if (video.isLive) Color(0xFFE53935) else Color.Black.copy(alpha = 0.80f),
-                shape = RoundedCornerShape(6.dp),
+                color = if (video.isLive) LumaPink else Color(0xC7050508),
+                border = BorderStroke(1.dp, if (video.isLive) Color.White.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.14f)),
+                shape = RoundedCornerShape(8.dp),
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(8.dp)
@@ -92,7 +98,7 @@ fun VideoCard(
                         modifier = Modifier
                             .fillMaxWidth(progressFraction.coerceIn(0f, 1f))
                             .height(3.dp)
-                            .background(MaterialTheme.colorScheme.primary)
+                            .background(LumaGradientBrush)
                     )
                 }
             }

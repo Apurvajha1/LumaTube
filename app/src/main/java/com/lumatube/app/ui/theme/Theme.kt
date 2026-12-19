@@ -36,11 +36,11 @@ private fun buildDarkPalette(
         onPrimary = Color.White,
         primaryContainer = primaryContainer,
         onPrimaryContainer = Color.White,
-        secondary = primary.copy(alpha = 0.85f),
+        secondary = LumaOrange,
         background = background,
-        onBackground = Color(0xFFF3F4F8),
+        onBackground = LumaTextPrimary,
         surface = background,
-        onSurface = Color(0xFFF3F4F8),
+        onSurface = LumaTextPrimary,
         surfaceVariant = surfaceHigh,
         onSurfaceVariant = onSurfaceVariant,
         surfaceContainerLowest = background,
@@ -80,13 +80,13 @@ private fun buildLightPalette(primary: Color, background: Color): ColorScheme {
     )
 }
 
-private val OledScheme = buildDarkPalette(Color(0xFFFF5252), Color(0xFF000000))
+private val OledScheme = buildDarkPalette(LumaPink, Color(0xFF000000), LumaTextMuted)
 private val MidnightScheme = buildDarkPalette(Color(0xFF4DA3FF), Color(0xFF0A0F1E), Color(0xFFAAB8D6))
 private val EmeraldScheme = buildDarkPalette(Color(0xFF34D399), Color(0xFF07140E), Color(0xFFA8C9BA))
 private val AmethystScheme = buildDarkPalette(Color(0xFFA78BFA), Color(0xFF110B1C), Color(0xFFC1B4DC))
 private val SakuraScheme = buildDarkPalette(Color(0xFFF472B6), Color(0xFF180D14), Color(0xFFD8B8CB))
 private val SunsetScheme = buildDarkPalette(Color(0xFFFB923C), Color(0xFF18100A), Color(0xFFD9C0AC))
-private val LumaLightColorScheme = buildLightPalette(Color(0xFFD93025), Color(0xFFFAFAFC))
+private val LumaLightColorScheme = buildLightPalette(Color(0xFFE11D48), Color(0xFFFAFAFC))
 
 @Composable
 fun LumaTubeTheme(

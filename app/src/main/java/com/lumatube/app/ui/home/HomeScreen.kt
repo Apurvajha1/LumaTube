@@ -86,7 +86,20 @@ fun HomeScreen(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color(0x28FF2E63),
+                        Color(0x12FF7B3D),
+                        Color.Transparent
+                    ),
+                    endY = 460f
+                )
+            )
+    ) {
         // Ultra-clean Home top bar — zero theme clutter or ad-free badges plastered here
         TopAppBar(
             title = {
