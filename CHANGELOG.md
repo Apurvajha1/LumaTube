@@ -2,6 +2,16 @@
 
 All notable changes to **LumaTube** are documented here.
 
+## [1.2.1] — Video Player & Watch Experience Deep Polish
+
+### Added
+- **3-Second Undo Seek (`PlayerController.kt`)**: Tracks `lastSeekOriginMs` on jumps `>= 4s` with `undoLastSeek()` and auto-expiry (`3.2s`).
+- **A-B Segment Repeater (`PlayerController.kt`)**: Added `setAbPointA()`, `setAbPointB()`, `clearAbRepeat()` enforced in the playback ticker and auto-cleared on video switch.
+
+### Fixed
+- **Timestamped Share URLs (`ExpandablePlayerSheet.kt`)**: Replaced malformed `${video.videoUrl}&t=...s` string with `ShareTimestampHelper.buildShareUrl(...)` (`https://youtu.be/<id>?t=<seconds>`).
+- **Caption Clearance**: Applied `setBottomPaddingFraction(0.10f)` to Media3 `SubtitleView` so captions stay clear of bottom controls.
+
 ## [1.2.0] — Power-User Media3 Player & Code-Heavy GitHub Hub
 
 ### Added

@@ -69,7 +69,10 @@ data class ActivePlayerState(
     val sponsorSegments: List<SponsorSegment> = emptyList(),
     val activeSponsorSegment: SponsorSegment? = null,
     val lastSkippedMessage: String? = null,
-    val isInPipMode: Boolean = false
+    val isInPipMode: Boolean = false,
+    val lastSeekOriginMs: Long? = null,
+    val abRepeatStartMs: Long? = null,
+    val abRepeatEndMs: Long? = null
 )
 
 @OptIn(UnstableApi::class)
@@ -106,6 +109,7 @@ class PlayerController(
     private val skippedSegmentIds = mutableSetOf<String>()
     private var loadJob: Job? = null
     private var tickerJob: Job? = null
+    private var undoSeekJob: Job? = null
     private var lastSavedPositionMs: Long = -1L
     private var fallbackAttempt: Int = 0
 
@@ -204,6 +208,12 @@ class PlayerController(
                     var activeSegment: SponsorSegment? = null
                     var skippedMsg = current.lastSkippedMessage
 
+                    val abStart = current.abRepeatStartMs
+                    val abEnd = current.abRepeatEndMs
+                    if (abStart != null && abEnd != null && abEnd > abStart + 500L && pos >= abEnd && exoPlayer.isPlaying) {
+                        exoPlayer.seekTo(abStart)
+                    }
+
                     if (currentSettings.sponsorBlockEnabled && current.sponsorSegments.isNotEmpty() && !current.isLoadingStream) {
                         val hit = current.sponsorSegments.firstOrNull { seg ->
                             seg.actionType == "skip" &&
@@ -252,6 +262,7 @@ class PlayerController(
 
     fun playVideo(video: VideoItem, expand: Boolean = true, initialQueue: List<VideoItem>? = null) {
         loadJob?.cancel()
+        undoSeekJob?.cancel()
         skippedSegmentIds.clear()
         lastSavedPositionMs = -1L
         fallbackAttempt = 0
@@ -263,6 +274,9 @@ class PlayerController(
                 isExpanded = expand,
                 isLoadingStream = true,
                 errorMessage = null,
+                lastSeekOriginMs = null,
+                abRepeatStartMs = null,
+                abRepeatEndMs = null,
                 positionMs = 0L,
                 durationMs = video.durationSeconds * 1000L,
                 bufferedPositionMs = 0L,
@@ -379,9 +393,44 @@ class PlayerController(
     }
 
     fun seekTo(positionMs: Long) {
+        val origin = exoPlayer.currentPosition.coerceAtLeast(0L)
         val target = positionMs.coerceAtLeast(0L)
         exoPlayer.seekTo(target)
-        _state.update { it.copy(positionMs = target) }
+        val shouldOfferUndo = kotlin.math.abs(target - origin) >= 4000L
+        if (shouldOfferUndo) {
+            undoSeekJob?.cancel()
+            _state.update { it.copy(positionMs = target, lastSeekOriginMs = origin) }
+            undoSeekJob = scope.launch {
+                delay(3200L)
+                _state.update { it.copy(lastSeekOriginMs = null) }
+            }
+        } else {
+            _state.update { it.copy(positionMs = target) }
+        }
+    }
+
+    fun undoLastSeek() {
+        val origin = _state.value.lastSeekOriginMs ?: return
+        undoSeekJob?.cancel()
+        exoPlayer.seekTo(origin)
+        _state.update { it.copy(positionMs = origin, lastSeekOriginMs = null) }
+    }
+
+    fun setAbPointA() {
+        val pos = exoPlayer.currentPosition.coerceAtLeast(0L)
+        _state.update { it.copy(abRepeatStartMs = pos, abRepeatEndMs = null) }
+    }
+
+    fun setAbPointB() {
+        val start = _state.value.abRepeatStartMs ?: return
+        val pos = exoPlayer.currentPosition.coerceAtLeast(0L)
+        if (pos > start + 500L) {
+            _state.update { it.copy(abRepeatEndMs = pos) }
+        }
+    }
+
+    fun clearAbRepeat() {
+        _state.update { it.copy(abRepeatStartMs = null, abRepeatEndMs = null) }
     }
 
     fun seekRelative(deltaMs: Long) {

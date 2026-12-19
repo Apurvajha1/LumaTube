@@ -97,6 +97,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import android.util.TypedValue
 import androidx.media3.ui.PlayerView
+import com.lumatube.app.core.media.ShareTimestampHelper
 import com.lumatube.app.core.media.SubtitlePreset
 import coil.compose.AsyncImage
 import com.lumatube.app.data.model.VideoItem
@@ -283,6 +284,7 @@ fun ExpandablePlayerSheet(
                                 view.subtitleView?.apply {
                                     setStyle(preset.toCaptionStyle())
                                     setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, preset.fontSizeSp)
+                                    setBottomPaddingFraction(0.10f)
                                 }
                             },
                             modifier = Modifier.fillMaxSize()
@@ -599,7 +601,7 @@ fun ExpandablePlayerSheet(
                                             onClick = {
                                                 val share = Intent(Intent.ACTION_SEND).apply {
                                                     type = "text/plain"
-                                                    putExtra(Intent.EXTRA_TEXT, if (state.positionMs > 5000L) "${video.videoUrl}&t=${state.positionMs / 1000L}s" else video.videoUrl)
+                                                    putExtra(Intent.EXTRA_TEXT, ShareTimestampHelper.buildShareUrl(video.id, state.positionMs, state.positionMs > 5000L))
                                                 }
                                                 context.startActivity(Intent.createChooser(share, "Share video"))
                                             }
