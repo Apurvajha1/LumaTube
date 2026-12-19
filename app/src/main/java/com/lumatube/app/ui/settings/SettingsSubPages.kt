@@ -767,7 +767,7 @@ fun AboutSettingsScreen(
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                         ) {
                             Text(
-                                text = "v1.3.2 • Smart Recs",
+                                text = "v1.3.3 • Player Polish",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold,
@@ -786,13 +786,13 @@ fun AboutSettingsScreen(
             }
 
             item {
-                SubCard("What's New in v1.3.2") {
+                SubCard("What's New in v1.3.3") {
                     Text(
-                        text = "• Real YouTube Home recommendations (FEwhat_to_watch) when signed in\n" +
-                            "• Auto-imports YouTube app watch history & uses it to rank For You\n" +
-                            "• Graph-based related video recommendations instead of generic Trending\n" +
-                            "• Channel diversity guard + infinite scroll continuation for For You\n" +
-                            "• Auto-refreshes For You when signing in or signing out",
+                        text = "• Fixed audio translation/auto-dubbing bug — defaults to Original audio\n" +
+                            "• Added in-player Audio Track picker showing Original + dubbed languages\n" +
+                            "• Decluttered watch action rail to 7 spacious buttons (no more cramping)\n" +
+                            "• Moved playback tools into an in-player Controls sheet (loop, timer, A-B, silence skip, frame step)\n" +
+                            "• Fixed v1.3.2 build error in InnerTubeAuthClient",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -818,7 +818,7 @@ fun AboutSettingsScreen(
                     }
                     SubActionRow(Icons.Rounded.ContentCopy, "Copy Diagnostic Info", "Safe status & device details (no secrets)") {
                         val info = buildString {
-                            appendLine("LumaTube v1.3.2 (code 11)")
+                            appendLine("LumaTube v1.3.3 (code 12)")
                             appendLine("Mode: Local Room DB + Optional Google Sync")
                             appendLine("Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
                             append("Device: ${Build.MANUFACTURER} ${Build.MODEL}")

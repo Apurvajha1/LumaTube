@@ -1,12 +1,12 @@
 <div align="center">
 
-<p align="center"><img src="docs/assets/hero-banner.svg" width="100%" alt="LumaTube v1.3.2" /></p>
+<p align="center"><img src="docs/assets/hero-banner.svg" width="100%" alt="LumaTube v1.3.3" /></p>
 
 **Long-form YouTube. Rebuilt for focus.**
 
 An open-source, 100% on-device, privacy-first Android client (with optional on-device Google sign-in) engineered with **Kotlin**, **Jetpack Compose**, **Luma Glass AMOLED UI**, and **AndroidX Media3 `1.11.1`**.
 
-[![Latest Release](https://img.shields.io/github/v/release/Apurvajha1/LumaTube?color=FF2E63&label=release)](https://github.com/Apurvajha1/LumaTube/releases/tag/v1.3.2)
+[![Latest Release](https://img.shields.io/github/v/release/Apurvajha1/LumaTube?color=FF2E63&label=release)](https://github.com/Apurvajha1/LumaTube/releases/tag/v1.3.3)
 [![Build Status](https://img.shields.io/github/actions/workflow/status/Apurvajha1/LumaTube/build.yml?label=CI%20build)](https://github.com/Apurvajha1/LumaTube/actions)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Media3](https://img.shields.io/badge/Media3-1.11.1-34D399)](https://developer.android.com/media/media3)
@@ -93,7 +93,7 @@ app/src/main/java/com/lumatube/app/
 
 ## Installation & First-Run Setup
 
-1. Download **`LumaTube-v1.3.2.apk`** from [GitHub Releases](https://github.com/Apurvajha1/LumaTube/releases/tag/v1.3.2) (or add `https://github.com/Apurvajha1/LumaTube` in **Obtainium**).
+1. Download **`LumaTube-v1.3.3.apk`** from [GitHub Releases](https://github.com/Apurvajha1/LumaTube/releases/tag/v1.3.3) (or add `https://github.com/Apurvajha1/LumaTube` in **Obtainium**).
 2. Install on Android 8.0+ (`API 26–36`).
 3. *(Optional)* Open **Settings → Backup & Data** to import Google Takeout `subscriptions.csv`, `watch-history.json`, `playlists.csv`, or a LumaTube JSON backup.
 
@@ -113,7 +113,7 @@ python3 scripts/check_i18n_and_release.py
 ./gradlew assembleRelease
 ```
 
-Release APKs are emitted dynamically as `LumaTube-v<versionName>.apk` (currently **`LumaTube-v1.3.2.apk`**). GitHub Actions signs and publishes tagged releases automatically via `.github/workflows/build.yml`.
+Release APKs are emitted dynamically as `LumaTube-v<versionName>.apk` (currently **`LumaTube-v1.3.3.apk`**). GitHub Actions signs and publishes tagged releases automatically via `.github/workflows/build.yml`.
 
 ## Documentation
 

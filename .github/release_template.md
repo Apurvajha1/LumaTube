@@ -1,12 +1,12 @@
-# LumaTube v1.3.2
+# LumaTube v1.3.3
 
-**LumaTube `v1.3.2`** overhauls **recommendations everywhere**—bringing real YouTube Home recommendations (`FEwhat_to_watch`), automatic YouTube app watch history import, and related-video graph ranking with zero generic Trending pollution.
+**LumaTube `v1.3.3`** fixes the YouTube **auto-dubbing / audio translation bug**, declutters the watch screen action rail, and moves advanced playback tools into a clean **in-player Controls sheet**.
 
-## Highlights
-- **Real YouTube Home Feed:** Signed-in **For You** loads `FEwhat_to_watch` with real infinite-scroll continuation tokens.
-- **Auto-Imported YouTube App History:** Pulls `FEhistory` into Room and uses it to drive both your History tab and For You recommendations.
-- **Smarter Graph Recommendations:** Signed-out/fallback For You uses `relatedVideos` from your recently watched videos + subscription uploads with channel diversity caps.
-- **Instant Auth Refresh:** For You refreshes automatically when signing in or out.
+### Highlights
+- **Original Audio Default + Track Picker:** Properly detects YouTube `AudioTrackType`, defaults to **Original** audio, and lets you switch between Original and dubbed tracks right inside the player.
+- **Decluttered Watch Screen:** Trimmed the cramped action rail below the video down to 7 clean buttons (**Like**, **Dislike**, **Details**, **Later**, **Playlist**, **Share**, **Controls**).
+- **In-Player Controls Sheet:** Accessible from the player top bar (`⋮`) or **Controls** pill — houses **Audio Track**, **Audio-Only**, **Loop**, **Sleep Timer**, **Focus Mode**, **Skip Silence**, **A-B Repeat**, **Frame Step (`-1f` / `+1f`)**, **Queue**, and **Open in Browser**.
+- **Build Fix:** Resolved the `v1.3.2` Kotlin compile error in `InnerTubeAuthClient.kt`.
 
-## Downloads
-- **APK:** `LumaTube-v1.3.2.apk` (attached below)
+### Downloads
+- **APK:** `LumaTube-v1.3.3.apk` (attached below)

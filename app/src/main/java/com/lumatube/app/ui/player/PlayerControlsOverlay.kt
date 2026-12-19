@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -99,6 +100,7 @@ fun PlayerControlsOverlay(
     onOpenSpeed: () -> Unit,
     onOpenSubtitles: () -> Unit,
     onToggleAudioOnly: () -> Unit,
+    onOpenPlayerTools: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -427,6 +429,13 @@ fun PlayerControlsOverlay(
                         Icon(
                             Icons.Rounded.PictureInPictureAlt,
                             contentDescription = "Picture in Picture",
+                            tint = Color.White
+                        )
+                    }
+                    IconButton(onClick = onOpenPlayerTools) {
+                        Icon(
+                            Icons.Rounded.MoreVert,
+                            contentDescription = "Player controls",
                             tint = Color.White
                         )
                     }

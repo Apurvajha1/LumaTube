@@ -28,6 +28,7 @@ import org.schabi.newpipe.extractor.kiosk.KioskInfo
 import org.schabi.newpipe.extractor.playlist.PlaylistInfo
 import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
 import org.schabi.newpipe.extractor.search.SearchInfo
+import org.schabi.newpipe.extractor.stream.AudioTrackType
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import java.util.concurrent.ConcurrentHashMap
@@ -228,13 +229,29 @@ class NewPipeYouTubeRepository : YouTubeRepository {
                 val audio = info.audioStreams
                     .filter { it.isUrl && !it.content.isNullOrBlank() }
                     .map { a ->
+                        val locale = a.audioLocale
+                        val langCode = locale?.toLanguageTag().orEmpty().ifBlank { locale?.language.orEmpty() }
+                        val isOrig = a.audioTrackType == AudioTrackType.ORIGINAL || a.audioTrackType == null
+                        val baseLabel = a.audioTrackName?.takeIf { it.isNotBlank() }
+                            ?: locale?.displayName?.takeIf { it.isNotBlank() }
+                            ?: if (isOrig) "Original" else "Audio"
+                        val label = if (isOrig && !baseLabel.contains("original", ignoreCase = true) && langCode.isNotBlank()) {
+                            "$baseLabel (Original)"
+                        } else {
+                            baseLabel
+                        }
                         AudioStreamOption(
                             url = a.content,
                             mimeType = a.format?.mimeType ?: "audio/mp4",
-                            averageBitrate = a.averageBitrate
+                            averageBitrate = a.averageBitrate,
+                            languageCode = langCode,
+                            displayName = label,
+                            isOriginal = isOrig
                         )
                     }
-                    .sortedByDescending { it.averageBitrate }
+                    .groupBy { "${it.languageCode.lowercase()}_${it.isOriginal}_${it.displayName.lowercase()}" }
+                    .mapNotNull { (_, group) -> group.maxByOrNull { it.averageBitrate } }
+                    .sortedWith(compareByDescending<AudioStreamOption> { it.isOriginal }.thenByDescending { it.averageBitrate })
 
                 val subtitles = info.subtitles
                     .filter { it.isUrl && !it.content.isNullOrBlank() }

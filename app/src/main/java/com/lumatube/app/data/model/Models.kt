@@ -120,7 +120,10 @@ data class VideoQualityStream(
 data class AudioStreamOption(
     val url: String,
     val mimeType: String,
-    val averageBitrate: Int
+    val averageBitrate: Int,
+    val languageCode: String = "",
+    val displayName: String = "Original",
+    val isOriginal: Boolean = true
 )
 
 @Immutable

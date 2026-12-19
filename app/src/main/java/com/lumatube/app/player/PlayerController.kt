@@ -25,6 +25,7 @@ import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.source.SingleSampleMediaSource
 import com.lumatube.app.data.local.SettingsDataStore
 import com.lumatube.app.data.model.AppSettings
+import com.lumatube.app.data.model.AudioStreamOption
 import com.lumatube.app.data.model.SponsorSegment
 import com.lumatube.app.data.model.SubtitleOption
 import com.lumatube.app.data.model.VideoDetails
@@ -65,6 +66,7 @@ data class ActivePlayerState(
     val audioOnlyMode: Boolean = false,
     val selectedQualityLabel: String = "Auto",
     val selectedSubtitle: SubtitleOption? = null,
+    val selectedAudioTrack: AudioStreamOption? = null,
     val queue: List<VideoItem> = emptyList(),
     val sponsorSegments: List<SponsorSegment> = emptyList(),
     val activeSponsorSegment: SponsorSegment? = null,
@@ -334,6 +336,7 @@ class PlayerController(
                         durationMs = details.video.durationSeconds * 1000L,
                         queue = updatedQueue,
                         selectedQualityLabel = if (_state.value.audioOnlyMode) "Audio Only" else chosenVideo?.label ?: "Auto",
+                        selectedAudioTrack = details.audioStreams.firstOrNull(),
                         selectedSubtitle = null
                     )
                 }
@@ -486,6 +489,17 @@ class PlayerController(
         prepareSource(details, stream, _state.value.selectedSubtitle, false, pos)
     }
 
+
+    fun selectAudioTrack(track: AudioStreamOption) {
+        val details = _state.value.videoDetails ?: return
+        val pos = exoPlayer.currentPosition.coerceAtLeast(0L)
+        val currentQuality = getAllQualityStreams(details).firstOrNull { it.label == _state.value.selectedQualityLabel }
+            ?: pickBestVideoStream(details, currentSettings.wifiQuality.heightPx)
+        val subtitle = _state.value.selectedSubtitle
+        _state.update { it.copy(selectedAudioTrack = track) }
+        prepareSource(details, currentQuality, subtitle, _state.value.audioOnlyMode, pos)
+    }
+
     fun toggleAudioOnlyMode() {
         val details = _state.value.videoDetails ?: return
         val next = !_state.value.audioOnlyMode
@@ -573,7 +587,7 @@ class PlayerController(
 
         val baseMediaSource: MediaSource = when {
             audioOnly && details.audioStreams.isNotEmpty() -> {
-                val audioUrl = details.audioStreams.first().url
+                val audioUrl = (_state.value.selectedAudioTrack ?: details.audioStreams.first()).url
                 val item = MediaItem.Builder().setUri(audioUrl).setMediaMetadata(metadata).build()
                 ProgressiveMediaSource.Factory(dataSourceFactory).createMediaSource(item)
             }
@@ -583,7 +597,7 @@ class PlayerController(
             }
             quality != null && quality.isVideoOnly && details.audioStreams.isNotEmpty() -> {
                 val videoItem = MediaItem.Builder().setUri(quality.url).setMediaMetadata(metadata).build()
-                val audioItem = MediaItem.Builder().setUri(details.audioStreams.first().url).build()
+                val audioItem = MediaItem.Builder().setUri((_state.value.selectedAudioTrack ?: details.audioStreams.first()).url).build()
                 val videoSource = ProgressiveMediaSource.Factory(dataSourceFactory).createMediaSource(videoItem)
                 val audioSource = ProgressiveMediaSource.Factory(dataSourceFactory).createMediaSource(audioItem)
                 MergingMediaSource(videoSource, audioSource)
@@ -597,7 +611,7 @@ class PlayerController(
                 HlsMediaSource.Factory(dataSourceFactory).createMediaSource(item)
             }
             details.audioStreams.isNotEmpty() -> {
-                val item = MediaItem.Builder().setUri(details.audioStreams.first().url).setMediaMetadata(metadata).build()
+                val item = MediaItem.Builder().setUri((_state.value.selectedAudioTrack ?: details.audioStreams.first()).url).setMediaMetadata(metadata).build()
                 ProgressiveMediaSource.Factory(dataSourceFactory).createMediaSource(item)
             }
             else -> {

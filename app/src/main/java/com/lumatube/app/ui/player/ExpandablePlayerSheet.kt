@@ -60,6 +60,9 @@ import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -70,6 +73,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -152,6 +156,8 @@ fun ExpandablePlayerSheet(
     var showSubtitlesDialog by remember { mutableStateOf(false) }
     var showSleepDialog by remember { mutableStateOf(false) }
     var showQueueSheet by remember { mutableStateOf(false) }
+    var showPlayerToolsSheet by remember { mutableStateOf(false) }
+    var showAudioTrackDialog by remember { mutableStateOf(false) }
     var isControlsLocked by remember { mutableStateOf(false) }
     var isLooping by remember { mutableStateOf(false) }
     var sleepTimerMinutes by remember { mutableIntStateOf(0) }
@@ -332,7 +338,8 @@ fun ExpandablePlayerSheet(
                             onOpenQuality = { showQualityDialog = true },
                             onOpenSpeed = { showSpeedDialog = true },
                             onOpenSubtitles = { showSubtitlesDialog = true },
-                            onToggleAudioOnly = { viewModel.toggleAudioOnly() }
+                            onToggleAudioOnly = { viewModel.toggleAudioOnly() },
+                            onOpenPlayerTools = { showPlayerToolsSheet = true }
                         )
                     }
 
@@ -552,7 +559,7 @@ fun ExpandablePlayerSheet(
 
                                 LazyRow(
                                     contentPadding = PaddingValues(horizontal = 16.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     item(key = "like") {
@@ -609,104 +616,7 @@ fun ExpandablePlayerSheet(
                                             onClick = { onAddToPlaylistClick(video) }
                                         )
                                     }
-                                    item(key = "audio") {
-                                        PlayerActionPill(
-                                            icon = Icons.Rounded.Headphones,
-                                            label = if (state.audioOnlyMode) "Video" else "Audio",
-                                            onClick = { viewModel.toggleAudioOnly() }
-                                        )
-                                    }
-                                    item(key = "loop") {
-                                        PlayerActionPill(
-                                            icon = if (isLooping) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                                            label = if (isLooping) "Looping" else "Loop",
-                                            onClick = { isLooping = !isLooping }
-                                        )
-                                    }
-                                    item {
-                                        PlayerActionPill(
-                                            icon = Icons.Rounded.Bedtime,
-                                            label = if (sleepTimerMinutes > 0) "${sleepTimerMinutes}m" else "Timer",
-                                            onClick = { showSleepDialog = true }
-                                        )
-                                    }
-                                    item {
-                                        PlayerActionPill(
-                                            icon = if (settings.focusModeEnabled) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                            label = if (settings.focusModeEnabled) "Focus ON" else "Focus",
-                                            active = settings.focusModeEnabled,
-                                            onClick = {
-                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                viewModel.toggleFocusMode()
-                                            }
-                                        )
-                                    }
-                                    item {
-                                        PlayerActionPill(
-                                            icon = Icons.Rounded.GraphicEq,
-                                            label = if (silenceSkipEnabled) "Skip ON" else "Silence",
-                                            active = silenceSkipEnabled,
-                                            onClick = {
-                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                silenceSkipEnabled = !silenceSkipEnabled
-                                                viewModel.playerController.setSilenceSkippingEnabled(silenceSkipEnabled)
-                                            }
-                                        )
-                                    }
-                                    item {
-                                        val abLabel = when {
-                                            state.abRepeatStartMs != null && state.abRepeatEndMs != null -> "Clear A-B"
-                                            state.abRepeatStartMs != null -> "Set B"
-                                            else -> "A-B"
-                                        }
-                                        val abActive = state.abRepeatStartMs != null
-                                        PlayerActionPill(
-                                            icon = Icons.Rounded.Repeat,
-                                            label = abLabel,
-                                            active = abActive,
-                                            onClick = {
-                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                when {
-                                                    state.abRepeatStartMs != null && state.abRepeatEndMs != null ->
-                                                        viewModel.playerController.clearAbRepeat()
-                                                    state.abRepeatStartMs != null ->
-                                                        viewModel.playerController.setAbPointB()
-                                                    else ->
-                                                        viewModel.playerController.setAbPointA()
-                                                }
-                                            }
-                                        )
-                                    }
-                                    if (!state.isPlaying) {
-                                        item {
-                                            PlayerActionPill(
-                                                icon = Icons.Rounded.FastRewind,
-                                                label = "-1f",
-                                                onClick = {
-                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                    viewModel.playerController.stepFrame(false)
-                                                }
-                                            )
-                                        }
-                                        item {
-                                            PlayerActionPill(
-                                                icon = Icons.Rounded.FastForward,
-                                                label = "+1f",
-                                                onClick = {
-                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                    viewModel.playerController.stepFrame(true)
-                                                }
-                                            )
-                                        }
-                                    }
-                                    item {
-                                        PlayerActionPill(
-                                            icon = Icons.Rounded.QueueMusic,
-                                            label = "Queue",
-                                            onClick = { showQueueSheet = true }
-                                        )
-                                    }
-                                    item {
+                                    item(key = "share") {
                                         PlayerActionPill(
                                             icon = Icons.Rounded.Share,
                                             label = "Share",
@@ -719,15 +629,12 @@ fun ExpandablePlayerSheet(
                                             }
                                         )
                                     }
-                                    item {
+                                    item(key = "controls") {
                                         PlayerActionPill(
-                                            icon = Icons.Rounded.OpenInBrowser,
-                                            label = "Browser",
-                                            onClick = {
-                                                runCatching {
-                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(video.videoUrl)))
-                                                }
-                                            }
+                                            icon = Icons.Rounded.Tune,
+                                            label = "Controls",
+                                            active = state.audioOnlyMode || isLooping || sleepTimerMinutes > 0 || silenceSkipEnabled || state.abRepeatStartMs != null,
+                                            onClick = { showPlayerToolsSheet = true }
                                         )
                                     }
                                 }
@@ -1135,6 +1042,330 @@ fun ExpandablePlayerSheet(
                     }
                 }
             }
+        }
+    }
+    if (showPlayerToolsSheet) {
+        val currentAudioLabel = state.selectedAudioTrack?.displayName
+            ?: state.videoDetails?.audioStreams?.firstOrNull()?.displayName
+            ?: "Original"
+        val abLabel = when {
+            state.abRepeatStartMs != null && state.abRepeatEndMs != null -> "Clear A-B"
+            state.abRepeatStartMs != null -> "Set point B"
+            else -> "Set point A"
+        }
+        val abSubtitle = when {
+            state.abRepeatStartMs != null && state.abRepeatEndMs != null ->
+                "${FormatUtils.formatDuration((state.abRepeatStartMs ?: 0L) / 1000L)} - ${FormatUtils.formatDuration((state.abRepeatEndMs ?: 0L) / 1000L)}"
+            state.abRepeatStartMs != null ->
+                "Start: ${FormatUtils.formatDuration((state.abRepeatStartMs ?: 0L) / 1000L)}"
+            else -> "Loop a section of the video"
+        }
+        ModalBottomSheet(onDismissRequest = { showPlayerToolsSheet = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 28.dp)
+            ) {
+                Text(
+                    text = "Player controls",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
+                )
+                Spacer(Modifier.height(4.dp))
+                PlayerToolActionRow(
+                    icon = Icons.Rounded.Translate,
+                    title = "Audio track",
+                    subtitle = currentAudioLabel,
+                    onClick = {
+                        showPlayerToolsSheet = false
+                        showAudioTrackDialog = true
+                    }
+                )
+                PlayerToolToggleRow(
+                    icon = Icons.Rounded.Headphones,
+                    title = "Audio-only mode",
+                    subtitle = "Stream audio only to save data",
+                    checked = state.audioOnlyMode,
+                    onCheckedChange = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        viewModel.toggleAudioOnly()
+                    }
+                )
+                PlayerToolToggleRow(
+                    icon = if (isLooping) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                    title = "Loop video",
+                    subtitle = if (isLooping) "Repeating current video" else "Off",
+                    checked = isLooping,
+                    onCheckedChange = { isLooping = it }
+                )
+                PlayerToolActionRow(
+                    icon = Icons.Rounded.Bedtime,
+                    title = "Sleep timer",
+                    subtitle = if (sleepTimerMinutes > 0) "$sleepTimerMinutes minutes remaining" else "Off",
+                    onClick = {
+                        showPlayerToolsSheet = false
+                        showSleepDialog = true
+                    }
+                )
+                PlayerToolToggleRow(
+                    icon = if (settings.focusModeEnabled) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                    title = "Focus mode",
+                    subtitle = "Hide recommendations and distractions",
+                    checked = settings.focusModeEnabled,
+                    onCheckedChange = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        viewModel.toggleFocusMode()
+                    }
+                )
+                PlayerToolToggleRow(
+                    icon = Icons.Rounded.GraphicEq,
+                    title = "Skip silence",
+                    subtitle = "Automatically jump past quiet pauses",
+                    checked = silenceSkipEnabled,
+                    onCheckedChange = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        silenceSkipEnabled = it
+                        viewModel.playerController.setSilenceSkippingEnabled(it)
+                    }
+                )
+                PlayerToolActionRow(
+                    icon = Icons.Rounded.Repeat,
+                    title = "A-B repeat • $abLabel",
+                    subtitle = abSubtitle,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        when {
+                            state.abRepeatStartMs != null && state.abRepeatEndMs != null ->
+                                viewModel.playerController.clearAbRepeat()
+                            state.abRepeatStartMs != null ->
+                                viewModel.playerController.setAbPointB()
+                            else ->
+                                viewModel.playerController.setAbPointA()
+                        }
+                    }
+                )
+                if (!state.isPlaying) {
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
+                    ) {
+                        FilledTonalButton(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                viewModel.playerController.stepFrame(false)
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Rounded.FastRewind, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("-1 frame")
+                        }
+                        FilledTonalButton(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                viewModel.playerController.stepFrame(true)
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("+1 frame")
+                            Spacer(Modifier.width(6.dp))
+                            Icon(Icons.Rounded.FastForward, contentDescription = null, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                }
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+                PlayerToolActionRow(
+                    icon = Icons.Rounded.QueueMusic,
+                    title = "Up next queue",
+                    subtitle = "${state.queue.size} video${if (state.queue.size == 1) "" else "s"}",
+                    onClick = {
+                        showPlayerToolsSheet = false
+                        showQueueSheet = true
+                    }
+                )
+                PlayerToolActionRow(
+                    icon = Icons.Rounded.OpenInBrowser,
+                    title = "Open in browser",
+                    subtitle = "Launch video externally on YouTube",
+                    onClick = {
+                        showPlayerToolsSheet = false
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(video.videoUrl)))
+                        }
+                    }
+                )
+            }
+        }
+    }
+
+    if (showAudioTrackDialog) {
+        val tracks = state.videoDetails?.audioStreams.orEmpty()
+        val selectedTrack = state.selectedAudioTrack ?: tracks.firstOrNull()
+        ModalBottomSheet(onDismissRequest = { showAudioTrackDialog = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 28.dp)
+            ) {
+                Text(
+                    text = "Audio track",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
+                )
+                if (tracks.isEmpty()) {
+                    Text(
+                        text = "No alternate audio tracks available for this video.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp)
+                    )
+                } else {
+                    tracks.forEach { track ->
+                        val isSelected = selectedTrack?.url == track.url
+                        Surface(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                viewModel.playerController.selectAudioTrack(track)
+                                showAudioTrackDialog = false
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f) else Color.Transparent,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = track.displayName,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    val meta = buildString {
+                                        if (track.isOriginal) append("Original audio")
+                                        else append("Auto-dubbed / alternate")
+                                        if (track.languageCode.isNotBlank()) append(" • ${track.languageCode}")
+                                        if (track.bitrate > 0) append(" • ${track.bitrate / 1000} kbps")
+                                    }
+                                    Text(
+                                        text = meta,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                if (isSelected) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = "Selected",
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayerToolActionRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        color = Color.Transparent,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(22.dp)
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayerToolToggleRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Surface(
+        onClick = { onCheckedChange(!checked) },
+        shape = RoundedCornerShape(14.dp),
+        color = Color.Transparent,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(22.dp)
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Switch(checked = checked, onCheckedChange = onCheckedChange)
         }
     }
 }

@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.3.3] — 2026-12-19
+
+### Fixed
+- **Audio Track / Auto-Dubbing Bug (`Models.kt`, `YouTubeRepository.kt`, `PlayerController.kt`):** Extracted `audioLocale`, `audioTrackName`, and `AudioTrackType` from NewPipeExtractor streams, grouped duplicates by language (keeping highest bitrate), and sorted **Original** audio tracks first instead of picking a random dubbed stream by bitrate.
+- **Audio Track Switching:** Added `selectedAudioTrack` state and `selectAudioTrack(track)` to `PlayerController.kt`, preserving current playback position, quality, and subtitles while switching tracks.
+- **Build Fix (`InnerTubeAuthClient.kt`):** Removed invalid `isShort = false` parameter on `VideoItem` constructor from `v1.3.2`.
+
+### Changed
+- **Decluttered Watch Action Rail (`ExpandablePlayerSheet.kt`):** Trimmed the cramped 15-pill `LazyRow` below the video down to 7 spacious actions: **Like**, **Dislike** (zero-flicker cached count), **Details**, **Later**, **Playlist**, **Share**, and **Controls**.
+- **In-Player Controls Sheet (`PlayerControlsOverlay.kt`, `ExpandablePlayerSheet.kt`):** Added a `MoreVert` button in the video player overlay and a **Controls** pill that opens an in-player bottom sheet with **Audio Track** picker, **Audio-Only**, **Loop**, **Sleep Timer**, **Focus Mode**, **Skip Silence**, **A-B Repeat**, **Frame Step (`-1f` / `+1f` when paused)**, **Up Next Queue**, and **Open in Browser**.
+- **Version:** Bumped to `v1.3.3` (`versionCode = 12`, `LumaTube-v1.3.3.apk`).
+
 ## [1.3.2] — 2026-12-19
 
 ### Added

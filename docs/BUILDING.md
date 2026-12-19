@@ -1,4 +1,4 @@
-# Building, R8 & CI (`v1.3.2`)
+# Building, R8 & CI (`v1.3.3`)
 
 ## Prerequisites
 
@@ -23,7 +23,7 @@ python3 scripts/check_i18n_and_release.py
 # Debug build
 ./gradlew assembleDebug
 
-# Signed/minified release build (emits LumaTube-v1.3.2.apk)
+# Signed/minified release build (emits LumaTube-v1.3.3.apk)
 ./gradlew assembleRelease
 ```
 
