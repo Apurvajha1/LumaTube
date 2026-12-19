@@ -131,4 +131,18 @@ Release APKs are emitted dynamically as `LumaTube-v<versionName>.apk` (currently
 
 ## License & Credits
 
-Built on top of the open-source ecosystem: [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor), [AndroidX Media3](https://developer.android.com/media/media3), [SponsorBlock](https://sponsor.ajay.app), [Return YouTube Dislike](https://returnyoutubedislike.com), and [DeArrow](https://dearrow.ajay.app).
+LumaTube is licensed under the **[GNU General Public License v3.0 (GPL-3.0)](LICENSE)**. See **[NOTICE](NOTICE)** for full third-party notices and disclaimers.
+
+| Component / Service | License |
+| --- | --- |
+| **LumaTube** | [GPL-3.0](LICENSE) |
+| [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) (`v0.27.1`) | GPL-3.0 |
+| [AndroidX Media3 / ExoPlayer](https://developer.android.com/media/media3) (`1.11.1`) | Apache-2.0 |
+| [Jetpack Compose, Material 3, Room (`2.7.1`) & DataStore](https://developer.android.com/jetpack) | Apache-2.0 |
+| [Kotlin (`2.2.10`), Coroutines & Serialization](https://github.com/JetBrains/kotlin) | Apache-2.0 |
+| [OkHttp (`4.12.0`)](https://github.com/square/okhttp) | Apache-2.0 |
+| [Coil (`2.7.0`)](https://github.com/coil-kt/coil) | Apache-2.0 |
+| [Rhino JS Engine](https://github.com/mozilla/rhino) *(via NewPipeExtractor)* | MPL-2.0 |
+| [SponsorBlock](https://sponsor.ajay.app) | CC BY-NC-SA 4.0 / AGPL-3.0 |
+| [Return YouTube Dislike](https://returnyoutubedislike.com) | GPL-3.0 |
+| [DeArrow](https://dearrow.ajay.app) | CC BY-NC-SA 4.0 |
