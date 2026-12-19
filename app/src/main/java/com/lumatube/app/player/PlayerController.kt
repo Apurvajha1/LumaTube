@@ -82,7 +82,8 @@ class PlayerController(
     private val youTubeRepository: YouTubeRepository,
     private val sponsorBlockApi: SponsorBlockApi,
     private val libraryRepository: LibraryRepository,
-    private val settingsDataStore: SettingsDataStore
+    private val settingsDataStore: SettingsDataStore,
+    private val onVideoPlayed: (String) -> Unit = {}
 ) {
     private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
         _state.update {
@@ -292,6 +293,7 @@ class PlayerController(
         loadJob = scope.launch {
             val resumeMs = libraryRepository.getResumePositionMs(video.id)
             libraryRepository.recordWatchHistory(video, resumeMs)
+            if (video.id.isNotBlank()) onVideoPlayed(video.id)
 
             if (currentSettings.sponsorBlockEnabled) {
                 launch {

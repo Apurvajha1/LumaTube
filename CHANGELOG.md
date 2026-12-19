@@ -1,10 +1,18 @@
 # Changelog
 
 ## [1.3.1] — 2026-12-19
+
 ### Added
-- **Optional Google Sign-In & YouTube Sync:** Added Metrolist-style WebView sign-in (`GoogleLoginScreen.kt`), `InnerTubeAuthClient.kt` (`SAPISIDHASH` / `SAPISID1PHASH` / `SAPISID3PHASH`), and **Settings → Google Account** (`AccountSettingsScreen.kt`). Automatically imports watch history (`FEhistory`), subscriptions (`FEchannels`), Watch Later (`VLWL`), and Liked Videos (`VLLL`) into the local Room database while keeping cookies strictly on-device.
+- **Optional Google Sign-In & Profile Display (`GoogleLoginScreen.kt`, `AccountSettingsScreen.kt`):** Metrolist-style on-device WebView sign-in capturing `SAPISID` + `SID`/`LOGIN_INFO` cookies (matching `OkHttpDownloader.DEFAULT_USER_AGENT`) and showing your real YouTube **profile picture**, channel name, and `@handle`.
+- **Two-Way History & Playlist Sync (`InnerTubeAuthClient.kt`, `PlayerController.kt`):**
+  - Automatically imports **Watch History** (`FEhistory`, Shorts excluded), **Subscriptions** (`FEchannels`), **Watch Later** (`VLWL`), **Liked Videos** (`VLLL`), and user-created **Playlists** (`FElibrary`) into Room.
+  - Sends playback history back to YouTube via authenticated `videostatsPlaybackUrl` pings (with a toggle under **Settings → Google Account**).
+  - Exports local Room playlists back to your YouTube account as private playlists (`youtubei/v1/playlist/create`).
+
 ### Changed
-- **Version:** Bumped to `v1.3.1` (`versionCode = 10`, `LumaTube-v1.3.1.apk`).
+- **Settings Redesign (`SettingsScreen.kt`):** Rebuilt in a clean Metrolist/Pixel style—top Google Account card with real profile photo, flat tonal sections without noisy per-row pills or borders (zero mid-word truncation), and proper bottom clearance above the floating navigation pill.
+- **In-App Changelog & Diagnostics (`SettingsSubPages.kt`):** Updated "What's New in v1.3.1" bullets and diagnostic mode label (`Local Room DB + Optional Google Sync`).
+- **Version & Docs:** Bumped to `v1.3.1` (`versionCode = 10`, `LumaTube-v1.3.1.apk`) and updated `README.md`, `website/`, `docs/`, and `.github/release_template.md`.
 
 ## [1.3.0] — 2026-12-19
 

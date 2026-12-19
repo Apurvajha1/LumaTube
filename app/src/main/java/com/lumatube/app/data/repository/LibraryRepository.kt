@@ -167,4 +167,32 @@ class LibraryRepository(private val db: LumaTubeDatabase) {
         }
         db.playlistDao().insertItems(mapped)
     }
+
+    suspend fun importNamedPlaylist(name: String, items: List<WatchHistoryEntity>) {
+        val cleanName = name.trim()
+        if (cleanName.isEmpty() || items.isEmpty()) return
+        val existing = db.playlistDao().getAllPlaylists().firstOrNull { it.name.equals(cleanName, ignoreCase = true) }
+        val playlistId = existing?.id ?: db.playlistDao().insertPlaylist(PlaylistEntity(name = cleanName))
+        val mapped = items.mapIndexed { idx, v ->
+            PlaylistItemEntity(
+                playlistId = playlistId,
+                videoId = v.videoId,
+                title = v.title,
+                channelName = v.channelName,
+                channelUrl = v.channelUrl,
+                thumbnailUrl = v.thumbnailUrl,
+                durationSeconds = v.durationSeconds,
+                viewCount = v.viewCount,
+                uploadDateText = v.uploadDateText,
+                addedAt = System.currentTimeMillis() - idx * 1000L
+            )
+        }
+        db.playlistDao().insertItems(mapped)
+    }
+
+    suspend fun getAllPlaylistsWithItems(): List<Pair<PlaylistEntity, List<PlaylistItemEntity>>> {
+        return db.playlistDao().getAllPlaylists().map { pl ->
+            pl to db.playlistDao().getItems(pl.id)
+        }
+    }
 }

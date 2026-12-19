@@ -57,6 +57,8 @@ class SettingsDataStore(private val context: Context) {
         val ACCOUNT_NAME = stringPreferencesKey("google_account_name")
         val ACCOUNT_HANDLE = stringPreferencesKey("google_account_handle")
         val LAST_SYNC_MS = longPreferencesKey("google_last_sync_ms")
+        val ACCOUNT_AVATAR = stringPreferencesKey("google_account_avatar")
+        val SYNC_PLAYBACK_HISTORY = booleanPreferencesKey("sync_playback_history")
     }
 
     val settings: Flow<AppSettings> = context.settingsDataStore.data.map { prefs ->
@@ -148,13 +150,20 @@ class SettingsDataStore(private val context: Context) {
     val accountName: Flow<String> = context.settingsDataStore.data.map { it[Keys.ACCOUNT_NAME].orEmpty() }
     val accountHandle: Flow<String> = context.settingsDataStore.data.map { it[Keys.ACCOUNT_HANDLE].orEmpty() }
     val lastSyncMs: Flow<Long> = context.settingsDataStore.data.map { it[Keys.LAST_SYNC_MS] ?: 0L }
+    val accountAvatarUrl: Flow<String> = context.settingsDataStore.data.map { it[Keys.ACCOUNT_AVATAR].orEmpty() }
+    val syncPlaybackHistory: Flow<Boolean> = context.settingsDataStore.data.map { it[Keys.SYNC_PLAYBACK_HISTORY] ?: true }
 
-    suspend fun saveGoogleSession(cookie: String, name: String = "", handle: String = "") {
+    suspend fun saveGoogleSession(cookie: String, name: String = "", handle: String = "", avatarUrl: String = "") {
         context.settingsDataStore.edit {
             it[Keys.GOOGLE_COOKIE] = cookie
             if (name.isNotBlank()) it[Keys.ACCOUNT_NAME] = name
             if (handle.isNotBlank()) it[Keys.ACCOUNT_HANDLE] = handle
+            if (avatarUrl.isNotBlank()) it[Keys.ACCOUNT_AVATAR] = avatarUrl
         }
+    }
+
+    suspend fun setSyncPlaybackHistory(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.SYNC_PLAYBACK_HISTORY] = enabled }
     }
 
     suspend fun updateLastSyncMs(timestampMs: Long) {
@@ -167,6 +176,7 @@ class SettingsDataStore(private val context: Context) {
             it.remove(Keys.ACCOUNT_NAME)
             it.remove(Keys.ACCOUNT_HANDLE)
             it.remove(Keys.LAST_SYNC_MS)
+            it.remove(Keys.ACCOUNT_AVATAR)
         }
     }
     suspend fun addMutedKeyword(keyword: String) {

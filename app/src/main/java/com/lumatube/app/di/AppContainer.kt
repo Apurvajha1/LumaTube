@@ -13,6 +13,11 @@ import com.lumatube.app.data.remote.YouTubeRepository
 import com.lumatube.app.data.repository.BackupManager
 import com.lumatube.app.data.repository.LibraryRepository
 import com.lumatube.app.player.PlayerController
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
@@ -54,12 +59,24 @@ class AppContainer(context: Context) {
     val innerTubeAuthClient: InnerTubeAuthClient = InnerTubeAuthClient(okHttpClient, json)
     val libraryRepository: LibraryRepository = LibraryRepository(database)
     val backupManager: BackupManager = BackupManager(database, json)
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     val playerController: PlayerController = PlayerController(
         context = context.applicationContext,
         okHttpClient = okHttpClient,
         youTubeRepository = youTubeRepository,
         sponsorBlockApi = sponsorBlockApi,
         libraryRepository = libraryRepository,
-        settingsDataStore = settingsDataStore
+        settingsDataStore = settingsDataStore,
+        onVideoPlayed = { videoId ->
+            val cookie = sessionCookieRef.get()
+            if (cookie.isNotBlank()) {
+                appScope.launch {
+                    if (settingsDataStore.syncPlaybackHistory.first()) {
+                        innerTubeAuthClient.reportPlaybackToYouTube(cookie, videoId)
+                    }
+                }
+            }
+        }
     )
 }

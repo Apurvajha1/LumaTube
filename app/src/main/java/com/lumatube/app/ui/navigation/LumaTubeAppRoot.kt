@@ -119,6 +119,9 @@ fun LumaTubeAppRoot(
 
     val appSettings by container.settingsDataStore.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
     val googleCookie by container.settingsDataStore.googleCookie.collectAsStateWithLifecycle(initialValue = "")
+    val accountName by container.settingsDataStore.accountName.collectAsStateWithLifecycle(initialValue = "")
+    val accountHandle by container.settingsDataStore.accountHandle.collectAsStateWithLifecycle(initialValue = "")
+    val accountAvatarUrl by container.settingsDataStore.accountAvatarUrl.collectAsStateWithLifecycle(initialValue = "")
     LaunchedEffect(googleCookie) { container.setSessionCookie(googleCookie) }
 
     val playerViewModel: PlayerViewModel = viewModel(
@@ -347,6 +350,9 @@ fun LumaTubeAppRoot(
                         SettingsScreen(
                             appSettings = appSettings,
                             isSignedIn = googleCookie.isNotBlank(),
+                            accountName = accountName,
+                            accountHandle = accountHandle,
+                            accountAvatarUrl = accountAvatarUrl,
                             onNavigate = { route -> navController.navigate(route) },
                             bottomPadding = innerPadding.calculateBottomPadding()
                         )
@@ -368,7 +374,7 @@ fun LumaTubeAppRoot(
                                     container.settingsDataStore.saveGoogleSession(cookie = cookie)
                                     val info = container.innerTubeAuthClient.fetchAccountInfo(cookie)
                                     if (info != null) {
-                                        container.settingsDataStore.saveGoogleSession(cookie, info.name, info.handle)
+                                        container.settingsDataStore.saveGoogleSession(cookie, info.name, info.handle, info.avatarUrl)
                                     }
                                     runCatching {
                                         container.innerTubeAuthClient.importAllToLibrary(cookie, container.libraryRepository)

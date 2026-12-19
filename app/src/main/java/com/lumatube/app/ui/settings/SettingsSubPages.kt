@@ -788,11 +788,11 @@ fun AboutSettingsScreen(
             item {
                 SubCard("What's New in v1.3.1") {
                     Text(
-                        text = "• Optional Google Account sign-in (on-device WebView)
-• Auto-imports Watch History, Subscriptions, Watch Later & Liked Videos
-• Manual Sync button & Sign out in Settings → Google Account
-• Zero Shorts, ad-free Media3 1.11.1 & Luma Glass AMOLED UI
-• Bumped to v1.3.1 (code 10) with updated docs & website",
+                        text = "• Clean Metrolist/Pixel Settings redesign with real YouTube avatar & zero truncation\n" +
+                            "• Optional Google sign-in (on-device cookies) under Settings → Google Account\n" +
+                            "• Imports Watch History, Subscriptions, Watch Later, Liked Videos & Playlists\n" +
+                            "• Sends played videos to YouTube history (toggleable) & exports local playlists\n" +
+                            "• Fixed bottom nav bar clearance & bumped to v1.3.1 (code 10)",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

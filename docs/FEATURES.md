@@ -28,3 +28,8 @@ Open **Settings → Google Account** to sign in via an on-device WebView and imp
 - **Liked Videos** (`VLLL` → saved locally as a `Liked Videos` playlist)
 
 Signing out clears session cookies while keeping your locally imported Room library intact.
+
+### Two-Way Sync (v1.3.1)
+- **Profile Display:** Shows your YouTube profile photo, channel name, and `@handle` in **Settings** and **Settings → Google Account**.
+- **Send Watch History to YouTube:** Toggleable playback reporting via `videostatsPlaybackUrl` so watched videos sync back to your YouTube history.
+- **Full Playlist Import & Export:** Imports user playlists from `FElibrary` and exports local Room playlists back to YouTube as private playlists via **Export Local Playlists to YouTube**.

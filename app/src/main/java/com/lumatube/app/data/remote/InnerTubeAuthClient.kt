@@ -11,34 +11,41 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.security.MessageDigest
+import kotlin.random.Random
 
 data class GoogleAccountInfo(
     val name: String,
-    val handle: String
+    val handle: String,
+    val avatarUrl: String = ""
 )
 
 data class AccountSyncResult(
     val historyCount: Int,
     val subscriptionsCount: Int,
     val watchLaterCount: Int,
-    val likedCount: Int
+    val likedCount: Int,
+    val playlistsCount: Int
 )
 
 /**
- * Minimal InnerTube client for optional on-device Google session auth (Metrolist-style).
- * Cookies remain local on device and are sent only to youtube.com endpoints.
+ * InnerTube client for optional on-device Google session auth (Metrolist-style).
+ * Supports profile info, history/subs/playlist import, playback history reporting,
+ * and exporting local playlists back to YouTube.
  */
 class InnerTubeAuthClient(
     private val okHttpClient: OkHttpClient,
@@ -60,7 +67,8 @@ class InnerTubeAuthClient(
         val header = findFirstObject(root, "activeAccountHeaderRenderer") ?: return@withContext null
         val name = extractText(header["accountName"]) ?: return@withContext null
         val handle = extractText(header["channelHandle"]).orEmpty()
-        GoogleAccountInfo(name = name, handle = handle)
+        val avatarUrl = extractBestThumbnail(header["accountPhoto"])
+        GoogleAccountInfo(name = name, handle = handle, avatarUrl = avatarUrl)
     }
 
     suspend fun importAllToLibrary(
@@ -68,17 +76,14 @@ class InnerTubeAuthClient(
         libraryRepository: LibraryRepository
     ): AccountSyncResult = withContext(Dispatchers.IO) {
         val history = fetchWatchHistory(cookie)
-        if (history.isNotEmpty()) {
-            libraryRepository.importHistory(history)
-        }
+        if (history.isNotEmpty()) libraryRepository.importHistory(history)
 
         val subs = fetchSubscriptions(cookie)
-        if (subs.isNotEmpty()) {
-            libraryRepository.importSubscriptions(subs)
-        }
+        if (subs.isNotEmpty()) libraryRepository.importSubscriptions(subs)
 
         val watchLater = fetchPlaylistVideos(cookie, browseId = "VLWL")
         if (watchLater.isNotEmpty()) {
+            val now = System.currentTimeMillis()
             val entities = watchLater.mapIndexed { idx, v ->
                 WatchLaterEntity(
                     videoId = v.videoId,
@@ -89,23 +94,155 @@ class InnerTubeAuthClient(
                     durationSeconds = v.durationSeconds,
                     viewCount = 0L,
                     uploadDateText = v.uploadDateText,
-                    addedAt = System.currentTimeMillis() - idx * 1000L
+                    addedAt = now - idx * 1000L
                 )
             }
             libraryRepository.importWatchLater(entities)
         }
 
         val liked = fetchPlaylistVideos(cookie, browseId = "VLLL")
-        if (liked.isNotEmpty()) {
-            libraryRepository.importLikedPlaylist(liked)
+        if (liked.isNotEmpty()) libraryRepository.importLikedPlaylist(liked)
+
+        var importedPlaylists = 0
+        val remotePlaylists = fetchUserPlaylists(cookie)
+        for ((title, browseId) in remotePlaylists) {
+            if (browseId == "VLWL" || browseId == "VLLL") continue
+            val videos = fetchPlaylistVideos(cookie, browseId)
+            if (videos.isNotEmpty()) {
+                libraryRepository.importNamedPlaylist(title, videos)
+                importedPlaylists++
+            }
         }
 
         AccountSyncResult(
             historyCount = history.size,
             subscriptionsCount = subs.size,
             watchLaterCount = watchLater.size,
-            likedCount = liked.size
+            likedCount = liked.size,
+            playlistsCount = importedPlaylists
         )
+    }
+
+    suspend fun exportLocalPlaylistsToYouTube(
+        cookie: String,
+        libraryRepository: LibraryRepository
+    ): Int = withContext(Dispatchers.IO) {
+        if (!hasRequiredCookies(cookie)) return@withContext 0
+        val allPlaylists = libraryRepository.getAllPlaylistsWithItems()
+        var exportedCount = 0
+        for ((playlist, items) in allPlaylists) {
+            if (items.isEmpty()) continue
+            if (playlist.name.equals("Liked Videos", ignoreCase = true)) continue
+            val videoIds = items.map { it.videoId }.distinct().take(100)
+            if (createYouTubePlaylist(cookie, playlist.name, videoIds)) {
+                exportedCount++
+            }
+        }
+        exportedCount
+    }
+
+    suspend fun reportPlaybackToYouTube(
+        cookie: String,
+        videoId: String
+    ): Boolean = withContext(Dispatchers.IO) {
+        if (!hasRequiredCookies(cookie) || videoId.isBlank()) return@withContext false
+        val root = postInnerTube(
+            endpoint = "player",
+            cookie = cookie,
+            extraFields = mapOf("videoId" to JsonPrimitive(videoId))
+        ) ?: return@withContext false
+
+        val baseUrl = root["playbackTracking"]?.jsonObject
+            ?.get("videostatsPlaybackUrl")?.jsonObject
+            ?.get("baseUrl")?.jsonPrimitive?.contentOrNull
+            ?.takeIf { it.isNotBlank() }
+            ?: return@withContext false
+
+        val config = resolveClientConfig(cookie)
+        val authHeader = buildAuthorizationHeader(cookie) ?: return@withContext false
+        val cpn = randomCpn()
+        val pingUrl = baseUrl.toHttpUrlOrNull()?.newBuilder()
+            ?.addQueryParameter("cpn", cpn)
+            ?.addQueryParameter("c", "WEB")
+            ?.addQueryParameter("cver", config.clientVersion)
+            ?.addQueryParameter("ver", "2")
+            ?.build()
+            ?: return@withContext false
+
+        val req = Request.Builder()
+            .url(pingUrl)
+            .header("User-Agent", OkHttpDownloader.DEFAULT_USER_AGENT)
+            .header("Cookie", cookie)
+            .header("Authorization", authHeader)
+            .header("Origin", ORIGIN)
+            .header("X-Origin", ORIGIN)
+            .get()
+            .build()
+
+        runCatching {
+            okHttpClient.newCall(req).execute().use { it.isSuccessful }
+        }.getOrDefault(false)
+    }
+
+    private fun createYouTubePlaylist(
+        cookie: String,
+        title: String,
+        videoIds: List<String>
+    ): Boolean {
+        val config = resolveClientConfig(cookie)
+        val authHeader = buildAuthorizationHeader(cookie) ?: return false
+
+        val bodyJson = buildJsonObject {
+            putJsonObject("context") {
+                putJsonObject("client") {
+                    put("clientName", "WEB")
+                    put("clientVersion", config.clientVersion)
+                    put("hl", "en")
+                    put("gl", "US")
+                }
+            }
+            put("title", title)
+            put("privacyStatus", "PRIVATE")
+            putJsonArray("videoIds") {
+                videoIds.forEach { add(it) }
+            }
+        }.toString()
+
+        val url = "https://www.youtube.com/youtubei/v1/playlist/create?key=${config.apiKey}&prettyPrint=false"
+        val req = Request.Builder()
+            .url(url)
+            .header("User-Agent", OkHttpDownloader.DEFAULT_USER_AGENT)
+            .header("Cookie", cookie)
+            .header("Authorization", authHeader)
+            .header("X-Origin", ORIGIN)
+            .header("Origin", ORIGIN)
+            .header("X-YouTube-Client-Name", "1")
+            .header("X-YouTube-Client-Version", config.clientVersion)
+            .header("Content-Type", "application/json")
+            .post(bodyJson.toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+
+        return runCatching {
+            okHttpClient.newCall(req).execute().use { resp -> resp.isSuccessful }
+        }.getOrDefault(false)
+    }
+
+    private fun fetchUserPlaylists(cookie: String): List<Pair<String, String>> {
+        val root = postInnerTube(
+            endpoint = "browse",
+            cookie = cookie,
+            extraFields = mapOf("browseId" to JsonPrimitive("FElibrary"))
+        ) ?: return emptyList()
+
+        val found = LinkedHashMap<String, String>()
+        collectObjects(root, setOf("gridPlaylistRenderer", "playlistRenderer", "richItemRenderer")) { obj ->
+            val playlistId = obj["playlistId"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                ?: return@collectObjects
+            val title = extractText(obj["title"])?.takeIf { it.isNotBlank() } ?: return@collectObjects
+            val browseId = if (playlistId.startsWith("VL")) playlistId else "VL$playlistId"
+            found[browseId] = title
+        }
+        return found.entries.map { (browseId, title) -> title to browseId }
     }
 
     private fun fetchWatchHistory(cookie: String): List<WatchHistoryEntity> {
@@ -120,8 +257,7 @@ class InnerTubeAuthClient(
 
         collectObjects(root, setOf("videoRenderer", "compactVideoRenderer")) { obj ->
             val videoId = obj["videoId"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: return@collectObjects
-            if (isShort(obj)) return@collectObjects
-            if (collected.containsKey(videoId)) return@collectObjects
+            if (isShort(obj) || collected.containsKey(videoId)) return@collectObjects
 
             val title = extractText(obj["title"])?.takeIf { it.isNotBlank() } ?: return@collectObjects
             val channelRun = firstRun(obj["ownerText"]) ?: firstRun(obj["longBylineText"]) ?: firstRun(obj["shortBylineText"])
@@ -198,8 +334,7 @@ class InnerTubeAuthClient(
 
         collectObjects(root, setOf("playlistVideoRenderer", "videoRenderer")) { obj ->
             val videoId = obj["videoId"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: return@collectObjects
-            if (isShort(obj)) return@collectObjects
-            if (collected.containsKey(videoId)) return@collectObjects
+            if (isShort(obj) || collected.containsKey(videoId)) return@collectObjects
 
             val title = extractText(obj["title"])?.takeIf { it.isNotBlank() } ?: return@collectObjects
             val channelRun = firstRun(obj["shortBylineText"]) ?: firstRun(obj["ownerText"]) ?: firstRun(obj["longBylineText"])
@@ -343,6 +478,11 @@ class InnerTubeAuthClient(
             1 -> parts[0]
             else -> 0L
         }
+    }
+
+    private fun randomCpn(): String {
+        val chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_"
+        return (1..16).map { chars[Random.nextInt(chars.length)] }.joinToString("")
     }
 
     private fun findFirstObject(element: JsonElement, key: String): JsonObject? {

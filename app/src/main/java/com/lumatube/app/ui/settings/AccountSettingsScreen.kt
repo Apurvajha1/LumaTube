@@ -1,7 +1,6 @@
 package com.lumatube.app.ui.settings
 
 import android.webkit.CookieManager
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Button
@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -45,12 +46,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
 import com.lumatube.app.di.AppContainer
-import com.lumatube.app.ui.theme.LumaPink
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
@@ -66,9 +67,12 @@ fun AccountSettingsScreen(
     val cookie by container.settingsDataStore.googleCookie.collectAsStateWithLifecycle(initialValue = "")
     val accountName by container.settingsDataStore.accountName.collectAsStateWithLifecycle(initialValue = "")
     val accountHandle by container.settingsDataStore.accountHandle.collectAsStateWithLifecycle(initialValue = "")
+    val accountAvatarUrl by container.settingsDataStore.accountAvatarUrl.collectAsStateWithLifecycle(initialValue = "")
     val lastSyncMs by container.settingsDataStore.lastSyncMs.collectAsStateWithLifecycle(initialValue = 0L)
+    val syncPlaybackHistory by container.settingsDataStore.syncPlaybackHistory.collectAsStateWithLifecycle(initialValue = true)
 
     var isSyncing by remember { mutableStateOf(false) }
+    var isExporting by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
     val isSignedIn = cookie.isNotBlank()
 
@@ -108,26 +112,36 @@ fun AccountSettingsScreen(
             Surface(
                 shape = RoundedCornerShape(22.dp),
                 color = MaterialTheme.colorScheme.surfaceContainer,
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.06f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(16.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(52.dp)
-                            .clip(CircleShape)
-                            .background(LumaPink.copy(alpha = 0.16f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.AccountCircle,
-                            contentDescription = null,
-                            tint = LumaPink,
-                            modifier = Modifier.size(30.dp)
+                    if (isSignedIn && accountAvatarUrl.isNotBlank()) {
+                        AsyncImage(
+                            model = accountAvatarUrl,
+                            contentDescription = "YouTube profile picture",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(CircleShape)
                         )
+                    } else {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.AccountCircle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
@@ -142,9 +156,9 @@ fun AccountSettingsScreen(
                         )
                         Text(
                             text = when {
-                                !isSignedIn -> "Optional — import watch history, subscriptions, Watch Later & Liked Videos."
+                                !isSignedIn -> "Sign in to sync watch history, subscriptions and playlists."
                                 accountHandle.isNotBlank() -> accountHandle
-                                else -> "Session stored locally on this device."
+                                else -> "Connected to YouTube"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -174,9 +188,40 @@ fun AccountSettingsScreen(
                     Text("Sign in with Google", fontWeight = FontWeight.SemiBold)
                 }
             } else {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Send watch history to YouTube",
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = "Videos you play also appear in your YouTube history",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Switch(
+                            checked = syncPlaybackHistory,
+                            onCheckedChange = { enabled ->
+                                scope.launch { container.settingsDataStore.setSyncPlaybackHistory(enabled) }
+                            }
+                        )
+                    }
+                }
+
                 Button(
                     onClick = {
-                        if (isSyncing) return@Button
+                        if (isSyncing || isExporting) return@Button
                         isSyncing = true
                         statusMessage = null
                         scope.launch {
@@ -186,7 +231,8 @@ fun AccountSettingsScreen(
                                     container.settingsDataStore.saveGoogleSession(
                                         cookie = cookie,
                                         name = info.name,
-                                        handle = info.handle
+                                        handle = info.handle,
+                                        avatarUrl = info.avatarUrl
                                     )
                                 }
                                 val res = container.innerTubeAuthClient.importAllToLibrary(
@@ -196,14 +242,14 @@ fun AccountSettingsScreen(
                                 container.settingsDataStore.updateLastSyncMs(System.currentTimeMillis())
                                 res
                             }.onSuccess { res ->
-                                statusMessage = "Imported ${res.historyCount} history, ${res.subscriptionsCount} subscriptions, ${res.watchLaterCount} Watch Later, and ${res.likedCount} liked videos."
+                                statusMessage = "Imported ${res.historyCount} history, ${res.subscriptionsCount} subs, ${res.watchLaterCount} Watch Later, ${res.likedCount} liked, and ${res.playlistsCount} playlists."
                             }.onFailure { err ->
                                 statusMessage = "Sync failed: ${err.message ?: "check connection or sign in again"}"
                             }
                             isSyncing = false
                         }
                     },
-                    enabled = !isSyncing,
+                    enabled = !isSyncing && !isExporting,
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth().height(52.dp)
                 ) {
@@ -218,7 +264,45 @@ fun AccountSettingsScreen(
                     } else {
                         Icon(Icons.Rounded.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Sync History & Library Now", fontWeight = FontWeight.SemiBold)
+                        Text("Sync History, Subs & Playlists", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+
+                OutlinedButton(
+                    onClick = {
+                        if (isSyncing || isExporting) return@OutlinedButton
+                        isExporting = true
+                        statusMessage = null
+                        scope.launch {
+                            runCatching {
+                                container.innerTubeAuthClient.exportLocalPlaylistsToYouTube(
+                                    cookie = cookie,
+                                    libraryRepository = container.libraryRepository
+                                )
+                            }.onSuccess { count ->
+                                statusMessage = if (count > 0) {
+                                    "Exported $count local playlist(s) to your YouTube account as private."
+                                } else {
+                                    "No non-empty local playlists to export."
+                                }
+                            }.onFailure { err ->
+                                statusMessage = "Export failed: ${err.message ?: "try signing in again"}"
+                            }
+                            isExporting = false
+                        }
+                    },
+                    enabled = !isSyncing && !isExporting,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                ) {
+                    if (isExporting) {
+                        CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Exporting playlists…")
+                    } else {
+                        Icon(Icons.Rounded.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Export Local Playlists to YouTube")
                     }
                 }
 
@@ -275,7 +359,7 @@ fun AccountSettingsScreen(
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        text = "Your Google session cookie is stored strictly on-device in DataStore and is sent only directly to youtube.com to import your watch history, subscriptions, Watch Later, and Liked Videos into the local Room database.",
+                        text = "Your Google session cookie stays on this device in DataStore and is sent only directly to youtube.com for syncing history, subscriptions, and playlists.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
