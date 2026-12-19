@@ -1258,7 +1258,7 @@ fun ExpandablePlayerSheet(
                                         if (track.isOriginal) append("Original audio")
                                         else append("Auto-dubbed / alternate")
                                         if (track.languageCode.isNotBlank()) append(" • ${track.languageCode}")
-                                        if (track.bitrate > 0) append(" • ${track.bitrate / 1000} kbps")
+                                        if (track.averageBitrate > 0) append(" • ${track.averageBitrate} kbps")
                                     }
                                     Text(
                                         text = meta,
