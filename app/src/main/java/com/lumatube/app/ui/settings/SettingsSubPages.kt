@@ -788,11 +788,11 @@ fun AboutSettingsScreen(
             item {
                 SubCard("What's New in v1.3.1") {
                     Text(
-                        text = "• Fixed WebView login cookie capture (matches User-Agent & waits for onPageFinished with SID + SAPISID)\n" +
-                            "• 100% On-Device architecture — zero Google login, zero cookies, zero Shorts\n" +
-                            "• Distraction-free experience: Shorts removed across feeds & navigation (links open as standard videos)\n" +
-                            "• Working Like/Dislike pills & scrollable Description sheet with clickable timestamps\n" +
-                            "• Expressive Material 3 Settings, Library summary grid & rich About page",
+                        text = "• Optional Google Account sign-in (on-device WebView)
+• Auto-imports Watch History, Subscriptions, Watch Later & Liked Videos
+• Manual Sync button & Sign out in Settings → Google Account
+• Zero Shorts, ad-free Media3 1.11.1 & Luma Glass AMOLED UI
+• Bumped to v1.3.1 (code 10) with updated docs & website",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -819,7 +819,7 @@ fun AboutSettingsScreen(
                     SubActionRow(Icons.Rounded.ContentCopy, "Copy Diagnostic Info", "Safe status & device details (no secrets)") {
                         val info = buildString {
                             appendLine("LumaTube v1.3.1 (code 10)")
-                            appendLine("Mode: 100% On-Device (No Account)")
+                            appendLine("Mode: Local Room DB + Optional Google Sync")
                             appendLine("Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
                             append("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
                         }
