@@ -311,8 +311,7 @@ class InnerTubeAuthClient(
                     durationSeconds = duration,
                     viewCount = viewCount,
                     uploadDateText = uploadDate,
-                    isLive = isLive,
-                    isShort = false
+                    isLive = isLive
                 )
             }
 
