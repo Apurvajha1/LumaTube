@@ -198,6 +198,8 @@ data class AppSettings(
     val focusModeEnabled: Boolean = false,
     val mutedKeywords: Set<String> = emptySet(),
     val mutedChannels: Set<String> = emptySet(),
+    val subtitlePreset: String = "CLASSIC_WHITE",
+    val loudnessBoostEnabled: Boolean = false,
     val enabledSponsorCategories: Set<String> = setOf(
         SponsorCategory.SPONSOR.key,
         SponsorCategory.INTRO.key,

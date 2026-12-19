@@ -14,7 +14,8 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
-import androidx.media3.exoplayer.DefaultLoadControl
+import com.lumatube.app.core.media.EqualizerManager
+import com.lumatube.app.core.media.NetworkLoadControlFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -112,12 +113,10 @@ class PlayerController(
     var allowBackgroundPlayback: Boolean = true
         private set
 
+    private val equalizerManager = EqualizerManager()
+
     val exoPlayer: ExoPlayer = ExoPlayer.Builder(context)
-        .setLoadControl(
-            DefaultLoadControl.Builder()
-                .setBufferDurationsMs(15_000, 50_000, 1_500, 2_500)
-                .build()
-        )
+        .setLoadControl(NetworkLoadControlFactory.create(context))
         .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
         .setAudioAttributes(
             AudioAttributes.Builder()
@@ -138,6 +137,8 @@ class PlayerController(
             settingsDataStore.settings.collect { settings ->
                 currentSettings = settings
                 allowBackgroundPlayback = settings.backgroundPlayback
+                equalizerManager.attachToAudioSession(exoPlayer.audioSessionId)
+                equalizerManager.setLoudnessBoostEnabled(settings.loudnessBoostEnabled)
             }
         }
 

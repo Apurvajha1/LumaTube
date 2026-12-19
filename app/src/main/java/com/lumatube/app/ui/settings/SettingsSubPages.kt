@@ -83,6 +83,8 @@ import com.lumatube.app.data.local.GoogleAccountSession
 import com.lumatube.app.data.model.QualityPreset
 import com.lumatube.app.data.model.SponsorCategory
 import com.lumatube.app.data.model.StartupTab
+import androidx.compose.ui.unit.sp
+import com.lumatube.app.core.media.SubtitlePreset
 import com.lumatube.app.data.model.ThemeMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -367,6 +369,48 @@ fun PlayerSettingsScreen(
                     SubSwitchRow("Auto-play next video", "Play next item in Up Next automatically", settings.autoPlayNext, viewModel::setAutoPlayNext)
                     SubSwitchRow("Background playback", "Keep audio playing when leaving the app", settings.backgroundPlayback, viewModel::setBackgroundPlayback)
                     SubSwitchRow("Picture-in-Picture (PiP)", "Shrink video into a floating window on Home", settings.pipEnabled, viewModel::setPipEnabled)
+                    SubSwitchRow("Loudness boost", "Gentle audio amplifier for quiet videos and podcasts", settings.loudnessBoostEnabled, viewModel::setLoudnessBoostEnabled)
+                }
+            }
+            item {
+                val activePreset = remember(settings.subtitlePreset) {
+                    runCatching { SubtitlePreset.valueOf(settings.subtitlePreset) }
+                        .getOrDefault(SubtitlePreset.CLASSIC_WHITE)
+                }
+                SubCard("Subtitles / CC Style") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(76.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color(0xFF10131A))
+                            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f), RoundedCornerShape(14.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color(activePreset.backgroundColor))
+                                .padding(horizontal = 12.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "Preview: "${activePreset.label}"",
+                                color = Color(activePreset.foregroundColor),
+                                fontSize = activePreset.fontSizeSp.coerceIn(13f, 20f).sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(SubtitlePreset.entries, key = { it.name }) { preset ->
+                            FilterChip(
+                                selected = activePreset == preset,
+                                onClick = { viewModel.setSubtitlePreset(preset.name) },
+                                label = { Text(preset.label) }
+                            )
+                        }
+                    }
                 }
             }
         }

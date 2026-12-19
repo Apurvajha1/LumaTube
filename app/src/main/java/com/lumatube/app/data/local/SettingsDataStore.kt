@@ -51,6 +51,8 @@ class SettingsDataStore(private val context: Context) {
         val FOCUS_MODE_ENABLED = booleanPreferencesKey("focus_mode_enabled")
         val MUTED_KEYWORDS = stringSetPreferencesKey("muted_keywords")
         val MUTED_CHANNELS = stringSetPreferencesKey("muted_channels")
+        val SUBTITLE_PRESET = stringPreferencesKey("subtitle_preset")
+        val LOUDNESS_BOOST = booleanPreferencesKey("loudness_boost_enabled")
     }
 
     val settings: Flow<AppSettings> = context.settingsDataStore.data.map { prefs ->
@@ -93,7 +95,9 @@ class SettingsDataStore(private val context: Context) {
             deArrowEnabled = prefs[Keys.DEARROW_ENABLED] ?: false,
             focusModeEnabled = prefs[Keys.FOCUS_MODE_ENABLED] ?: false,
             mutedKeywords = prefs[Keys.MUTED_KEYWORDS] ?: emptySet(),
-            mutedChannels = prefs[Keys.MUTED_CHANNELS] ?: emptySet()
+            mutedChannels = prefs[Keys.MUTED_CHANNELS] ?: emptySet(),
+            subtitlePreset = prefs[Keys.SUBTITLE_PRESET] ?: "CLASSIC_WHITE",
+            loudnessBoostEnabled = prefs[Keys.LOUDNESS_BOOST] ?: false
         )
     }
 
@@ -133,6 +137,8 @@ class SettingsDataStore(private val context: Context) {
     suspend fun setSponsorBlockAutoSkip(autoSkip: Boolean) { context.settingsDataStore.edit { it[Keys.SB_AUTO_SKIP] = autoSkip } }
     suspend fun setDeArrowEnabled(enabled: Boolean) { context.settingsDataStore.edit { it[Keys.DEARROW_ENABLED] = enabled } }
     suspend fun setFocusModeEnabled(enabled: Boolean) { context.settingsDataStore.edit { it[Keys.FOCUS_MODE_ENABLED] = enabled } }
+    suspend fun setSubtitlePreset(presetName: String) { context.settingsDataStore.edit { it[Keys.SUBTITLE_PRESET] = presetName } }
+    suspend fun setLoudnessBoostEnabled(enabled: Boolean) { context.settingsDataStore.edit { it[Keys.LOUDNESS_BOOST] = enabled } }
     suspend fun addMutedKeyword(keyword: String) {
         val clean = keyword.trim().lowercase()
         if (clean.isEmpty()) return

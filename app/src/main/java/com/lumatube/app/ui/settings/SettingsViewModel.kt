@@ -58,6 +58,8 @@ class SettingsViewModel(
     fun toggleSponsorCategory(key: String, enabled: Boolean) { viewModelScope.launch { settingsDataStore.toggleSponsorCategory(key, enabled) } }
     fun setDeArrowEnabled(enabled: Boolean) { viewModelScope.launch { settingsDataStore.setDeArrowEnabled(enabled) } }
     fun setFocusModeEnabled(enabled: Boolean) { viewModelScope.launch { settingsDataStore.setFocusModeEnabled(enabled) } }
+    fun setSubtitlePreset(presetName: String) { viewModelScope.launch { settingsDataStore.setSubtitlePreset(presetName) } }
+    fun setLoudnessBoostEnabled(enabled: Boolean) { viewModelScope.launch { settingsDataStore.setLoudnessBoostEnabled(enabled) } }
     fun addMutedKeyword(keyword: String) { viewModelScope.launch { settingsDataStore.addMutedKeyword(keyword) } }
     fun removeMutedKeyword(keyword: String) { viewModelScope.launch { settingsDataStore.removeMutedKeyword(keyword) } }
     fun addMutedChannel(channel: String) { viewModelScope.launch { settingsDataStore.addMutedChannel(channel) } }

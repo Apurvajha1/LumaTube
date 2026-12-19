@@ -95,7 +95,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
+import android.util.TypedValue
 import androidx.media3.ui.PlayerView
+import com.lumatube.app.core.media.SubtitlePreset
 import coil.compose.AsyncImage
 import com.lumatube.app.data.model.VideoItem
 import com.lumatube.app.ui.components.CompactVideoRow
@@ -275,6 +277,12 @@ fun ExpandablePlayerSheet(
                                     AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                                 } else {
                                     AspectRatioFrameLayout.RESIZE_MODE_FIT
+                                }
+                                val preset = runCatching { SubtitlePreset.valueOf(settings.subtitlePreset) }
+                                    .getOrDefault(SubtitlePreset.CLASSIC_WHITE)
+                                view.subtitleView?.apply {
+                                    setStyle(preset.toCaptionStyle())
+                                    setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, preset.fontSizeSp)
                                 }
                             },
                             modifier = Modifier.fillMaxSize()
