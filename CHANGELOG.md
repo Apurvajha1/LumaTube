@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.3.5] — 2026-12-19
+
+### Added
+- **Native C++17 NDK Audio DSP (`luma-dsp`):** Zero-dependency CMake/NDK module under `app/src/main/cpp/` (`CMakeLists.txt`, `luma_dsp.h`, `luma_dsp.cpp`, `jni_bridge.cpp`).
+  - **Soft-Knee Voice Boost & Limiter:** Clean vocal gain boost (`0` to `+18 dB`) with smooth `tanh` peak limiting and speech presence lift so lectures/podcasts stay crisp without clipping.
+  - **RMS Silence / Energy Analyzer:** Fast frame-level RMS dBFS calculation (`[-96, 0 dB]`) for detecting quiet pauses in spoken audio.
+- **Safe JNI Bridge (`NativeDspBridge.kt`):** Loads `luma-dsp` safely with automatic pure-Kotlin no-op / RMS fallback on unsupported ABIs.
+
+### Changed
+- **Fast-Build ABI Split (`app/build.gradle.kts`, `.github/workflows/build.yml`):** `debug` builds target `arm64-v8a` only; `release` builds target `arm64-v8a` + `armeabi-v7a`; CI installs `cmake;3.22.1`.
+- **Version:** Bumped to `v1.3.5` (`versionCode = 14`, `LumaTube-Beta-v1.3.5.apk` / `LumaTube-v1.3.5.apk`).
+
 ## [1.3.4-beta] — 2026-12-19
 
 ### Added

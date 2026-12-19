@@ -14,8 +14,8 @@ android {
         applicationId = "com.lumatube.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 13
-        versionName = "1.3.4"
+        versionCode = 14
+        versionName = "1.3.5"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -36,6 +36,9 @@ android {
 
     buildTypes {
         release {
+            ndk {
+                abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -48,8 +51,18 @@ android {
             }
         }
         debug {
+            ndk {
+                abiFilters += listOf("arm64-v8a")
+            }
             applicationIdSuffix = ".debug"
             isDebuggable = true
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
         }
     }
 
