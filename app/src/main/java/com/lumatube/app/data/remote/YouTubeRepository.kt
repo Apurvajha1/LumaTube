@@ -243,7 +243,6 @@ class NewPipeYouTubeRepository : YouTubeRepository {
                                 if (rawTrackId.contains('.')) rawTrackId.substringBefore('.') else ""
                             }
                         val isDubbed = a.audioTrackType == AudioTrackType.DUBBED ||
-                            a.audioTrackType == AudioTrackType.DUBBED_AUTO ||
                             rawTrackName.contains("dubbed", ignoreCase = true) ||
                             rawTrackName.contains("auto-dub", ignoreCase = true)
                         val isDescriptive = a.audioTrackType == AudioTrackType.DESCRIPTIVE
@@ -252,7 +251,7 @@ class NewPipeYouTubeRepository : YouTubeRepository {
                             (!hasExplicitOriginal && a.audioTrackType == null && !isDubbed && !isDescriptive)
                         val typeLabel = when {
                             isOrig -> "Original audio"
-                            a.audioTrackType == AudioTrackType.DUBBED_AUTO || rawTrackName.contains("auto", ignoreCase = true) -> "Auto-dubbed"
+                            isDubbed && rawTrackName.contains("auto", ignoreCase = true) -> "Auto-dubbed"
                             isDubbed -> "Dubbed"
                             isDescriptive -> "Descriptive"
                             else -> "Alternate audio"
