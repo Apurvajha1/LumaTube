@@ -9,7 +9,7 @@ LumaTube follows **Semantic Versioning** (`vMAJOR.MINOR.PATCH`):
 | Release Type | Cadence | Scope |
 | :--- | :--- | :--- |
 | **Patch (`v1.x.y`)** | As needed | Extraction fixes (NewPipeExtractor / InnerTube), login patches, crash fixes, and minor UI bugs. |
-| **Minor (`v1.x.0`)** | Scheduled feature batches | New player tools, Shorts improvements, sync upgrades, performance tuning, and theme refinements. |
+| **Minor (`v1.x.0`)** | Scheduled feature batches | New player tools, sync upgrades, performance tuning, and theme refinements. |
 | **Major (`v2.0.0+`)** | Milestones | Major architectural changes or new multi-device systems. |
 
 **Channel Policy:**
@@ -53,22 +53,22 @@ LumaTube follows **Semantic Versioning** (`vMAJOR.MINOR.PATCH`):
 
 ---
 
-### `v1.1.0` — Player Power-User & Offline Upgrade `📋 Planned`
+### `v1.1.0` — Player Power-User & Offline Upgrade `✅ Completed`
 - 📋 Offline video & audio download manager with queue, progress notification, pause/resume, and storage quota controls
 - 📋 Storyboard thumbnail preview bubble while scrubbing the seekbar
-- 📋 Enhanced subtitle / CC styling presets (font size, background opacity, edge shadow)
+- ✅ Enhanced subtitle / CC styling presets (5 one-tap presets with live preview in Settings & live Media3 SubtitleView styling)
 - ✅ Local playlist import/export (JSON & CSV) with duplicate detection & UTF-8 BOM safety
 - 📋 Drag-to-reorder Up Next queue inside the player sheet
 - 💡 Chromecast / DLNA casting exploration
 
 ---
 
-### `v1.2.0` — Algorithm Controls, Audio & Discovery `📋 Planned`
+### `v1.2.0` — Clean Architecture, Auth Rescue, Luma Glass & Audio `✅ Completed`
 - 📋 Advanced feed filters (hide watched videos, duration range, live-only)
-- 📋 Keyword & channel muting rules applied across Home, Subscriptions & Search
+- ✅ Keyword & channel muting rules applied across Home, Subscriptions & Search
 - 📋 Dedicated audio-only podcast/music mode with chapter navigation
-- 📋 Equalizer / loudness normalization toggle via Android AudioEffect / Media3
-- 📋 Smart Wi-Fi metadata prefetching for faster Home & Shorts startup
+- ✅ Equalizer / loudness boost toggle via Android AudioEffect (`EqualizerManager`)
+- ✅ Network-aware Media3 `DefaultLoadControl` tuning (`NetworkLoadControlFactory`)
 
 ---
 

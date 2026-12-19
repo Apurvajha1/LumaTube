@@ -394,7 +394,7 @@ fun PlayerSettingsScreen(
                                 .padding(horizontal = 12.dp, vertical = 4.dp)
                         ) {
                             Text(
-                                text = "Preview: "${activePreset.label}"",
+                                text = "Preview · ${activePreset.label}",
                                 color = Color(activePreset.foregroundColor),
                                 fontSize = activePreset.fontSizeSp.coerceIn(13f, 20f).sp,
                                 fontWeight = FontWeight.Bold
