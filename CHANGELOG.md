@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.3.2] — 2026-12-19
+
+### Added
+- **Real YouTube Home Recommendations (`InnerTubeAuthClient.fetchHomeFeed`):** When signed in, **For You** loads your actual `FEwhat_to_watch` YouTube Home feed with true continuation-token pagination—no more generic Trending mixed in.
+- **Auto-Imported YouTube App History (`InnerTubeAuthClient.importHistoryOnly`):** Automatically imports your latest YouTube app watch history (`FEhistory`) into Room on refresh/first load so it appears in History and powers recommendations.
+
+### Changed
+- **Smarter Related-Video Recommendations (`HomeViewModel.kt`):** Rebuilt signed-out/fallback For You to pull real `relatedVideos` graphs from your watched history (including imported YouTube app history) + fresh subscription uploads (~70/30 blend), with channel diversity caps and watched-video filtering.
+- **Auto-Refresh on Auth Change:** `HomeViewModel` now watches `googleCookie` and refreshes **For You** immediately when signing in or out.
+- **Version:** Bumped to `v1.3.2` (`versionCode = 11`, `LumaTube-v1.3.2.apk`).
+
 ## [1.3.1] — 2026-12-19
 
 ### Added

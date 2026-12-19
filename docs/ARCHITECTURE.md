@@ -1,4 +1,4 @@
-# Architecture Guide (`v1.3.1`)
+# Architecture Guide (`v1.3.2`)
 
 LumaTube follows a unidirectional **MVVM + Repository** architecture designed for 100% on-device ownership and flicker-free Compose rendering.
 

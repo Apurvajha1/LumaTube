@@ -283,7 +283,8 @@ fun LumaTubeAppRoot(
                                 youTubeRepository = container.youTubeRepository,
                                 libraryRepository = container.libraryRepository,
                                 settingsDataStore = container.settingsDataStore,
-                                                )
+                                innerTubeAuthClient = container.innerTubeAuthClient
+                            )
                         )
                         HomeScreen(
                             viewModel = vm,

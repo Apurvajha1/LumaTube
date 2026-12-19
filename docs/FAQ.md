@@ -1,4 +1,4 @@
-# FAQ & Troubleshooting (`v1.3.1`)
+# FAQ & Troubleshooting (`v1.3.2`)
 
 ## Does LumaTube need a Google account?
 No. Subscriptions, watch history, watch later, playlists, and preferences live strictly on your device in Room and DataStore.
@@ -16,7 +16,7 @@ Hardware blur inside `Modifier.lumaGlass()` is enabled only on Android 12+ (`API
 Temporary HTTP `403`, `410`, or `429` stream URL failures trigger a fresh stream extraction while preserving playback position, speed, and play/pause state. If recovery also fails, an inline retry control is shown rather than an infinite spinner.
 
 ## Where should I report bugs?
-Open an issue at [github.com/Apurvajha1/LumaTube/issues](https://github.com/Apurvajha1/LumaTube/issues) with your Android version, app version (`v1.3.1`), and steps to reproduce.
+Open an issue at [github.com/Apurvajha1/LumaTube/issues](https://github.com/Apurvajha1/LumaTube/issues) with your Android version, app version (`v1.3.2`), and steps to reproduce.
 
 ### Is Google login required?
 No. LumaTube still works completely without an account. Signing in under **Settings → Google Account** is optional and only used locally to import your watch history, subscriptions, Watch Later, and Liked Videos.

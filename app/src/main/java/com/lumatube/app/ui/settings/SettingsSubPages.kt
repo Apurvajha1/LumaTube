@@ -767,7 +767,7 @@ fun AboutSettingsScreen(
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                         ) {
                             Text(
-                                text = "v1.3.1 • Optional Sync",
+                                text = "v1.3.2 • Smart Recs",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold,
@@ -786,13 +786,13 @@ fun AboutSettingsScreen(
             }
 
             item {
-                SubCard("What's New in v1.3.1") {
+                SubCard("What's New in v1.3.2") {
                     Text(
-                        text = "• Clean Metrolist/Pixel Settings redesign with real YouTube avatar & zero truncation\n" +
-                            "• Optional Google sign-in (on-device cookies) under Settings → Google Account\n" +
-                            "• Imports Watch History, Subscriptions, Watch Later, Liked Videos & Playlists\n" +
-                            "• Sends played videos to YouTube history (toggleable) & exports local playlists\n" +
-                            "• Fixed bottom nav bar clearance & bumped to v1.3.1 (code 10)",
+                        text = "• Real YouTube Home recommendations (FEwhat_to_watch) when signed in\n" +
+                            "• Auto-imports YouTube app watch history & uses it to rank For You\n" +
+                            "• Graph-based related video recommendations instead of generic Trending\n" +
+                            "• Channel diversity guard + infinite scroll continuation for For You\n" +
+                            "• Auto-refreshes For You when signing in or signing out",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -818,7 +818,7 @@ fun AboutSettingsScreen(
                     }
                     SubActionRow(Icons.Rounded.ContentCopy, "Copy Diagnostic Info", "Safe status & device details (no secrets)") {
                         val info = buildString {
-                            appendLine("LumaTube v1.3.1 (code 10)")
+                            appendLine("LumaTube v1.3.2 (code 11)")
                             appendLine("Mode: Local Room DB + Optional Google Sync")
                             appendLine("Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
                             append("Device: ${Build.MANUFACTURER} ${Build.MODEL}")

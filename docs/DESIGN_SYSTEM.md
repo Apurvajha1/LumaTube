@@ -1,4 +1,4 @@
-# Design System (`v1.3.1`)
+# Design System (`v1.3.2`)
 
 LumaTube pairs **Material 3 Expressive** geometry with **Luma Glass** frosted translucent surfaces and **AMOLED `#000000`** backgrounds.
 

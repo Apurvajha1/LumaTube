@@ -129,7 +129,7 @@ fun SettingsScreen(
             SettingsEntry(
                 icon = Icons.Rounded.Info,
                 title = "About LumaTube",
-                subtitle = "Version 1.3.1, changelog and updates",
+                subtitle = "Version 1.3.2, changelog and updates",
                 keywords = "about version update github changelog debug privacy",
                 route = AppRoutes.SETTINGS_ABOUT
             )

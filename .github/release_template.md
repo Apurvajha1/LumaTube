@@ -1,12 +1,12 @@
-# LumaTube v1.3.1
+# LumaTube v1.3.2
 
-**LumaTube `v1.3.1`** introduces **optional Metrolist-style Google sign-in**, **two-way YouTube history & playlist sync**, and a **clean Metrolist/Pixel Settings redesign**—running on **AndroidX Media3 `1.11.1`**, **Kotlin `2.2.10`**, **KSP `2.2.10-2.0.2`**, **Room `2.7.1`**, and **`compileSdk = 36`**.
+**LumaTube `v1.3.2`** overhauls **recommendations everywhere**—bringing real YouTube Home recommendations (`FEwhat_to_watch`), automatic YouTube app watch history import, and related-video graph ranking with zero generic Trending pollution.
 
 ## Highlights
-- **Clean Settings Redesign:** Real YouTube profile picture & `@handle` card at top, flat tonal sections with zero mid-word truncation, and fixed floating nav bar clearance.
-- **Optional Google Login & Import:** Captures cookies on-device via WebView and imports Watch History, Subscriptions, Watch Later, Liked Videos, and Playlists into Room.
-- **Two-Way Sync:** Optional toggle to send played videos back to YouTube watch history (`videostatsPlaybackUrl`), plus one-tap export of local playlists to YouTube (private).
-- **Zero Shorts, Ad-Free Playback:** Focused long-form experience with Luma Glass UI, SponsorBlock, RYD, and DeArrow.
+- **Real YouTube Home Feed:** Signed-in **For You** loads `FEwhat_to_watch` with real infinite-scroll continuation tokens.
+- **Auto-Imported YouTube App History:** Pulls `FEhistory` into Room and uses it to drive both your History tab and For You recommendations.
+- **Smarter Graph Recommendations:** Signed-out/fallback For You uses `relatedVideos` from your recently watched videos + subscription uploads with channel diversity caps.
+- **Instant Auth Refresh:** For You refreshes automatically when signing in or out.
 
 ## Downloads
-- **APK:** `LumaTube-v1.3.1.apk` (attached below)
+- **APK:** `LumaTube-v1.3.2.apk` (attached below)

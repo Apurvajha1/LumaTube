@@ -3,6 +3,8 @@ package com.lumatube.app.data.remote
 import com.lumatube.app.data.local.SubscriptionEntity
 import com.lumatube.app.data.local.WatchHistoryEntity
 import com.lumatube.app.data.local.WatchLaterEntity
+import com.lumatube.app.data.model.PagedVideos
+import com.lumatube.app.data.model.VideoItem
 import com.lumatube.app.data.repository.LibraryRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -69,6 +71,17 @@ class InnerTubeAuthClient(
         val handle = extractText(header["channelHandle"]).orEmpty()
         val avatarUrl = extractBestThumbnail(header["accountPhoto"])
         GoogleAccountInfo(name = name, handle = handle, avatarUrl = avatarUrl)
+    }
+
+
+    suspend fun importHistoryOnly(
+        cookie: String,
+        libraryRepository: LibraryRepository
+    ): Int = withContext(Dispatchers.IO) {
+        if (!hasRequiredCookies(cookie)) return@withContext 0
+        val history = fetchWatchHistory(cookie)
+        if (history.isNotEmpty()) libraryRepository.importHistory(history)
+        history.size
     }
 
     suspend fun importAllToLibrary(
@@ -243,6 +256,92 @@ class InnerTubeAuthClient(
             found[browseId] = title
         }
         return found.entries.map { (browseId, title) -> title to browseId }
+    }
+
+
+    suspend fun fetchHomeFeed(
+        cookie: String,
+        continuation: String? = null
+    ): Result<PagedVideos> = withContext(Dispatchers.IO) {
+        runCatching {
+            if (!hasRequiredCookies(cookie)) throw IllegalStateException("Not signed in")
+            val extra: Map<String, JsonElement> = if (continuation.isNullOrBlank()) {
+                mapOf("browseId" to JsonPrimitive("FEwhat_to_watch"))
+            } else {
+                mapOf("continuation" to JsonPrimitive(continuation))
+            }
+            val root = postInnerTube(
+                endpoint = "browse",
+                cookie = cookie,
+                extraFields = extra
+            ) ?: throw IllegalStateException("Could not reach YouTube Home feed")
+
+            val collected = LinkedHashMap<String, VideoItem>()
+            collectObjects(root, setOf("videoRenderer", "compactVideoRenderer")) { obj ->
+                val videoId = obj["videoId"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                    ?: return@collectObjects
+                if (isShort(obj) || collected.containsKey(videoId)) return@collectObjects
+
+                val title = extractText(obj["title"])?.takeIf { it.isNotBlank() } ?: return@collectObjects
+                val channelRun = firstRun(obj["ownerText"]) ?: firstRun(obj["longBylineText"]) ?: firstRun(obj["shortBylineText"])
+                val channelName = channelRun?.get("text")?.jsonPrimitive?.contentOrNull.orEmpty().ifBlank { "YouTube" }
+                val channelUrl = extractChannelUrl(channelRun)
+                val avatarUrl = extractBestThumbnail(
+                    obj["channelThumbnailSupportedRenderers"]?.jsonObject
+                        ?.get("channelThumbnailWithLinkRenderer")?.jsonObject
+                        ?.get("thumbnail")
+                ).ifBlank { null }
+                val thumb = extractBestThumbnail(obj["thumbnail"])
+                    .ifBlank { "https://i.ytimg.com/vi/$videoId/hqdefault.jpg" }
+                val lengthText = extractText(obj["lengthText"]).orEmpty()
+                val duration = parseDurationSeconds(lengthText)
+                val uploadDate = extractText(obj["publishedTimeText"]).orEmpty()
+                val viewsText = extractText(obj["viewCountText"]) ?: extractText(obj["shortViewCountText"]).orEmpty()
+                val viewCount = parseViewCount(viewsText)
+                val isLive = lengthText.equals("LIVE", ignoreCase = true) ||
+                    obj["badges"]?.toString()?.contains("LIVE", ignoreCase = true) == true
+
+                collected[videoId] = VideoItem(
+                    id = videoId,
+                    title = title,
+                    channelName = channelName,
+                    channelUrl = channelUrl,
+                    channelAvatarUrl = avatarUrl,
+                    thumbnailUrl = thumb,
+                    durationSeconds = duration,
+                    viewCount = viewCount,
+                    uploadDateText = uploadDate,
+                    isLive = isLive,
+                    isShort = false
+                )
+            }
+
+            val nextToken = findContinuationToken(root)
+            if (collected.isEmpty()) throw IllegalStateException("No recommendations returned")
+            PagedVideos(items = collected.values.toList(), nextPageToken = nextToken)
+        }
+    }
+
+    private fun parseViewCount(text: String): Long {
+        if (text.isBlank()) return 0L
+        val clean = text.lowercase().replace(",", "").replace("views", "").replace("view", "").trim()
+        val numPart = Regex("[0-9]+(\\.[0-9]+)?").find(clean)?.value?.toDoubleOrNull() ?: return 0L
+        return when {
+            clean.contains("b") -> (numPart * 1_000_000_000).toLong()
+            clean.contains("m") -> (numPart * 1_000_000).toLong()
+            clean.contains("k") -> (numPart * 1_000).toLong()
+            else -> numPart.toLong()
+        }
+    }
+
+    private fun findContinuationToken(root: JsonElement): String? {
+        var token: String? = null
+        collectObjects(root, setOf("continuationCommand")) { obj ->
+            if (token == null) {
+                token = obj["token"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+            }
+        }
+        return token
     }
 
     private fun fetchWatchHistory(cookie: String): List<WatchHistoryEntity> {

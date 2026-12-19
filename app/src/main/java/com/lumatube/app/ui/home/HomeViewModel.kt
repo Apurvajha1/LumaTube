@@ -5,10 +5,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.lumatube.app.data.local.SettingsDataStore
-import com.lumatube.app.data.model.SearchFilter
 import com.lumatube.app.data.model.StartupTab
 import com.lumatube.app.data.model.ThemeMode
 import com.lumatube.app.data.model.VideoItem
+import com.lumatube.app.data.remote.InnerTubeAuthClient
 import com.lumatube.app.data.remote.YouTubeRepository
 import com.lumatube.app.data.repository.LibraryRepository
 import kotlinx.coroutines.async
@@ -17,6 +17,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -51,13 +52,16 @@ data class HomeUiState(
 class HomeViewModel(
     private val youTubeRepository: YouTubeRepository,
     private val libraryRepository: LibraryRepository,
-    private val settingsDataStore: SettingsDataStore
+    private val settingsDataStore: SettingsDataStore,
+    private val innerTubeAuthClient: InnerTubeAuthClient? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     private val cache = mutableMapOf<HomeFeedTab, Pair<List<VideoItem>, String?>>()
+    private var lastCookieHash: Int = 0
+    private var lastForYouWasAuthFeed: Boolean = false
 
     init {
         viewModelScope.launch {
@@ -85,7 +89,22 @@ class HomeViewModel(
                 StartupTab.SUBSCRIPTIONS -> HomeFeedTab.SUBSCRIPTIONS
             }
             _uiState.update { it.copy(selectedTab = initialTab) }
+            lastCookieHash = settingsDataStore.googleCookie.first().hashCode()
             loadTab(initialTab, refresh = false)
+
+            // Refresh For You automatically when the user signs in or signs out
+            settingsDataStore.googleCookie
+                .distinctUntilChanged()
+                .collect { cookie ->
+                    val newHash = cookie.hashCode()
+                    if (newHash != lastCookieHash) {
+                        lastCookieHash = newHash
+                        cache.remove(HomeFeedTab.FOR_YOU)
+                        if (_uiState.value.selectedTab == HomeFeedTab.FOR_YOU) {
+                            loadTab(HomeFeedTab.FOR_YOU, refresh = true)
+                        }
+                    }
+                }
         }
     }
 
@@ -117,17 +136,38 @@ class HomeViewModel(
     fun loadMore() {
         val current = _uiState.value
         val tab = current.selectedTab
-        if (tab == HomeFeedTab.SUBSCRIPTIONS || current.isLoadingMore || current.nextPageToken == null) return
+        if (tab == HomeFeedTab.SUBSCRIPTIONS || current.isLoadingMore) return
+        val token = current.nextPageToken ?: return
+
         _uiState.update { it.copy(isLoadingMore = true) }
         viewModelScope.launch {
-            val result = if (tab == HomeFeedTab.TRENDING || tab == HomeFeedTab.FOR_YOU) {
-                youTubeRepository.getTrending(current.nextPageToken)
-            } else {
-                youTubeRepository.getCategoryFeed(tab.query.orEmpty(), current.nextPageToken)
+            val result = when {
+                tab == HomeFeedTab.FOR_YOU && lastForYouWasAuthFeed -> {
+                    val cookie = settingsDataStore.googleCookie.first()
+                    val client = innerTubeAuthClient
+                    if (cookie.isNotBlank() && client != null) {
+                        client.fetchHomeFeed(cookie, continuation = token)
+                    } else {
+                        youTubeRepository.getTrending(null)
+                    }
+                }
+                tab == HomeFeedTab.FOR_YOU -> {
+                    // Fetch more related recommendations from older history entries instead of dumping Trending
+                    loadMoreRelatedFromHistory(token)
+                }
+                tab == HomeFeedTab.TRENDING -> youTubeRepository.getTrending(token)
+                else -> youTubeRepository.getCategoryFeed(tab.query.orEmpty(), token)
             }
+
             result.onSuccess { paged ->
+                val watchedIds = libraryRepository.watchHistory.first().map { it.videoId }.toSet()
                 val existing = cache[tab]?.first.orEmpty()
-                val merged = (existing + paged.items).distinctBy { it.id }
+                val incoming = if (tab == HomeFeedTab.FOR_YOU) {
+                    paged.items.filterNot { it.id in watchedIds }
+                } else {
+                    paged.items
+                }
+                val merged = (existing + incoming).distinctBy { it.id }
                 cache[tab] = merged to paged.nextPageToken
                 _uiState.update {
                     it.copy(
@@ -140,6 +180,29 @@ class HomeViewModel(
                 _uiState.update { it.copy(isLoadingMore = false) }
             }
         }
+    }
+
+    private suspend fun loadMoreRelatedFromHistory(offsetToken: String): Result<com.lumatube.app.data.model.PagedVideos> = runCatching {
+        val offset = offsetToken.removePrefix("hist:").toIntOrNull() ?: 3
+        val history = libraryRepository.watchHistory.first()
+        val slice = history.drop(offset).take(3)
+        if (slice.isEmpty()) return@runCatching com.lumatube.app.data.model.PagedVideos(emptyList(), null)
+
+        val related = coroutineScope {
+            slice.map { item ->
+                async {
+                    youTubeRepository.getVideoDetails("https://www.youtube.com/watch?v=${item.videoId}")
+                        .getOrNull()
+                        ?.relatedVideos
+                        .orEmpty()
+                }
+            }.awaitAll().flatten()
+        }
+        val nextOffset = if (history.size > offset + 3) "hist:${offset + 3}" else null
+        com.lumatube.app.data.model.PagedVideos(
+            items = diversifyByChannel(related.distinctBy { it.id }),
+            nextPageToken = nextOffset
+        )
     }
 
     private fun filterVideos(items: List<VideoItem>): List<VideoItem> {
@@ -156,47 +219,104 @@ class HomeViewModel(
             }
     }
 
-    private suspend fun buildForYouFeed(): Result<Pair<List<VideoItem>, String?>> = runCatching {
-        val history = libraryRepository.watchHistory.first().take(6)
-        val searches = libraryRepository.searchHistory.first().take(3)
-        val subs = libraryRepository.subscriptions.first().take(3)
+    /** Prevents a single channel from dominating the For You feed. */
+    private fun diversifyByChannel(items: List<VideoItem>, maxPerChannel: Int = 2): List<VideoItem> {
+        val counts = mutableMapOf<String, Int>()
+        val primary = mutableListOf<VideoItem>()
+        val overflow = mutableListOf<VideoItem>()
+        for (item in items) {
+            val key = item.channelName.lowercase().ifBlank { item.channelUrl }
+            val c = counts.getOrDefault(key, 0)
+            if (c < maxPerChannel) {
+                counts[key] = c + 1
+                primary.add(item)
+            } else {
+                overflow.add(item)
+            }
+        }
+        return primary + overflow
+    }
 
-        val watchedIds = history.map { it.videoId }.toSet()
-        val seedQueries = buildList {
-            history.map { it.channelName }.filter { it.isNotBlank() }.distinct().take(2).forEach { add(it) }
-            searches.map { it.query }.filter { it.isNotBlank() }.forEach { add(it) }
-            subs.map { it.channelName }.filter { it.isNotBlank() }.forEach { add(it) }
-        }.distinct().take(4)
+    private suspend fun buildForYouFeed(refresh: Boolean): Result<Pair<List<VideoItem>, String?>> = runCatching {
+        val cookie = settingsDataStore.googleCookie.first()
+        val client = innerTubeAuthClient
 
-        coroutineScope {
-            val trendingDeferred = async { youTubeRepository.getTrending(null).getOrNull() }
-            val personalizedDeferred = seedQueries.map { q ->
-                async {
-                    youTubeRepository.search(q, SearchFilter.VIDEOS, null)
-                        .getOrNull()
-                        ?.videos
-                        .orEmpty()
-                        .take(8)
+        // 1. If signed in, sync latest YouTube app watch history into Room AND load real FEwhat_to_watch
+        if (cookie.isNotBlank() && client != null) {
+            runCatching {
+                val localHistory = libraryRepository.watchHistory.first()
+                if (refresh || localHistory.isEmpty()) {
+                    client.importHistoryOnly(cookie, libraryRepository)
                 }
             }
 
-            val trending = trendingDeferred.await()
-            val personalized = personalizedDeferred.awaitAll().flatten()
-                .filterNot { watchedIds.contains(it.id) }
+            val authFeed = client.fetchHomeFeed(cookie, continuation = null).getOrNull()
+            if (authFeed != null && authFeed.items.isNotEmpty()) {
+                lastForYouWasAuthFeed = true
+                return@runCatching diversifyByChannel(authFeed.items.distinctBy { it.id }, maxPerChannel = 3) to authFeed.nextPageToken
+            }
+        }
 
+        // 2. Graph-based recommendations from real watch history (including imported YouTube app history) + subscriptions
+        lastForYouWasAuthFeed = false
+        val history = libraryRepository.watchHistory.first()
+        val subs = libraryRepository.subscriptions.first()
+        val watchedIds = history.map { it.videoId }.toSet()
+
+        if (history.isEmpty() && subs.isEmpty()) {
+            val trending = youTubeRepository.getTrending(null).getOrNull()
+                ?: throw IllegalStateException("Could not load recommendations.")
+            return@runCatching trending.items to trending.nextPageToken
+        }
+
+        coroutineScope {
+            val recentSeeds = history.take(4)
+            val relatedDeferred = recentSeeds.map { entry ->
+                async {
+                    youTubeRepository.getVideoDetails("https://www.youtube.com/watch?v=${entry.videoId}")
+                        .getOrNull()
+                        ?.relatedVideos
+                        .orEmpty()
+                        .filterNot { it.isShort || it.id in watchedIds }
+                        .take(10)
+                }
+            }
+
+            val subFeedDeferred = async {
+                if (subs.isNotEmpty()) {
+                    youTubeRepository.getSubscriptionsFeed(subs.take(10).map { it.channelUrl })
+                        .getOrNull()
+                        .orEmpty()
+                        .filterNot { it.isShort || it.id in watchedIds }
+                        .take(12)
+                } else {
+                    emptyList()
+                }
+            }
+
+            val relatedAll = relatedDeferred.awaitAll().flatten()
+            val subVideos = subFeedDeferred.await()
+
+            // Interleave real related videos (~70%) and fresh subscription uploads (~30%)
             val blended = buildList {
-                val pList = personalized.distinctBy { it.id }
-                val tList = trending?.items.orEmpty()
-                val maxLen = maxOf(pList.size, tList.size)
-                for (i in 0 until maxLen) {
-                    if (i < pList.size) add(pList[i])
-                    if (i < tList.size) add(tList[i])
+                val rList = diversifyByChannel(relatedAll.distinctBy { it.id }, maxPerChannel = 2)
+                val sList = diversifyByChannel(subVideos.distinctBy { it.id }, maxPerChannel = 2)
+                var ri = 0
+                var si = 0
+                while (ri < rList.size || si < sList.size) {
+                    repeat(2) { if (ri < rList.size) add(rList[ri++]) }
+                    if (si < sList.size) add(sList[si++])
                 }
             }.distinctBy { it.id }
 
-            val finalItems = if (blended.isNotEmpty()) blended else trending?.items.orEmpty()
-            if (finalItems.isEmpty()) throw IllegalStateException("Could not load recommendations.")
-            finalItems to trending?.nextPageToken
+            if (blended.isNotEmpty()) {
+                val nextToken = if (history.size > 4) "hist:4" else null
+                blended to nextToken
+            } else {
+                val trending = youTubeRepository.getTrending(null).getOrNull()
+                    ?: throw IllegalStateException("Could not load recommendations.")
+                trending.items to trending.nextPageToken
+            }
         }
     }
 
@@ -213,7 +333,7 @@ class HomeViewModel(
         viewModelScope.launch {
             when (tab) {
                 HomeFeedTab.FOR_YOU -> {
-                    buildForYouFeed()
+                    buildForYouFeed(refresh)
                         .onSuccess { (items, token) ->
                             cache[tab] = items to token
                             if (_uiState.value.selectedTab == tab) {
@@ -332,10 +452,11 @@ class HomeViewModel(
     class Factory(
         private val youTubeRepository: YouTubeRepository,
         private val libraryRepository: LibraryRepository,
-        private val settingsDataStore: SettingsDataStore
+        private val settingsDataStore: SettingsDataStore,
+        private val innerTubeAuthClient: InnerTubeAuthClient? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            HomeViewModel(youTubeRepository, libraryRepository, settingsDataStore) as T
+            HomeViewModel(youTubeRepository, libraryRepository, settingsDataStore, innerTubeAuthClient) as T
     }
 }
