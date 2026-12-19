@@ -10,8 +10,9 @@ import java.util.Locale
 object FormatUtils {
     private val displayDateFormatter = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US)
 
-    fun formatDuration(seconds: Long): String {
-        if (seconds <= 0L) return "LIVE"
+    fun formatDuration(seconds: Long, isLive: Boolean = false): String {
+        if (isLive) return "LIVE"
+        if (seconds <= 0L) return "0:00"
         val hrs = seconds / 3600
         val mins = (seconds % 3600) / 60
         val secs = seconds % 60

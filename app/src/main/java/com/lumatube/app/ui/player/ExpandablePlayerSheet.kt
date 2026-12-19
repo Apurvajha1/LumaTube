@@ -101,6 +101,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import android.util.TypedValue
 import androidx.media3.ui.PlayerView
+import com.lumatube.app.core.common.DescriptionFormatter
 import com.lumatube.app.core.media.ShareTimestampHelper
 import com.lumatube.app.core.media.SubtitlePreset
 import coil.compose.AsyncImage
@@ -531,12 +532,18 @@ fun ExpandablePlayerSheet(
                                     }
 
                                     if (isSubscribed) {
-                                        FilledTonalButton(onClick = viewModel::toggleSubscribe) {
-                                            Text("Subscribed", maxLines = 1)
+                                        FilledTonalButton(
+                                            onClick = viewModel::toggleSubscribe,
+                                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                                        ) {
+                                            Text("Subscribed", maxLines = 1, softWrap = false)
                                         }
                                     } else {
-                                        Button(onClick = viewModel::toggleSubscribe) {
-                                            Text("Subscribe", maxLines = 1)
+                                        Button(
+                                            onClick = viewModel::toggleSubscribe,
+                                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp)
+                                        ) {
+                                            Text("Subscribe", maxLines = 1, softWrap = false)
                                         }
                                     }
                                 }
@@ -544,10 +551,11 @@ fun ExpandablePlayerSheet(
                                 Spacer(Modifier.height(14.dp))
 
                                 LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 2.dp),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    item {
+                                    item(key = "like") {
                                         val baseLikes = state.videoDetails?.likeCount ?: 0L
                                         val shownLikes = if (isLiked && baseLikes > 0L) baseLikes + 1L else baseLikes
                                         val likeLabel = if (shownLikes > 0L) FormatUtils.formatCount(shownLikes) else "Like"
@@ -958,28 +966,9 @@ fun ExpandablePlayerSheet(
     if (showDescription) {
         val rawDesc = state.videoDetails?.description?.ifBlank { "No description available." }
             ?: "Loading description..."
-        val timestamps = remember(rawDesc) {
-            Regex("\\b(?:(\\d{1,2}):)?(\\d{1,2}):(\\d{2})\\b")
-                .findAll(rawDesc)
-                .map { m ->
-                    val h = m.groupValues[1].toLongOrNull() ?: 0L
-                    val min = m.groupValues[2].toLongOrNull() ?: 0L
-                    val sec = m.groupValues[3].toLongOrNull() ?: 0L
-                    val ms = (h * 3600L + min * 60L + sec) * 1000L
-                    m.value to ms
-                }
-                .distinctBy { it.second }
-                .take(24)
-                .toList()
-        }
-        val links = remember(rawDesc) {
-            Regex("https?://\\S+")
-                .findAll(rawDesc)
-                .map { it.value.trimEnd('.', ',', ')', ']') }
-                .distinct()
-                .take(12)
-                .toList()
-        }
+        val cleanDesc = remember(rawDesc) { DescriptionFormatter.clean(rawDesc).ifBlank { rawDesc } }
+        val timestamps = remember(cleanDesc) { DescriptionFormatter.extractTimestamps(cleanDesc) }
+        val links = remember(cleanDesc) { DescriptionFormatter.extractLinks(cleanDesc) }
         ModalBottomSheet(onDismissRequest = { showDescription = false }) {
             Column(
                 modifier = Modifier
@@ -1113,7 +1102,7 @@ fun ExpandablePlayerSheet(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    text = rawDesc,
+                    text = cleanDesc,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )

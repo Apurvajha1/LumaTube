@@ -4,7 +4,7 @@
   <p><strong>100% on-device, ad-free, distraction-free Android YouTube client built with Kotlin, Jetpack Compose, Material 3 &amp; Media3.</strong></p>
 
   <p>
-    <img src="https://img.shields.io/badge/release-v1.2.0-ff2e63?style=flat-square" alt="Release v1.2.0" />
+    <img src="https://img.shields.io/badge/release-v1.2.4-ff2e63?style=flat-square" alt="Release v1.2.4" />
     <img src="https://img.shields.io/badge/Kotlin-2.0.21-7f52ff?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin" />
     <img src="https://img.shields.io/badge/Media3-1.5.1-34d399?style=flat-square" alt="Media3" />
     <img src="https://img.shields.io/badge/API-26--35-4da3ff?style=flat-square&logo=android&logoColor=white" alt="Android API 26-35" />
@@ -100,7 +100,7 @@ gradle assembleDebug
 
 ## Feature Matrix
 
-| Category | Included in `v1.2.0` |
+| Category | Included in `v1.2.4` |
 | :--- | :--- |
 | **Privacy** | 100% on-device Room + DataStore, zero Google login, zero cookies, zero Shorts |
 | **Media3 Player** | `SurfaceView` ExoPlayer, `skipSilenceEnabled`, frame stepping (`±33ms`), `EqualizerPreset`, Loudness Boost, 5 `SubtitlePreset` styles, PiP, Focus Mode |
@@ -110,7 +110,7 @@ gradle assembleDebug
 
 ## Download & Install
 
-- **Latest Release**: Download **`LumaTube-v1.2.0.apk`** from [GitHub Releases](https://github.com/Apurvajha1/LumaTube/releases/latest) (Android 8.0+, API 26–35).
+- **Latest Release**: Download **`LumaTube-v1.2.4.apk`** from [GitHub Releases](https://github.com/Apurvajha1/LumaTube/releases/latest) (Android 8.0+, API 26–35).
 - **Obtainium**: Track `https://github.com/Apurvajha1/LumaTube` for automatic APK update checks.
 
 ## Contributing & License

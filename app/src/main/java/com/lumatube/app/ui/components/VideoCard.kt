@@ -79,7 +79,7 @@ fun VideoCard(
                     .padding(8.dp)
             ) {
                 Text(
-                    text = FormatUtils.formatDuration(video.durationSeconds),
+                    text = FormatUtils.formatDuration(video.durationSeconds, isLive = video.isLive),
                     style = MaterialTheme.typography.labelSmall,
                     color = Color.White,
                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
@@ -221,7 +221,7 @@ fun CompactVideoRow(
                     .padding(4.dp)
             ) {
                 Text(
-                    text = FormatUtils.formatDuration(video.durationSeconds),
+                    text = FormatUtils.formatDuration(video.durationSeconds, isLive = video.isLive),
                     style = MaterialTheme.typography.labelSmall,
                     color = Color.White,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)

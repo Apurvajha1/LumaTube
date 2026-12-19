@@ -2,6 +2,13 @@
 
 All notable changes to **LumaTube** are documented here.
 
+## [1.2.4] — Public Release Polish
+
+### Fixed
+- **Description HTML Rendering (`DescriptionFormatter.kt`, `ExpandablePlayerSheet.kt`)**: Decodes `<br>`, HTML entities, and `<a href="...">` links via `HtmlCompat.fromHtml` before extracting clickable URLs and timestamps.
+- **`LIVE / 16:45` VOD Bug (`FormatUtils.kt`, `VideoCard.kt`)**: Added explicit `isLive` flag to `formatDuration` so VOD videos at `0:00` display `0:00` instead of `LIVE`.
+- **Subscribe Pill Clipping & Action Rail (`ExpandablePlayerSheet.kt`)**: Added horizontal `contentPadding` and `softWrap = false` to `Subscribe`/`Subscribed`, added `contentPadding` to the action rail `LazyRow`, and keyed the leading item.
+
 ## [1.2.3] — Hold-to-2× Gesture Fix
 
 ### Fixed
