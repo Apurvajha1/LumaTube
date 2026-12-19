@@ -703,7 +703,7 @@ fun AboutSettingsScreen(
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                         ) {
                             Text(
-                                text = "v1.1.0 • Release",
+                                text = "v1.1.1 • Release",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold,
@@ -722,7 +722,7 @@ fun AboutSettingsScreen(
             }
 
             item {
-                SubCard("What's New in v1.1.0") {
+                SubCard("What's New in v1.1.1") {
                     Text(
                         text = "• Fixed WebView login cookie capture (matches User-Agent & waits for onPageFinished with SID + SAPISID)\n" +
                             "• Live INNERTUBE_API_KEY & clientVersion extraction with multi-variant SAPISIDHASH / 1PHASH / 3PHASH headers\n" +
@@ -758,7 +758,7 @@ fun AboutSettingsScreen(
                             cookie.contains("__Secure-1PAPISID=") ||
                             cookie.contains("__Secure-3PAPISID=")
                         val info = buildString {
-                            appendLine("LumaTube v1.1.0 (code 10)")
+                            appendLine("LumaTube v1.1.1 (code 11)")
                             appendLine("Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
                             appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
                             appendLine("signedIn: ${accountSession.isSignedIn}")
