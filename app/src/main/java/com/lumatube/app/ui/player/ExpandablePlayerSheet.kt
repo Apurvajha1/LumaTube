@@ -571,8 +571,12 @@ fun ExpandablePlayerSheet(
                                         )
                                     }
                                     item(key = "dislike") {
-                                        val baseDislikes = rydDislikeCount ?: 0L
-                                        val shownDislikes = if (isDisliked && baseDislikes > 0L) baseDislikes + 1L else baseDislikes
+                                        var cachedDislikes by remember(video.id) { mutableStateOf(0L) }
+                                        val incomingDislikes = rydDislikeCount ?: 0L
+                                        if (incomingDislikes > 0L && incomingDislikes != cachedDislikes) {
+                                            cachedDislikes = incomingDislikes
+                                        }
+                                        val shownDislikes = if (isDisliked && cachedDislikes > 0L) cachedDislikes + 1L else cachedDislikes
                                         val dislikeLabel = if (shownDislikes > 0L) FormatUtils.formatCount(shownDislikes) else "Dislike"
                                         PlayerActionPill(
                                             icon = if (isDisliked) Icons.Rounded.ThumbDown else Icons.Rounded.ThumbDownOffAlt,

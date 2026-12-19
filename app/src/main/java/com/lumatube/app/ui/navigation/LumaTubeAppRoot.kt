@@ -212,7 +212,8 @@ fun LumaTubeAppRoot(
                                     val navItems = listOf(
                                         Triple(AppRoutes.HOME, stringResource(R.string.nav_home), Icons.Rounded.Home),
                                         Triple(AppRoutes.LIBRARY, stringResource(R.string.nav_subs), Icons.Rounded.Subscriptions),
-                                        Triple(AppRoutes.SETTINGS, stringResource(R.string.nav_library), Icons.Rounded.VideoLibrary)
+                                        Triple(AppRoutes.SEARCH, stringResource(R.string.nav_search), Icons.Rounded.Search),
+                                        Triple(AppRoutes.SETTINGS, stringResource(R.string.nav_settings), Icons.Rounded.Settings)
                                     )
                                     navItems.forEach { (route, label, icon) ->
                                         val selected = currentRoute == route

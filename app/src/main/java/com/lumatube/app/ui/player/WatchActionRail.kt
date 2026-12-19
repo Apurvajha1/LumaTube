@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -32,7 +33,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -89,7 +92,11 @@ fun WatchActionRail(
             )
         }
         item(key = "dislike") {
-            val label = if (state.dislikeCount > 0L) FormatUtils.formatCount(state.dislikeCount) else "Dislike"
+            var cachedDislikes by remember { mutableLongStateOf(0L) }
+            if (state.dislikeCount > 0L && state.dislikeCount != cachedDislikes) {
+                cachedDislikes = state.dislikeCount
+            }
+            val label = if (cachedDislikes > 0L) FormatUtils.formatCount(cachedDislikes) else "Dislike"
             GlassActionPill(
                 icon = if (state.isDisliked) Icons.Rounded.ThumbDown else Icons.Rounded.ThumbDownOffAlt,
                 label = label,
@@ -161,6 +168,7 @@ private fun GlassActionPill(
         color = bgColor,
         border = BorderStroke(1.dp, if (active) LumaPink.copy(alpha = 0.45f) else LumaGlassBorder),
         modifier = Modifier
+            .widthIn(min = 72.dp)
             .tactilePress(interactionSource)
             .clickable(
                 interactionSource = interactionSource,
