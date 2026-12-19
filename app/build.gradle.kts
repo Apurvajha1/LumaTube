@@ -14,8 +14,8 @@ android {
         applicationId = "com.lumatube.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 14
-        versionName = "1.3.5"
+        versionCode = 15
+        versionName = "1.3.6"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -48,6 +48,18 @@ android {
             val hasReleaseKey = !System.getenv("RELEASE_KEYSTORE_PATH").isNullOrBlank()
             if (hasReleaseKey) {
                 signingConfig = signingConfigs.getByName("release")
+            }
+        }
+        create("beta") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".beta"
+            isDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            ndk {
+                abiFilters += listOf("arm64-v8a")
             }
         }
         debug {
@@ -92,10 +104,10 @@ android {
         outputs.all {
             val output = this as? com.android.build.gradle.internal.api.BaseVariantOutputImpl
             if (output != null) {
-                output.outputFileName = if (variant.buildType.name == "debug") {
-                    "LumaTube-Beta-v${variant.versionName}.apk"
-                } else {
-                    "LumaTube-v${variant.versionName}.apk"
+                output.outputFileName = when (variant.buildType.name) {
+                    "beta" -> "LumaTube-Beta-v${variant.versionName}.apk"
+                    "debug" -> "LumaTube-v${variant.versionName}-debug.apk"
+                    else -> "LumaTube-v${variant.versionName}.apk"
                 }
             }
         }

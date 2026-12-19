@@ -8,6 +8,14 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
+import com.lumatube.app.ui.motion.LumaHaptics
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.animation.core.Animatable
 import com.lumatube.app.ui.motion.tactilePress
 import com.lumatube.app.ui.motion.LumaMotion
 import androidx.compose.ui.graphics.graphicsLayer
@@ -185,12 +193,35 @@ fun LumaTubeAppRoot(
     val hasActiveVideo = playerState.currentVideo != null
     val miniPlayerHeight = if (hasActiveVideo && !playerState.isExpanded) 74.dp else 0.dp
 
+    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val maxBarHidePx = remember(density) { with(density) { 112.dp.toPx() } }
+    var bottomBarVisible by remember { mutableStateOf(true) }
+    LaunchedEffect(currentRoute) { bottomBarVisible = true }
+    val bottomBarOffsetY by animateFloatAsState(
+        targetValue = if (bottomBarVisible) 0f else maxBarHidePx,
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow),
+        label = "bottom_bar_autohide"
+    )
+    val barNestedScroll = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y < -12f && bottomBarVisible) {
+                    bottomBarVisible = false
+                } else if (available.y > 12f && !bottomBarVisible) {
+                    bottomBarVisible = true
+                }
+                return Offset.Zero
+            }
+        }
+    }
+
     Surface(
         color = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.fillMaxSize()
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize().nestedScroll(barNestedScroll)) {
             Scaffold(
                 bottomBar = {
                     if (showBottomBar) {
@@ -200,20 +231,29 @@ fun LumaTubeAppRoot(
                                 enter = slideInVertically(initialOffsetY = { it }, animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow)) + fadeIn(LumaMotion.OverlayFade),
                                 exit = slideOutVertically(targetOffsetY = { it }, animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium)) + fadeOut(LumaMotion.OverlayFade)
                             ) {
-                                MiniPlayerBar(
-                                    state = playerState,
-                                    onExpand = { container.playerController.expandPlayer() },
-                                    onPlayPause = { container.playerController.togglePlayPause() },
-                                    onSkipNext = { container.playerController.playNextInQueue() },
-                                    onDismiss = { container.playerController.dismissPlayer() }
-                                )
+                                Column {
+                                    MiniPlayerBar(
+                                        state = playerState,
+                                        onExpand = { container.playerController.expandPlayer() },
+                                        onPlayPause = { container.playerController.togglePlayPause() },
+                                        onSkipNext = { container.playerController.playNextInQueue() },
+                                        onDismiss = { container.playerController.dismissPlayer() },
+                                        progressProvider = {
+                                            val d = playerState.durationMs
+                                            if (d > 0L) (playerState.positionMs.toFloat() / d.toFloat()).coerceIn(0f, 1f) else 0f
+                                        }
+                                    )
+                                    Spacer(Modifier.height(8.dp))
+                                }
                             }
 
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .graphicsLayer { translationY = bottomBarOffsetY }
                                     .navigationBarsPadding()
-                                    .padding(horizontal = 24.dp, vertical = 12.dp)
+                                    .padding(horizontal = 24.dp)
+                                    .padding(bottom = 12.dp)
                                     .lumaGlass(shape = RoundedCornerShape(32.dp), tokens = LumaTokens.Amoled)
                             ) {
                                 Row(
@@ -235,14 +275,18 @@ fun LumaTubeAppRoot(
                                         val itemInteraction = remember { MutableInteractionSource() }
                                         val pillColor by animateColorAsState(
                                             targetValue = if (selected) LumaPink.copy(alpha = 0.18f) else Color.Transparent,
-                                            animationSpec = androidx.compose.animation.core.tween(240),
+                                            animationSpec = androidx.compose.animation.core.tween(220),
                                             label = "nav_pill_$route"
                                         )
-                                        val iconScale by animateFloatAsState(
-                                            targetValue = if (selected) 1.12f else 1.0f,
-                                            animationSpec = LumaMotion.ExpressiveBounce,
-                                            label = "nav_scale_$route"
-                                        )
+                                        val iconPop = remember { Animatable(1f) }
+                                        LaunchedEffect(selected) {
+                                            if (selected) {
+                                                iconPop.snapTo(1f)
+                                                iconPop.animateTo(1.12f, animationSpec = spring(dampingRatio = 0.68f, stiffness = Spring.StiffnessMedium))
+                                                iconPop.animateTo(1f, animationSpec = spring(dampingRatio = 0.68f, stiffness = Spring.StiffnessMedium))
+                                            }
+                                        }
+                                        val iconScale = iconPop.value
                                         val iconTint by animateColorAsState(
                                             targetValue = if (selected) LumaPink else LumaTextMuted,
                                             animationSpec = androidx.compose.animation.core.tween(200),
@@ -259,6 +303,7 @@ fun LumaTubeAppRoot(
                                                     interactionSource = itemInteraction,
                                                     indication = null
                                                 ) {
+                                                    LumaHaptics.actionPulse(haptic)
                                                     navController.navigate(route) {
                                                         popUpTo(AppRoutes.HOME) { saveState = true }
                                                         launchSingleTop = true
@@ -336,7 +381,12 @@ fun LumaTubeAppRoot(
                             onChannelClick = { url -> navController.navigate(AppRoutes.channel(url)) },
                             onSearchClick = { navController.navigate(AppRoutes.SEARCH) },
                             onVideoMenuClick = { video -> menuVideo = video },
-                            bottomPadding = innerPadding.calculateBottomPadding()
+                            bottomPadding = innerPadding.calculateBottomPadding(),
+                            onSettingsClick = { navController.navigate(AppRoutes.SETTINGS) },
+                            onAddToQueue = { video -> container.playerController.addToQueue(video) },
+                            onToggleWatchLater = { video ->
+                                scope.launch { container.libraryRepository.toggleWatchLater(video, currentlySaved = false) }
+                            }
                         )
                     }
 

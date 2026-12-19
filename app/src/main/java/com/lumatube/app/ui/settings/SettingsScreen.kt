@@ -37,6 +37,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import com.lumatube.app.core.media.NativeDspBridge
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import com.lumatube.app.ui.motion.tactilePress
@@ -65,7 +69,9 @@ private data class SettingsEntry(
     val title: String,
     val subtitle: String,
     val keywords: String,
-    val route: String
+    val route: String,
+    val accent: Color,
+    val badge: String? = null
 )
 
 private fun connectedShape(index: Int, count: Int): Shape = when {
@@ -88,6 +94,9 @@ fun SettingsScreen(
 ) {
     var searchQuery by remember { mutableStateOf("") }
 
+    val dspBadge = remember { if (NativeDspBridge.isAvailable) "C++ DSP On" else "Kotlin DSP" }
+    val qualityBadge = appSettings.wifiQuality.label
+
     val appearanceEntries = remember {
         listOf(
             SettingsEntry(
@@ -95,45 +104,53 @@ fun SettingsScreen(
                 title = "Appearance & Language",
                 subtitle = "Themes, card density and app language",
                 keywords = "theme amoled dark light dynamic color font language hindi spanish english",
-                route = AppRoutes.SETTINGS_APPEARANCE
+                route = AppRoutes.SETTINGS_APPEARANCE,
+                accent = Color(0xFFB388FF)
             )
         )
     }
 
-    val playbackEntries = remember {
+    val playbackEntries = remember(dspBadge, qualityBadge) {
         listOf(
             SettingsEntry(
                 icon = Icons.Rounded.PlayArrow,
                 title = "Player & Gestures",
                 subtitle = "Quality, speed, subtitles and PiP",
-                keywords = "video player speed pitch subtitle cc caption equalizer loudness pip gesture",
-                route = AppRoutes.SETTINGS_PLAYER
+                keywords = "video player speed pitch subtitle cc caption equalizer loudness pip gesture dsp",
+                route = AppRoutes.SETTINGS_PLAYER,
+                accent = Color(0xFFFF2E63),
+                badge = qualityBadge
             ),
             SettingsEntry(
                 icon = Icons.Rounded.Tune,
                 title = "Content & Privacy",
                 subtitle = "SponsorBlock, DeArrow and mute filters",
                 keywords = "sponsorblock dearrow focus mute keyword channel privacy filter",
-                route = AppRoutes.SETTINGS_CONTENT
+                route = AppRoutes.SETTINGS_CONTENT,
+                accent = Color(0xFF2ED573),
+                badge = if (appSettings.sponsorBlockEnabled) "SB On" else null
             )
         )
     }
 
-    val dataEntries = remember {
+    val dataEntries = remember(dspBadge) {
         listOf(
             SettingsEntry(
                 icon = Icons.Rounded.Storage,
                 title = "Backup & Data",
                 subtitle = "Takeout CSV, JSON export and history",
                 keywords = "backup restore export import csv json takeout history storage cache",
-                route = AppRoutes.SETTINGS_BACKUP
+                route = AppRoutes.SETTINGS_BACKUP,
+                accent = Color(0xFF4DA3FF)
             ),
             SettingsEntry(
                 icon = Icons.Rounded.Info,
                 title = "About LumaTube",
-                subtitle = "Version 1.3.5 Beta, changelog and updates",
-                keywords = "about version update github changelog debug privacy",
-                route = AppRoutes.SETTINGS_ABOUT
+                subtitle = "Version 1.3.6 Beta, changelog and updates",
+                keywords = "about version update github changelog debug privacy dsp",
+                route = AppRoutes.SETTINGS_ABOUT,
+                accent = Color(0xFFFF9F43),
+                badge = dspBadge
             )
         )
     }
@@ -143,19 +160,22 @@ fun SettingsScreen(
         it.title.lowercase().contains(q) || it.subtitle.lowercase().contains(q) || it.keywords.contains(q)
     }
 
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
+            LargeTopAppBar(
                 title = {
                     Text(
                         text = "Settings",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Bold
                     )
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                scrollBehavior = scrollBehavior,
+                colors = TopAppBarDefaults.largeTopAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background
                 )
             )
         }
@@ -332,12 +352,20 @@ private fun CleanSettingsGroup(
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 15.dp)
                 ) {
-                    Icon(
-                        imageVector = entry.icon,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(22.dp)
-                    )
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(entry.accent.copy(alpha = 0.16f))
+                    ) {
+                        Icon(
+                            imageVector = entry.icon,
+                            contentDescription = null,
+                            tint = entry.accent,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
                     Spacer(Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -356,6 +384,22 @@ private fun CleanSettingsGroup(
                         )
                     }
                     Spacer(Modifier.width(8.dp))
+                    entry.badge?.let { badgeText ->
+                        Surface(
+                            shape = CircleShape,
+                            color = entry.accent.copy(alpha = 0.14f)
+                        ) {
+                            Text(
+                                text = badgeText,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = entry.accent,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                        Spacer(Modifier.width(6.dp))
+                    }
                     Icon(
                         imageVector = Icons.Rounded.ChevronRight,
                         contentDescription = null,

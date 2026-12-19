@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.3.6-beta] — 2026-12-19
+
+### Changed
+- **Non-Debug Beta Builds (`app/build.gradle.kts`, `.github/workflows/build.yml`):** Added R8-minified, non-debug **`beta` buildType** (`applicationIdSuffix = ".beta"`, `isDebuggable = false`, `arm64-v8a` only, launcher label `LumaTube Beta`), emitting **`LumaTube-Beta-v1.3.6.apk`** and publishing automatically as a **Pre-release** under the Releases tab on `Apurvajha1/LumaTube-Beta`.
+- **UI Pass 1 — Floating Glass Chrome & Mini-Player (`LumaTubeAppRoot.kt`, `MiniPlayerBar.kt`):** `64.dp` floating glass pill bar with scroll auto-hide, `1.0f → 1.12f → 1.0f` icon pop + haptics; docked `8.dp`-hovering Mini-Player with `48.dp` thumb, `basicMarquee()` title, squircle Play/Pause button, `drawWithContent` progress hairline, and drag-up/swipe-dismiss.
+- **UI Pass 2 — Home Editorial Overhaul (`HomeScreen.kt`):** Frosted Search/Settings header pills, Intent Mode chips (*All • Quick (<10m) • Learn • Deep Dive • Live*), Featured Hero Card with ambient glow & Watch Later pill, swipe-to-queue with Undo Snackbar, and shared shimmer skeletons.
+- **UI Pass 3 — Watch Screen & Controls (`PlayerControlsOverlay.kt`, `ExpandablePlayerSheet.kt`):** `300ms` delayed buffering spinner, `22.dp` squircle Play/Pause morph, animated `SubtitleView` margin sync, tactile `0.96f` action pills, and `28.dp`-rounded AMOLED bottom sheets.
+- **UI Pass 4 — Subscriptions (`LibraryScreen.kt`):** `56.dp` circular creator avatar strip with `1.06f` selected ring & long-press menu, group pills (*All • Tech • Study • Favorites*), and glass empty state card with Import Subscriptions pill.
+- **UI Pass 5 — Library (`LibraryScreen.kt`):** 2×2 connected Bento Quick Grid (`20.dp` outer / `8.dp` inner, live Watch Later queued runtime) and overlapping stacked thumbnail previews on Playlist cards.
+- **UI Pass 6 — Settings (`SettingsScreen.kt`):** Collapsible `LargeTopAppBar`, `40.dp` tinted squircle icon badges, and live `C++ DSP On` / `Kotlin DSP` status pill.
+- **Version:** Bumped to `v1.3.6` (`versionCode = 15`).
+
 ## [1.3.5] — 2026-12-19
 
 ### Added

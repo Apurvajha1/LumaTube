@@ -1,18 +1,15 @@
 package com.lumatube.app.ui.player
 
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -38,23 +35,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import com.lumatube.app.ui.motion.LumaMotion
-import com.lumatube.app.ui.motion.LumaHaptics
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.lumatube.app.player.ActivePlayerState
+import com.lumatube.app.ui.motion.LumaHaptics
+import com.lumatube.app.ui.motion.LumaMotion
+import com.lumatube.app.ui.theme.LumaPink
+import com.lumatube.app.ui.theme.LumaTokens
+import com.lumatube.app.ui.theme.lumaGlass
 import kotlin.math.abs
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MiniPlayerBar(
     state: ActivePlayerState,
@@ -62,6 +64,10 @@ fun MiniPlayerBar(
     onPlayPause: () -> Unit,
     onSkipNext: () -> Unit,
     onDismiss: () -> Unit,
+    progressProvider: () -> Float = {
+        if (state.durationMs > 0L) (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f) else 0f
+    },
+    accentTint: Color = LumaPink,
     modifier: Modifier = Modifier
 ) {
     val video = state.currentVideo ?: return
@@ -80,39 +86,43 @@ fun MiniPlayerBar(
         label = "mini_y"
     )
 
-    val progress = if (state.durationMs > 0L) {
-        (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f)
-    } else 0f
+    val cardShape = RoundedCornerShape(22.dp)
 
-    Surface(
-        shape = RoundedCornerShape(22.dp),
-        tonalElevation = 8.dp,
-        shadowElevation = 14.dp,
-        color = Color(0xE60B0B11),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .padding(horizontal = 12.dp)
             .graphicsLayer {
                 translationX = animX
                 translationY = animY
-                alpha = (1f - (abs(animX) / 600f)).coerceIn(0.35f, 1f)
+                val dismissFade = (1f - (abs(animX) / 560f) - (rawDragY.coerceAtLeast(0f) / 360f))
+                alpha = dismissFade.coerceIn(0.32f, 1f)
             }
             .pointerInput(Unit) {
                 detectDragGestures(
                     onDrag = { change, dragAmount ->
                         change.consume()
-                        if (abs(dragAmount.y) > abs(dragAmount.x) && (rawDragY + dragAmount.y) < 0f) {
+                        if (abs(dragAmount.y) > abs(dragAmount.x)) {
                             val nextY = rawDragY + dragAmount.y
-                            rawDragY = (if (nextY < -140f) -140f + (nextY + 140f) * 0.45f else nextY).coerceIn(-240f, 0f)
+                            rawDragY = when {
+                                nextY < -140f -> -140f + (nextY + 140f) * 0.45f
+                                nextY > 140f -> 140f + (nextY - 140f) * 0.45f
+                                else -> nextY
+                            }.coerceIn(-220f, 220f)
                         } else {
                             rawDragX += dragAmount.x
                         }
                     },
                     onDragEnd = {
                         when {
-                            rawDragY < -90f -> { LumaHaptics.actionPulse(haptic); onExpand() }
-                            abs(rawDragX) > 200f -> { LumaHaptics.actionPulse(haptic); onDismiss() }
+                            rawDragY < -85f -> {
+                                LumaHaptics.actionPulse(haptic)
+                                onExpand()
+                            }
+                            rawDragY > 85f || abs(rawDragX) > 190f -> {
+                                LumaHaptics.actionPulse(haptic)
+                                onDismiss()
+                            }
                         }
                         rawDragX = 0f
                         rawDragY = 0f
@@ -123,90 +133,127 @@ fun MiniPlayerBar(
                     }
                 )
             }
-            .clip(RoundedCornerShape(18.dp))
+            .lumaGlass(shape = cardShape, tokens = LumaTokens.Amoled)
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(accentTint.copy(alpha = 0.16f), Color.Transparent),
+                    center = Offset(120f, 80f),
+                    radius = 380f
+                )
+            )
+            .drawWithContent {
+                drawContent()
+                val p = progressProvider().coerceIn(0f, 1f)
+                val barHeight = 2.dp.toPx()
+                val y = size.height - barHeight
+                drawRect(
+                    color = Color.White.copy(alpha = 0.10f),
+                    topLeft = Offset(0f, y),
+                    size = Size(size.width, barHeight)
+                )
+                if (p > 0f) {
+                    drawRect(
+                        brush = Brush.horizontalGradient(listOf(Color(0xFFFF2E63), Color(0xFFFF7B3D))),
+                        topLeft = Offset(0f, y),
+                        size = Size(size.width * p, barHeight)
+                    )
+                }
+            }
             .clickable(onClick = onExpand)
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(64.dp)
+                .padding(start = 8.dp, end = 6.dp, top = 8.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AsyncImage(
+                model = video.thumbnailUrl,
+                contentDescription = video.title,
+                contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(60.dp)
-                    .padding(start = 6.dp, end = 4.dp, top = 6.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                AsyncImage(
-                    model = video.thumbnailUrl,
-                    contentDescription = video.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .aspectRatio(16f / 9f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            )
+
+            Spacer(Modifier.width(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = video.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFFF5F5F7),
+                    maxLines = 1,
+                    modifier = Modifier.basicMarquee()
                 )
+                Text(
+                    text = if (state.audioOnlyMode) "Audio only • ${video.channelName}" else video.channelName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFF9E9EA8),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
 
-                Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(8.dp))
 
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = video.title,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = if (state.audioOnlyMode) "Audio only • ${video.channelName}" else video.channelName,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+            if (state.isLoadingStream || state.isBuffering) {
+                Box(
+                    modifier = Modifier.size(40.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
-
-                if (state.isLoadingStream || state.isBuffering) {
-                    Box(
-                        modifier = Modifier.size(40.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(
-                            strokeWidth = 2.dp,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                } else {
-                    IconButton(onClick = onPlayPause, modifier = Modifier.size(38.dp)) {
+            } else {
+                Surface(
+                    onClick = {
+                        LumaHaptics.actionPulse(haptic)
+                        onPlayPause()
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color.White.copy(alpha = 0.14f),
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                            contentDescription = if (state.isPlaying) "Pause" else "Play"
+                            contentDescription = if (state.isPlaying) "Pause" else "Play",
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp)
                         )
                     }
-                }
-
-                IconButton(onClick = onSkipNext, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Rounded.SkipNext, contentDescription = "Next")
-                }
-
-                IconButton(onClick = onDismiss, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Dismiss")
                 }
             }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.5.dp)
-                    .drawWithContent {
-                        drawRect(color = Color.White.copy(alpha = 0.14f))
-                        if (progress > 0f) {
-                            drawRect(
-                                brush = Brush.horizontalGradient(listOf(Color(0xFFFF2E63), Color(0xFFFF7B3D))),
-                                topLeft = Offset.Zero,
-                                size = Size(size.width * progress, size.height)
-                            )
-                        }
-                    }
-            )
+            IconButton(onClick = onSkipNext, modifier = Modifier.size(34.dp)) {
+                Icon(
+                    imageVector = Icons.Rounded.SkipNext,
+                    contentDescription = "Next",
+                    tint = Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+
+            IconButton(
+                onClick = {
+                    LumaHaptics.actionPulse(haptic)
+                    onDismiss()
+                },
+                modifier = Modifier.size(34.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = "Dismiss",
+                    tint = Color.White.copy(alpha = 0.72f),
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         }
     }
 }

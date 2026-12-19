@@ -22,9 +22,11 @@ import androidx.compose.material.icons.rounded.ThumbUpOffAlt
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.draw.scale
+import com.lumatube.app.ui.motion.tactilePress
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -159,6 +161,12 @@ fun ExpandablePlayerSheet(
     var showQueueSheet by remember { mutableStateOf(false) }
     var showPlayerToolsSheet by remember { mutableStateOf(false) }
     var showAudioTrackDialog by remember { mutableStateOf(false) }
+    var overlayControlsVisible by remember { mutableStateOf(true) }
+    val captionBottomFraction by animateFloatAsState(
+        targetValue = if (overlayControlsVisible) 0.18f else 0.07f,
+        animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
+        label = "caption_bottom_margin"
+    )
     var isControlsLocked by remember { mutableStateOf(false) }
     var isLooping by remember { mutableStateOf(false) }
     var sleepTimerMinutes by remember { mutableIntStateOf(0) }
@@ -297,7 +305,7 @@ fun ExpandablePlayerSheet(
                                 view.subtitleView?.apply {
                                     setStyle(preset.toCaptionStyle())
                                     setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, preset.fontSizeSp)
-                                    setBottomPaddingFraction(0.10f)
+                                    setBottomPaddingFraction(captionBottomFraction)
                                 }
                             },
                             modifier = Modifier.fillMaxSize()
@@ -340,7 +348,8 @@ fun ExpandablePlayerSheet(
                             onOpenSpeed = { showSpeedDialog = true },
                             onOpenSubtitles = { showSubtitlesDialog = true },
                             onToggleAudioOnly = { viewModel.toggleAudioOnly() },
-                            onOpenPlayerTools = { showPlayerToolsSheet = true }
+                            onOpenPlayerTools = { showPlayerToolsSheet = true },
+                            onControlsVisibilityChanged = { overlayControlsVisible = it }
                         )
                     }
 
@@ -910,7 +919,11 @@ fun ExpandablePlayerSheet(
         val cleanDesc = remember(rawDesc) { DescriptionFormatter.clean(rawDesc).ifBlank { rawDesc } }
         val timestamps = remember(cleanDesc) { DescriptionFormatter.extractTimestamps(cleanDesc) }
         val links = remember(cleanDesc) { DescriptionFormatter.extractLinks(cleanDesc) }
-        ModalBottomSheet(onDismissRequest = { showDescription = false }) {
+        ModalBottomSheet(
+            onDismissRequest = { showDescription = false },
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            containerColor = Color(0xFF101015)
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1052,7 +1065,11 @@ fun ExpandablePlayerSheet(
     }
 
     if (showQueueSheet) {
-        ModalBottomSheet(onDismissRequest = { showQueueSheet = false }) {
+        ModalBottomSheet(
+            onDismissRequest = { showQueueSheet = false },
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            containerColor = Color(0xFF101015)
+        ) {
             Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
                 Text(
                     text = "Up Next Queue (${state.queue.size})",
@@ -1090,7 +1107,11 @@ fun ExpandablePlayerSheet(
                 "Start: ${FormatUtils.formatDuration((state.abRepeatStartMs ?: 0L) / 1000L)}"
             else -> "Loop a section of the video"
         }
-        ModalBottomSheet(onDismissRequest = { showPlayerToolsSheet = false }) {
+        ModalBottomSheet(
+            onDismissRequest = { showPlayerToolsSheet = false },
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            containerColor = Color(0xFF101015)
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1239,7 +1260,11 @@ fun ExpandablePlayerSheet(
     if (showAudioTrackDialog) {
         val tracks = state.videoDetails?.audioStreams.orEmpty()
         val selectedTrack = state.selectedAudioTrack ?: tracks.firstOrNull()
-        ModalBottomSheet(onDismissRequest = { showAudioTrackDialog = false }) {
+        ModalBottomSheet(
+            onDismissRequest = { showAudioTrackDialog = false },
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            containerColor = Color(0xFF101015)
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1409,11 +1434,13 @@ private fun PlayerActionPill(
 ) {
     val bgColor = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
     val contentColor = if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+    val pillInteraction = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
+        interactionSource = pillInteraction,
         shape = RoundedCornerShape(20.dp),
         color = bgColor,
-        modifier = modifier
+        modifier = modifier.tactilePress(pillInteraction, pressedScale = 0.96f)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,

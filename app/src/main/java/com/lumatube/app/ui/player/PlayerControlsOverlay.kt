@@ -111,6 +111,7 @@ fun PlayerControlsOverlay(
     onOpenSubtitles: () -> Unit,
     onToggleAudioOnly: () -> Unit,
     onOpenPlayerTools: () -> Unit = {},
+    onControlsVisibilityChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -127,6 +128,22 @@ fun PlayerControlsOverlay(
     var isHolding2x by remember { mutableStateOf(false) }
     val latestIsPlaying by rememberUpdatedState(state.isPlaying)
     val latestOnLongPress2x by rememberUpdatedState(onLongPress2xChanged)
+
+    LaunchedEffect(controlsVisible, isControlsLocked) {
+        onControlsVisibilityChanged(controlsVisible && !isControlsLocked)
+    }
+
+    var showBuffering by remember { mutableStateOf(false) }
+    LaunchedEffect(state.isBuffering, state.isLoadingStream) {
+        if (state.isLoadingStream) {
+            showBuffering = true
+        } else if (state.isBuffering) {
+            delay(300L)
+            showBuffering = true
+        } else {
+            showBuffering = false
+        }
+    }
 
     LaunchedEffect(controlsVisible, state.isPlaying, isControlsLocked) {
         if (controlsVisible && state.isPlaying && !isControlsLocked) {
@@ -257,7 +274,7 @@ fun PlayerControlsOverlay(
                 }
             }
     ) {
-        if (state.isLoadingStream || state.isBuffering) {
+        if (showBuffering) {
             CircularProgressIndicator(
                 color = Color.White,
                 modifier = Modifier
@@ -467,7 +484,7 @@ fun PlayerControlsOverlay(
                     }
 
                     val playCorner by animateDpAsState(
-                        targetValue = if (state.isPlaying) 20.dp else 32.dp,
+                        targetValue = if (state.isPlaying) 22.dp else 32.dp,
                         animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = androidx.compose.animation.core.Spring.StiffnessMedium),
                         label = "play_squircle_corner"
                     )

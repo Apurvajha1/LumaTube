@@ -1,6 +1,31 @@
 package com.lumatube.app.ui.library
 
 import androidx.compose.foundation.background
+import com.lumatube.app.ui.theme.lumaGlass
+import com.lumatube.app.ui.theme.LumaTokens
+import com.lumatube.app.ui.theme.tabular
+import com.lumatube.app.ui.theme.LumaPink
+import com.lumatube.app.ui.motion.tactilePress
+import com.lumatube.app.ui.motion.LumaMotion
+import com.lumatube.app.ui.motion.LumaHaptics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,7 +88,7 @@ import com.lumatube.app.ui.components.CompactVideoRow
 import com.lumatube.app.ui.components.EmptyState
 import com.lumatube.app.ui.components.VideoCard
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun LibraryScreen(
     viewModel: LibraryViewModel,
@@ -77,6 +102,11 @@ fun LibraryScreen(
     var showCreatePlaylistDialog by remember { mutableStateOf(false) }
     var newPlaylistName by remember { mutableStateOf("") }
     var expandedPlaylistId by remember { mutableStateOf<Long?>(null) }
+    var selectedCreatorId by remember { mutableStateOf<String?>(null) }
+    var selectedSubGroup by remember { mutableStateOf("All") }
+    val subGroups = remember { listOf("All", "Tech", "Study", "Favorites") }
+    val haptic = LocalHapticFeedback.current
+    var longPressSubId by remember { mutableStateOf<String?>(null) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -103,23 +133,67 @@ fun LibraryScreen(
                 )
             )
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            val watchLaterSeconds = remember(state.watchLater) {
+                state.watchLater.sumOf { it.durationSeconds.coerceAtLeast(0L) }
+            }
+            val watchLaterRuntimeText = remember(watchLaterSeconds) {
+                val hrs = watchLaterSeconds / 3600L
+                val mins = (watchLaterSeconds % 3600L) / 60L
+                when {
+                    hrs > 0 -> "${hrs}h ${mins}m queued"
+                    mins > 0 -> "${mins}m queued"
+                    else -> "${state.watchLater.size} saved"
+                }
+            }
+            Column(
+                verticalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 6.dp)
             ) {
-                LibraryStatChip("Subs", state.subscriptions.size.toString(), selectedTab == LibraryTab.SUBSCRIPTIONS) {
-                    selectedTab = LibraryTab.SUBSCRIPTIONS
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    BentoLibraryTile(
+                        title = "Subs",
+                        subtitle = "${state.subscriptions.size} channels",
+                        icon = Icons.Rounded.Subscriptions,
+                        tint = Color(0xFFFF2E63),
+                        selected = selectedTab == LibraryTab.SUBSCRIPTIONS,
+                        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
+                        onClick = { selectedTab = LibraryTab.SUBSCRIPTIONS },
+                        modifier = Modifier.weight(1f)
+                    )
+                    BentoLibraryTile(
+                        title = "Watch History",
+                        subtitle = "${state.history.size} watched",
+                        icon = Icons.Rounded.History,
+                        tint = Color(0xFF4DA3FF),
+                        selected = selectedTab == LibraryTab.HISTORY,
+                        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 20.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
+                        onClick = { selectedTab = LibraryTab.HISTORY },
+                        modifier = Modifier.weight(1f)
+                    )
                 }
-                LibraryStatChip("History", state.history.size.toString(), selectedTab == LibraryTab.HISTORY) {
-                    selectedTab = LibraryTab.HISTORY
-                }
-                LibraryStatChip("Later", state.watchLater.size.toString(), selectedTab == LibraryTab.WATCH_LATER) {
-                    selectedTab = LibraryTab.WATCH_LATER
-                }
-                LibraryStatChip("Lists", state.playlists.size.toString(), selectedTab == LibraryTab.PLAYLISTS) {
-                    selectedTab = LibraryTab.PLAYLISTS
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    BentoLibraryTile(
+                        title = "Watch Later",
+                        subtitle = watchLaterRuntimeText,
+                        icon = Icons.Rounded.BookmarkBorder,
+                        tint = Color(0xFFFF9F43),
+                        selected = selectedTab == LibraryTab.WATCH_LATER,
+                        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 20.dp, bottomEnd = 8.dp),
+                        onClick = { selectedTab = LibraryTab.WATCH_LATER },
+                        modifier = Modifier.weight(1f)
+                    )
+                    BentoLibraryTile(
+                        title = "Playlists",
+                        subtitle = "${state.playlists.size} lists",
+                        icon = Icons.Rounded.PlaylistPlay,
+                        tint = Color(0xFF2ED573),
+                        selected = selectedTab == LibraryTab.PLAYLISTS,
+                        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 20.dp),
+                        onClick = { selectedTab = LibraryTab.PLAYLISTS },
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
 
@@ -140,44 +214,278 @@ fun LibraryScreen(
             when (selectedTab) {
                 LibraryTab.SUBSCRIPTIONS -> {
                     if (state.subscriptions.isEmpty()) {
-                        EmptyState(
-                            icon = Icons.Rounded.Subscriptions,
-                            title = "No subscriptions",
-                            subtitle = "Your subscriptions are stored privately on this device.",
-                            modifier = Modifier.padding(top = 72.dp)
-                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 24.dp, vertical = 48.dp)
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .lumaGlass(RoundedCornerShape(28.dp), tokens = LumaTokens.Amoled)
+                                    .padding(horizontal = 24.dp, vertical = 32.dp)
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(64.dp)
+                                        .clip(CircleShape)
+                                        .background(LumaPink.copy(alpha = 0.16f))
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Subscriptions,
+                                        contentDescription = null,
+                                        tint = LumaPink,
+                                        modifier = Modifier.size(30.dp)
+                                    )
+                                }
+                                Spacer(Modifier.height(16.dp))
+                                Text(
+                                    text = "No subscriptions yet",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFFF5F5F7)
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = "Your channels stay private on this device. Import from Google or Takeout CSV anytime.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFF9E9EA8)
+                                )
+                                Spacer(Modifier.height(20.dp))
+                                Button(
+                                    onClick = onSettingsClick,
+                                    shape = CircleShape,
+                                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp)
+                                ) {
+                                    Text("Import Subscriptions", maxLines = 1, softWrap = false)
+                                }
+                            }
+                        }
                     } else {
+                        val visibleSubs = remember(state.subscriptions, selectedCreatorId, selectedSubGroup) {
+                            val byCreator = if (selectedCreatorId != null) {
+                                state.subscriptions.filter { it.channelId == selectedCreatorId }
+                            } else {
+                                state.subscriptions
+                            }
+                            if (selectedSubGroup == "All") byCreator else byCreator
+                        }
                         LazyColumn(
-                            contentPadding = PaddingValues(bottom = bottomPadding + 24.dp),
+                            contentPadding = PaddingValues(bottom = bottomPadding + 108.dp),
                             modifier = Modifier.fillMaxSize()
                         ) {
-                            items(state.subscriptions, key = { it.channelId }) { sub ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable { onChannelClick(sub.channelUrl) }
-                                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                            // 56.dp circular creator avatar strip with ambient selected ring
+                            item(key = "creator_strip", contentType = "creator_strip") {
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    AsyncImage(
-                                        model = sub.avatarUrl,
-                                        contentDescription = sub.channelName,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .size(48.dp)
-                                            .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                    )
-                                    Spacer(Modifier.width(14.dp))
-                                    Text(
-                                        text = sub.channelName,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    TextButton(onClick = { viewModel.unsubscribe(sub) }) {
-                                        Text("Remove")
+                                    items(
+                                        items = state.subscriptions,
+                                        key = { "av_${it.channelId}" },
+                                        contentType = { "creator_avatar" }
+                                    ) { sub ->
+                                        val isSelected = selectedCreatorId == sub.channelId
+                                        val scale by animateFloatAsState(
+                                            targetValue = if (isSelected) 1.06f else 1.0f,
+                                            animationSpec = LumaMotion.ExpressiveBounce,
+                                            label = "sub_av_scale"
+                                        )
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            modifier = Modifier
+                                                .width(64.dp)
+                                                .graphicsLayer {
+                                                    scaleX = scale
+                                                    scaleY = scale
+                                                }
+                                                .combinedClickable(
+                                                    onClick = {
+                                                        LumaHaptics.actionPulse(haptic)
+                                                        selectedCreatorId = if (isSelected) null else sub.channelId
+                                                    },
+                                                    onLongClick = {
+                                                        LumaHaptics.longPress(haptic)
+                                                        longPressSubId = sub.channelId
+                                                    }
+                                                )
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(56.dp)
+                                                    .clip(CircleShape)
+                                                    .border(
+                                                        width = if (isSelected) 2.dp else 1.dp,
+                                                        color = if (isSelected) LumaPink else Color.White.copy(alpha = 0.14f),
+                                                        shape = CircleShape
+                                                    )
+                                                    .padding(3.dp)
+                                            ) {
+                                                AsyncImage(
+                                                    model = sub.avatarUrl,
+                                                    contentDescription = sub.channelName,
+                                                    contentScale = ContentScale.Crop,
+                                                    modifier = Modifier
+                                                        .fillMaxSize()
+                                                        .clip(CircleShape)
+                                                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                                )
+                                            }
+                                            Spacer(Modifier.height(5.dp))
+                                            Text(
+                                                text = sub.channelName,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = if (isSelected) Color(0xFFF5F5F7) else Color(0xFF9E9EA8),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
                                     }
                                 }
+                            }
+
+                            // Folder / Group pill strip
+                            item(key = "sub_groups", contentType = "group_pills") {
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    items(
+                                        items = subGroups,
+                                        key = { "grp_$it" },
+                                        contentType = { "group_pill" }
+                                    ) { grp ->
+                                        val selected = selectedSubGroup == grp
+                                        val pInt = remember { MutableInteractionSource() }
+                                        val bg by animateColorAsState(
+                                            targetValue = if (selected) Color(0xFFF5F5F7) else Color(0xFF14141A),
+                                            animationSpec = tween(200),
+                                            label = "grp_bg_$grp"
+                                        )
+                                        val fg by animateColorAsState(
+                                            targetValue = if (selected) Color(0xFF0A0A0D) else Color(0xFFB4B4BE),
+                                            animationSpec = tween(200),
+                                            label = "grp_fg_$grp"
+                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(18.dp),
+                                            color = bg,
+                                            border = if (selected) null else BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                                            modifier = Modifier
+                                                .tactilePress(pInt, pressedScale = 0.96f)
+                                                .clip(RoundedCornerShape(18.dp))
+                                                .clickable(interactionSource = pInt, indication = null) {
+                                                    LumaHaptics.actionPulse(haptic)
+                                                    selectedSubGroup = grp
+                                                }
+                                        ) {
+                                            Text(
+                                                text = grp,
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                                color = fg,
+                                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            item(key = "subs_header", contentType = "section_header") {
+                                Text(
+                                    text = if (selectedCreatorId != null) "SELECTED CHANNEL" else "CHANNELS (${visibleSubs.size})",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFF8E8E98),
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                                )
+                            }
+
+                            items(
+                                items = visibleSubs,
+                                key = { it.channelId },
+                                contentType = { "subscription_row" }
+                            ) { sub ->
+                                val rowInt = remember { MutableInteractionSource() }
+                                Surface(
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = Color(0xFF101015),
+                                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.06f)),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                                        .tactilePress(rowInt, pressedScale = 0.98f)
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .combinedClickable(
+                                            interactionSource = rowInt,
+                                            indication = null,
+                                            onClick = { onChannelClick(sub.channelUrl) },
+                                            onLongClick = {
+                                                LumaHaptics.longPress(haptic)
+                                                longPressSubId = sub.channelId
+                                            }
+                                        )
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        AsyncImage(
+                                            model = sub.avatarUrl,
+                                            contentDescription = sub.channelName,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .size(46.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                        )
+                                        Spacer(Modifier.width(14.dp))
+                                        Text(
+                                            text = sub.channelName,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Medium,
+                                            color = Color(0xFFF5F5F7),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        TextButton(onClick = { viewModel.unsubscribe(sub) }) {
+                                            Text("Remove")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        longPressSubId?.let { targetId ->
+                            val targetSub = state.subscriptions.firstOrNull { it.channelId == targetId }
+                            if (targetSub != null) {
+                                AlertDialog(
+                                    onDismissRequest = { longPressSubId = null },
+                                    containerColor = Color(0xFF14141A),
+                                    title = { Text(targetSub.channelName) },
+                                    text = { Text("Open channel page or remove from your local subscriptions?") },
+                                    confirmButton = {
+                                        TextButton(onClick = {
+                                            longPressSubId = null
+                                            onChannelClick(targetSub.channelUrl)
+                                        }) { Text("Open Channel") }
+                                    },
+                                    dismissButton = {
+                                        TextButton(onClick = {
+                                            viewModel.unsubscribe(targetSub)
+                                            if (selectedCreatorId == targetSub.channelId) selectedCreatorId = null
+                                            longPressSubId = null
+                                        }) { Text("Unfollow") }
+                                    }
+                                )
                             }
                         }
                     }
@@ -208,7 +516,7 @@ fun LibraryScreen(
                             }
                         }
                         LazyColumn(
-                            contentPadding = PaddingValues(bottom = bottomPadding + 24.dp),
+                            contentPadding = PaddingValues(bottom = bottomPadding + 108.dp),
                             modifier = Modifier.fillMaxSize()
                         ) {
                             items(state.history, key = { it.videoId }) { item ->
@@ -266,7 +574,7 @@ fun LibraryScreen(
                             }
                         }
                         LazyColumn(
-                            contentPadding = PaddingValues(bottom = bottomPadding + 24.dp),
+                            contentPadding = PaddingValues(bottom = bottomPadding + 108.dp),
                             modifier = Modifier.fillMaxSize()
                         ) {
                             items(mapped, key = { it.id }) { video ->
@@ -298,7 +606,7 @@ fun LibraryScreen(
                                 start = 16.dp,
                                 end = 16.dp,
                                 top = 12.dp,
-                                bottom = bottomPadding + 88.dp
+                                bottom = bottomPadding + 108.dp
                             ),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.fillMaxSize()
@@ -323,20 +631,64 @@ fun LibraryScreen(
                                                 .padding(horizontal = 16.dp, vertical = 14.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Icon(
-                                                Icons.Rounded.PlaylistPlay,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary
-                                            )
+                                            Box(modifier = Modifier.width(64.dp).height(44.dp)) {
+                                                val secondThumb = items.getOrNull(1)?.thumbnailUrl
+                                                val firstThumb = items.firstOrNull()?.thumbnailUrl
+                                                if (!secondThumb.isNullOrBlank()) {
+                                                    AsyncImage(
+                                                        model = secondThumb,
+                                                        contentDescription = null,
+                                                        contentScale = ContentScale.Crop,
+                                                        modifier = Modifier
+                                                            .size(width = 52.dp, height = 34.dp)
+                                                            .align(Alignment.TopEnd)
+                                                            .clip(RoundedCornerShape(8.dp))
+                                                            .background(Color(0xFF1F1F28))
+                                                    )
+                                                }
+                                                if (!firstThumb.isNullOrBlank()) {
+                                                    AsyncImage(
+                                                        model = firstThumb,
+                                                        contentDescription = playlist.name,
+                                                        contentScale = ContentScale.Crop,
+                                                        modifier = Modifier
+                                                            .size(width = 56.dp, height = 36.dp)
+                                                            .align(Alignment.BottomStart)
+                                                            .clip(RoundedCornerShape(10.dp))
+                                                            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(10.dp))
+                                                            .background(Color(0xFF1A1A22))
+                                                    )
+                                                } else {
+                                                    Box(
+                                                        contentAlignment = Alignment.Center,
+                                                        modifier = Modifier
+                                                            .size(width = 56.dp, height = 36.dp)
+                                                            .align(Alignment.CenterStart)
+                                                            .clip(RoundedCornerShape(10.dp))
+                                                            .background(Color(0xFF1E1E28))
+                                                    ) {
+                                                        Icon(
+                                                            Icons.Rounded.PlaylistPlay,
+                                                            contentDescription = null,
+                                                            tint = MaterialTheme.colorScheme.primary
+                                                        )
+                                                    }
+                                                }
+                                            }
                                             Spacer(Modifier.width(12.dp))
+                                            val plSeconds = items.sumOf { it.durationSeconds.coerceAtLeast(0L) }
+                                            val plRuntime = if (plSeconds >= 3600L) "${plSeconds / 3600L}h ${(plSeconds % 3600L) / 60L}m" else "${plSeconds / 60L}m"
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(
                                                     text = playlist.name,
-                                                    style = MaterialTheme.typography.titleMedium
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
                                                 )
                                                 Text(
-                                                    text = "${items.size} videos",
-                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    text = if (plSeconds > 0L) "${items.size} videos • $plRuntime" else "${items.size} videos",
+                                                    style = MaterialTheme.typography.bodySmall.tabular(),
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                             }
@@ -479,6 +831,75 @@ private fun androidx.compose.foundation.layout.RowScope.LibraryStatChip(
                 style = MaterialTheme.typography.labelSmall,
                 color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+    }
+}
+
+@Composable
+private fun BentoLibraryTile(
+    title: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    tint: Color,
+    selected: Boolean,
+    shape: RoundedCornerShape,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tileInteraction = remember { MutableInteractionSource() }
+    val bg by animateColorAsState(
+        targetValue = if (selected) tint.copy(alpha = 0.16f) else Color(0xFF121218),
+        animationSpec = tween(220),
+        label = "bento_bg_$title"
+    )
+    Surface(
+        shape = shape,
+        color = bg,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (selected) tint.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.06f)
+        ),
+        modifier = modifier
+            .tactilePress(tileInteraction, pressedScale = 0.96f)
+            .clip(shape)
+            .clickable(interactionSource = tileInteraction, indication = null, onClick = onClick)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(tint.copy(alpha = 0.16f))
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFFF5F5F7),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall.tabular(),
+                    color = Color(0xFF9E9EA8),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
