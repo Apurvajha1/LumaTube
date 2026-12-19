@@ -8,14 +8,14 @@ plugins {
 
 android {
     namespace = "com.lumatube.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.lumatube.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.2.4"
+        versionCode = 8
+        versionName = "1.2.5"
 
         vectorDrawables {
             useSupportLibrary = true

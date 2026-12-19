@@ -551,7 +551,7 @@ fun ExpandablePlayerSheet(
                                 Spacer(Modifier.height(14.dp))
 
                                 LazyRow(
-                                    contentPadding = PaddingValues(horizontal = 2.dp),
+                                    contentPadding = PaddingValues(horizontal = 16.dp),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
@@ -570,7 +570,7 @@ fun ExpandablePlayerSheet(
                                             }
                                         )
                                     }
-                                    item {
+                                    item(key = "dislike") {
                                         val baseDislikes = rydDislikeCount ?: 0L
                                         val shownDislikes = if (isDisliked && baseDislikes > 0L) baseDislikes + 1L else baseDislikes
                                         val dislikeLabel = if (shownDislikes > 0L) FormatUtils.formatCount(shownDislikes) else "Dislike"
@@ -584,35 +584,35 @@ fun ExpandablePlayerSheet(
                                             }
                                         )
                                     }
-                                    item {
+                                    item(key = "details") {
                                         PlayerActionPill(
                                             icon = Icons.Rounded.Description,
                                             label = "Details",
                                             onClick = { showDescription = true }
                                         )
                                     }
-                                    item {
+                                    item(key = "later") {
                                         PlayerActionPill(
                                             icon = if (isWatchLater) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
                                             label = if (isWatchLater) "Saved" else "Later",
                                             onClick = viewModel::toggleWatchLater
                                         )
                                     }
-                                    item {
+                                    item(key = "playlist") {
                                         PlayerActionPill(
                                             icon = Icons.Rounded.PlaylistAdd,
                                             label = "Playlist",
                                             onClick = { onAddToPlaylistClick(video) }
                                         )
                                     }
-                                    item {
+                                    item(key = "audio") {
                                         PlayerActionPill(
                                             icon = Icons.Rounded.Headphones,
                                             label = if (state.audioOnlyMode) "Video" else "Audio",
                                             onClick = { viewModel.toggleAudioOnly() }
                                         )
                                     }
-                                    item {
+                                    item(key = "loop") {
                                         PlayerActionPill(
                                             icon = if (isLooping) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
                                             label = if (isLooping) "Looping" else "Loop",

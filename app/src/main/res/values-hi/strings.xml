@@ -2,6 +2,8 @@
 <resources>
     <string name="app_name">LumaTube</string>
     <string name="nav_home">होम</string>
+    <string name="nav_cinema">सिनेमा</string>
+    <string name="nav_subs">चैनल</string>
     <string name="nav_search">खोजें</string>
     <string name="nav_library">लाइब्रेरी</string>
     <string name="nav_settings">सेटिंग्स</string>
@@ -20,10 +22,9 @@
     <string name="settings_player">प्लेयर और जेस्चर</string>
     <string name="settings_loudness_boost">लाउडनेस बूस्ट</string>
     <string name="settings_subtitles_style">सबटाइटल / CC स्टाइल</string>
-    <string name="settings_account">खाता और सिंक</string>
+    <string name="settings_taste">आपकी पसंद</string>
     <string name="settings_content">सामग्री और फ़िल्टर</string>
     <string name="settings_about">परिचय</string>
-    <string name="auth_complete_signin">साइन-इन पूरा करें</string>
     <string name="library_watch_history">देखने का इतिहास</string>
     <string name="library_watch_later">बाद में देखें</string>
     <string name="library_liked_videos">पसंद किए गए वीडियो</string>

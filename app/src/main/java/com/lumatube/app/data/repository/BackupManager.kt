@@ -238,6 +238,70 @@ class BackupManager(
         }
     }
 
+    
+    /**
+     * Auto-detects YouTube Takeout subscriptions.csv, watch-history.json,
+     * playlists.csv, or LumaTube backup JSON on Dispatchers.IO (UTF-8 BOM safe).
+     */
+    suspend fun autoDetectAndImport(rawContent: String): Result<String> = withContext(Dispatchers.IO) {
+        val cleaned = rawContent.removePrefix("\uFEFF").trim()
+        when {
+            cleaned.startsWith("{") && cleaned.contains("\"subscriptions\"") -> importFromJson(cleaned)
+            cleaned.startsWith("[") && cleaned.contains("titleUrl") -> importTakeoutWatchHistoryJson(cleaned)
+            cleaned.lineSequence().firstOrNull()?.contains("Channel Id", ignoreCase = true) == true ||
+                cleaned.lineSequence().firstOrNull()?.contains("Channel URL", ignoreCase = true) == true ->
+                importSubscriptionsCsv(cleaned)
+            cleaned.lineSequence().firstOrNull()?.contains("playlist_name", ignoreCase = true) == true ||
+                cleaned.lineSequence().firstOrNull()?.contains("Video ID", ignoreCase = true) == true ->
+                importPlaylistsCsv(cleaned)
+            else -> Result.failure(
+                IllegalArgumentException("Unrecognized format. Pick subscriptions.csv, watch-history.json, playlists.csv, or LumaTube JSON.")
+            )
+        }
+    }
+
+    suspend fun importTakeoutWatchHistoryJson(rawJson: String): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            val arr = json.parseToJsonElement(rawJson.removePrefix("\uFEFF").trim())
+            if (arr !is kotlinx.serialization.json.JsonArray) {
+                throw IllegalArgumentException("Expected a JSON array from Takeout watch-history.json")
+            }
+            var imported = 0
+            val entities = mutableListOf<WatchHistoryEntity>()
+            val seen = mutableSetOf<String>()
+            arr.forEach { elem ->
+                val obj = elem as? kotlinx.serialization.json.JsonObject ?: return@forEach
+                val url = (obj["titleUrl"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: return@forEach
+                val videoId = Regex("""[?&]v=([A-Za-z0-9_-]{11})""").find(url)?.groupValues?.get(1) ?: return@forEach
+                if (!seen.add(videoId)) return@forEach
+                val rawTitle = (obj["title"] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty()
+                val title = rawTitle.removePrefix("Watched ").ifBlank { "YouTube Video" }
+                val sub = (obj["subtitles"] as? kotlinx.serialization.json.JsonArray)?.firstOrNull() as? kotlinx.serialization.json.JsonObject
+                val channelName = (sub?.get("name") as? kotlinx.serialization.json.JsonPrimitive)?.content ?: "YouTube"
+                val channelUrl = (sub?.get("url") as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty()
+                entities.add(
+                    WatchHistoryEntity(
+                        videoId = videoId,
+                        title = title,
+                        channelName = channelName,
+                        channelUrl = channelUrl,
+                        thumbnailUrl = "https://i.ytimg.com/vi/$videoId/hqdefault.jpg",
+                        durationSeconds = 0L,
+                        viewCount = 0L,
+                        uploadDateText = "",
+                        lastPositionMs = 0L,
+                        watchedAt = System.currentTimeMillis() - (imported * 1000L)
+                    )
+                )
+                imported++
+            }
+            if (entities.isNotEmpty()) {
+                db.watchHistoryDao().upsertAll(entities)
+            }
+            "Imported $imported videos from YouTube Takeout watch history!"
+        }
+    }
+
     private fun csvEscape(value: String): String {
         val escaped = value.replace("\"", "\"\"")
         return if (escaped.contains(',') || escaped.contains('"') || escaped.contains('\n')) "\"$escaped\"" else escaped

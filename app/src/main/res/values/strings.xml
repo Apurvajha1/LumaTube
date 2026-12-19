@@ -2,6 +2,8 @@
 <resources>
     <string name="app_name">LumaTube</string>
     <string name="nav_home">Home</string>
+    <string name="nav_cinema">Cinema</string>
+    <string name="nav_subs">Subs</string>
     <string name="nav_search">Search</string>
     <string name="nav_library">Library</string>
     <string name="nav_settings">Settings</string>
@@ -20,10 +22,9 @@
     <string name="settings_player">Player &amp; Gestures</string>
     <string name="settings_loudness_boost">Loudness boost</string>
     <string name="settings_subtitles_style">Subtitles / CC Style</string>
-    <string name="settings_account">Account &amp; Sync</string>
+    <string name="settings_taste">Your Taste</string>
     <string name="settings_content">Content &amp; Filters</string>
     <string name="settings_about">About</string>
-    <string name="auth_complete_signin">Complete Sign-In</string>
     <string name="library_watch_history">Watch History</string>
     <string name="library_watch_later">Watch Later</string>
     <string name="library_liked_videos">Liked Videos</string>

@@ -1,6 +1,13 @@
 # Changelog
 
-All notable changes to **LumaTube** are documented here.
+## [1.2.5] — 2026-12-19
+
+### Fixed
+- **Raw HTML Video Descriptions (`DescriptionFormatter.kt`):** Decodes `<br>`, HTML entities, and `<a href="...">` tags via `HtmlCompat.fromHtml(..., HtmlCompat.FROM_HTML_MODE_LEGACY)` with raw Kotlin regexes.
+- **`LIVE / 16:45` Label Bug (`FormatUtils.kt`):** `formatDuration(seconds, isLive = false)` only returns `"LIVE"` when `isLive == true`.
+- **Action Rail Flicker & Clipping (`ExpandablePlayerSheet.kt`):** Added explicit `key`s (`like`, `dislike`, `details`, `later`, `playlist`, `audio`, `loop`), `contentPadding = PaddingValues(horizontal = 16.dp)`, and `softWrap = false` on `Subscribe` / `Subscribed`.
+- **Build & Toolchain Alignment:** Verified **Media3 `1.11.1`**, **`compileSdk = 36`**, **Kotlin `2.2.10`**, **KSP `2.2.10-2.0.2`**, **Room `2.7.1`**, and safe `proguard-rules.pro`.
+- **Scope Cleanup:** Removed experimental `Cinema` / `Your Taste` tabs and kept the clean 4-tab bar (**Home • Search • Library • Settings**).
 
 ## [1.2.4] — Public Release Polish
 
