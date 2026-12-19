@@ -209,11 +209,19 @@ class YouTubeAccountFeedApi(
                     }
                 )
                 val root = json.parseToJsonElement(body).jsonObject
-                val playbackUrl = root["playbackTracking"]?.jsonObject
+                val tracking = root["playbackTracking"]?.jsonObject
+                val playbackUrl = tracking
                     ?.get("videostatsPlaybackUrl")?.jsonObject
                     ?.get("baseUrl")?.jsonPrimitive?.content
                     ?.takeIf { it.startsWith("https://") }
-                    ?: return@runCatching
+                val watchtimeUrl = tracking
+                    ?.get("videostatsWatchtimeUrl")?.jsonObject
+                    ?.get("baseUrl")?.jsonPrimitive?.content
+                    ?.takeIf { it.startsWith("https://") }
+                if (watchtimeUrl != null) {
+                    cachedWatchtimeUrls[videoId] = watchtimeUrl
+                }
+                if (playbackUrl == null) return@runCatching
 
                 val authHeader = buildMultiSapisidAuthHeader(cookie) ?: return@runCatching
                 val pingReq = Request.Builder()
@@ -226,6 +234,37 @@ class YouTubeAccountFeedApi(
                     .header("Referer", "https://www.youtube.com/watch?v=$videoId")
                     .build()
                 okHttpClient.newCall(pingReq).execute().close()
+            }
+        }
+
+    private val cachedWatchtimeUrls = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /**
+     * Periodically reports watch progress to YouTube's videostatsWatchtimeUrl
+     * so LumaTube playback updates real Watch History timestamps and recommendations.
+     */
+    suspend fun reportWatchtime(videoId: String, positionSeconds: Long): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val cookie = accountStore.cachedCookie.trim()
+                val baseUrl = cachedWatchtimeUrls[videoId] ?: return@runCatching
+                if (cookie.isEmpty() || videoId.isBlank() || positionSeconds <= 0L) return@runCatching
+                val authHeader = buildMultiSapisidAuthHeader(cookie) ?: return@runCatching
+                val sep = if (baseUrl.contains("?")) "&" else "?"
+                val url = "${baseUrl}${sep}st=${positionSeconds}&et=${positionSeconds}&cmt=${positionSeconds}&ver=2"
+                val pageId = accountStore.cachedDataSyncId.trim()
+                val reqBuilder = Request.Builder()
+                    .url(url)
+                    .get()
+                    .header("User-Agent", OkHttpDownloader.DEFAULT_USER_AGENT)
+                    .header("Cookie", cookie)
+                    .header("Authorization", authHeader)
+                    .header("Origin", "https://www.youtube.com")
+                    .header("Referer", "https://www.youtube.com/watch?v=$videoId")
+                if (pageId.isNotEmpty() && pageId.all { it.isDigit() }) {
+                    reqBuilder.header("X-Goog-PageId", pageId)
+                }
+                okHttpClient.newCall(reqBuilder.build()).execute().close()
             }
         }
 

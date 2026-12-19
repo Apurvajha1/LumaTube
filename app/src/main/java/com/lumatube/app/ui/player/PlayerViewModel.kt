@@ -78,6 +78,19 @@ class PlayerViewModel(
                         viewModelScope.launch { accountFeedApi.reportPlaybackStart(videoId) }
                     }
                     emit(returnYouTubeDislikeApi?.getDislikeCount(videoId))
+                    if (accountStore.cachedCookie.isNotBlank()) {
+                        var lastReportedSec = -1L
+                        while (true) {
+                            kotlinx.coroutines.delay(30_000L)
+                            val st = playerState.value
+                            if (st.currentVideo?.id != videoId) break
+                            val posSec = st.positionMs / 1000L
+                            if (st.isPlaying && posSec > 5L && posSec != lastReportedSec) {
+                                lastReportedSec = posSec
+                                accountFeedApi.reportWatchtime(videoId, posSec)
+                            }
+                        }
+                    }
                 }
             }
         }

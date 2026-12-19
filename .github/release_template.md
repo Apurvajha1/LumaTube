@@ -1,24 +1,22 @@
 ## Highlights
-LumaTube combines a distraction-free, ad-free Android YouTube experience with **Luma Glass** AMOLED design, hardware-backed encrypted sign-in, and fast parallel sync.
+LumaTube `v1.2.0` combines an ad-free, distraction-free Android YouTube experience (zero Shorts) with **Luma Glass** AMOLED design, hardware-backed encrypted sign-in, two-way Watch History sync, and a tuned Media3 player.
 
-## New Features
-- **Return YouTube Dislike (RYD)** API client with in-memory caching & silent fallback.
-- **DeArrow (Anti-Clickbait)** optional toggle in *Settings → Content* for cleaner titles & thumbnails.
-- **Keyword & Channel Mute Filters** to hide unwanted topics and clickbait channels from *For You*.
-- **Focus / Study Mode** toggle to watch lectures and tutorials without recommendation distractions.
-- **Luma Glass Design System** with translucent pill surfaces, hairline borders, and pink→orange gradient accents.
+## What's New
+- **Two-Way YouTube History Sync**: Reports playback start (`videostatsPlaybackUrl`) and periodic watch progress (`videostatsWatchtimeUrl`) with Brand Account `X-Goog-PageId` support.
+- **Return YouTube Dislike (RYD)**: Displays community dislike counts next to Like with silent fallback.
+- **Focus / Study Mode**: One-tap Watch Screen toggle to hide recommendations while studying.
+- **Subtitle / CC Presets**: 5 one-tap styling presets with live preview in *Settings → Player & Gestures* and live `SubtitleView` styling.
+- **Audio & Buffering**: `NetworkLoadControlFactory` (Wi-Fi vs. cellular Media3 buffering) and `EqualizerManager` Loudness Boost toggle.
+- **DeArrow & Content Filters**: Optional anti-clickbait toggle plus Keyword & Channel mute rules.
 
-## Bug Fixes
-- **Search Back-Stack Fix**: Added `BackHandler` and explicit top-bar back arrow (`←`) so leaving Search always returns cleanly to Home.
-- **Sign-In Rescue**: Hardware-backed Android Keystore AES-256-GCM encryption in `AccountStore`, reactive 450ms cookie polling in `GoogleLoginScreen`, persistent `visitorData`/`dataSyncId`/`authUser`, and parallelized `AccountSyncManager`.
-
-## Speed Improvements
-- Tuned shared `OkHttpClient` (HTTP/2, 16-connection pool, 8s connect / 15s read timeouts).
-- Parallel `async`/`await` account sync (`profile`, `history`, `subscriptions`, `Watch Later`, `Liked`).
-- Enabled **R8 full mode** (`android.enableR8.fullMode=true`) with verified ProGuard keep rules.
+## Bug Fixes & Speed
+- **Search Back-Stack Fix**: `BackHandler` and top-bar back arrow always return cleanly to Home.
+- **Sign-In Rescue**: Android Keystore AES-256-GCM encryption in `AccountStore`, reactive 450ms cookie polling in `GoogleLoginScreen`, and parallel `async`/`await` account sync.
+- **Zero Shorts**: Removed Shorts tabs, screens, and parsers; shared `/shorts/<id>` URLs open as standard videos.
+- **CI & R8 Fixes**: Fixed Kotlin 2.0.21 `flowOf<Long?>(null)` typing and subtitle preview escaping; enabled R8 full mode with verified ProGuard rules.
 
 ## Download & Requirements
-- **APK**: `LumaTube-v<version>.apk` (attached below)
+- **APK**: `LumaTube-v1.2.0.apk` (attached below)
 - **Requirements**: Android 8.0+ (`API 26–35`) · Signed release build
-- **Obtainium**: Add `https://github.com/Apurvajha1/LumaTube` for automatic update checks.
+- **Obtainium**: Add `https://github.com/Apurvajha1/LumaTube` for automatic updates.
 - **Website**: https://apurvajha1.github.io/LumaTube/

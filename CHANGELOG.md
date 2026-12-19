@@ -8,7 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Sema
 ### Added
 - **Clean Architecture Helpers (`core/`)**: Added `UiState` wrapper (`ChannelViewModel`, `HomeViewModel`, `LibraryViewModel`, `SearchViewModel`), `NetworkLoadControlFactory` (Wi-Fi vs. cellular Media3 buffering), `EqualizerManager` (AudioEffect loudness boost), and `SubtitlePreset` (5 one-tap CC styles with live preview in `SettingsSubPages.kt` and live `PlayerView.subtitleView` styling).
 - **Return YouTube Dislike (RYD) & Focus Mode**: Displays live community dislike counts next to Like and a one-tap Focus Mode toggle in the Watch Screen.
-- **Brand Account & History Sync**: Added `X-Goog-PageId` header support and `reportPlaybackStart` (`playbackTracking.videostatsPlaybackUrl`) in `YouTubeAccountFeedApi.kt`.
+- **Brand Account & History Sync**: Added `X-Goog-PageId` header support `reportPlaybackStart` (`playbackTracking.videostatsPlaybackUrl`), and periodic 30s `reportWatchtime` (`videostatsWatchtimeUrl`) in `YouTubeAccountFeedApi.kt`.
 - **Content Filtering**: Added Keyword & Channel mute filters applied across feeds and search.
 
 ### Fixed
