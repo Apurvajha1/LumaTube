@@ -3,6 +3,23 @@
 All notable changes to **LumaTube** are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [1.2.0] — Architecture, Auth Rescue, Player Pro & Audio Overhaul
+
+### Added
+- **Clean Architecture Helpers (`core/`)**: Added `UiState` wrapper (`ChannelViewModel`, `HomeViewModel`, `LibraryViewModel`, `SearchViewModel`), `NetworkLoadControlFactory` (Wi-Fi vs. cellular Media3 buffering), `EqualizerManager` (AudioEffect loudness boost), and `SubtitlePreset` (5 one-tap CC styles with live preview in `SettingsSubPages.kt` and live `PlayerView.subtitleView` styling).
+- **Return YouTube Dislike (RYD) & Focus Mode**: Displays live community dislike counts next to Like and a one-tap Focus Mode toggle in the Watch Screen.
+- **Brand Account & History Sync**: Added `X-Goog-PageId` header support and `reportPlaybackStart` (`playbackTracking.videostatsPlaybackUrl`) in `YouTubeAccountFeedApi.kt`.
+- **Content Filtering**: Added Keyword & Channel mute filters applied across feeds and search.
+
+### Fixed
+- **Settings Subtitle Preview**: Fixed nested quotes in `SettingsSubPages.kt` (`"Preview · ${activePreset.label}"`).
+- **PlayerViewModel Typing**: Explicit `flowOf<Long?>(null)` / `flow<Long?>` typing for Kotlin 2.0.21 CI builds.
+- **Search Back Navigation**: Clean `BackHandler` and top bar back arrow returning directly to Home.
+
+### Changed
+- **Zero Shorts**: Removed Shorts screens, tabs, toggles, and parsers; shared `/shorts/<id>` URLs redirect to standard video playback.
+- **R8 & Networking**: Enabled `android.enableR8.fullMode=true`, tuned HTTP/2 `ConnectionPool`, and hardened `proguard-rules.pro` for Room, Media3, Rhino, NewPipeExtractor, and Kotlinx Serialization.
+
 ## [1.1.0] - 2026-12-19
 
 ### Added
