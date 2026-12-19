@@ -2,6 +2,11 @@
 
 All notable changes to **LumaTube** are documented here.
 
+## [1.2.3] — Hold-to-2× Gesture Fix
+
+### Fixed
+- **Hold-to-2× Speed (`PlayerControlsOverlay.kt`)**: Replaced stale `state.isPlaying` capture in `pointerInput` with `rememberUpdatedState` + `tryAwaitRelease()`, auto-hides overlay controls during hold, and upgraded the `2× Speed` pill to Luma Glass styling.
+
 ## [1.2.2] — Visible Watch Screen Player Controls
 
 ### Added

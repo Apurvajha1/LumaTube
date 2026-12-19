@@ -6,6 +6,7 @@ import android.media.AudioManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -52,6 +53,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -111,6 +113,8 @@ fun PlayerControlsOverlay(
     var gestureHudValue by remember { mutableFloatStateOf(0f) }
     var gestureIsBrightness by remember { mutableStateOf(true) }
     var isHolding2x by remember { mutableStateOf(false) }
+    val latestIsPlaying by rememberUpdatedState(state.isPlaying)
+    val latestOnLongPress2x by rememberUpdatedState(onLongPress2xChanged)
 
     LaunchedEffect(controlsVisible, state.isPlaying, isControlsLocked) {
         if (controlsVisible && state.isPlaying && !isControlsLocked) {
@@ -152,19 +156,20 @@ fun PlayerControlsOverlay(
                         }
                     },
                     onLongPress = {
-                        if (!isControlsLocked && longPress2xEnabled && state.isPlaying) {
+                        if (!isControlsLocked && longPress2xEnabled && latestIsPlaying) {
                             if (hapticFeedbackEnabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            controlsVisible = false
                             isHolding2x = true
-                            onLongPress2xChanged(true)
+                            latestOnLongPress2x(true)
                         }
                     },
                     onPress = {
                         try {
-                            awaitRelease()
+                            tryAwaitRelease()
                         } finally {
                             if (isHolding2x) {
                                 isHolding2x = false
-                                onLongPress2xChanged(false)
+                                latestOnLongPress2x(false)
                             }
                         }
                     }
@@ -258,8 +263,10 @@ fun PlayerControlsOverlay(
                 .padding(top = 18.dp)
         ) {
             Surface(
-                color = Color.Black.copy(alpha = 0.78f),
-                shape = RoundedCornerShape(20.dp)
+                color = Color(0xE60B0B11),
+                border = BorderStroke(1.dp, Color(0x99FF2E63)),
+                shadowElevation = 10.dp,
+                shape = CircleShape
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

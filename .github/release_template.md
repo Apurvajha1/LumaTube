@@ -1,14 +1,13 @@
 ## Highlights
-**LumaTube `v1.2.2`** brings the new Media3 player tools directly onto the **Watch Screen** so you can see and tap them immediately while watching.
+**LumaTube `v1.2.3`** fixes **Hold-to-2× speed** inside `PlayerControlsOverlay.kt` and upgrades the `2× Speed` HUD pill to **Luma Glass** styling.
 
-## What's New
-- **Floating Undo Seek Pill**: Appears at the top of the video frame for 3.2s after jumps `>= 4s`, showing the exact prior timestamp (`Undo seek • MM:SS`).
-- **A-B Repeat Pill**: Added `A-B` → `Set B` → `Clear A-B` directly in the Watch Screen action rail.
-- **Skip Silence Toggle Pill**: One-tap `Silence` / `Skip ON` pill wired to Media3 `skipSilenceEnabled`.
-- **Frame-Step Pills (`-1f` / `+1f`)**: Appear in the Watch Screen action rail whenever playback is paused.
+## What's Fixed
+- **Hold-to-2× Stale Closure Bug**: Wrapped `state.isPlaying` and `onLongPress2xChanged` with `rememberUpdatedState` and switched to `tryAwaitRelease()` so holding anywhere on a playing video reliably triggers `2× Speed` and restores your previous speed on release.
+- **Luma Glass `2× Speed` Pill**: Auto-hides distracting overlay controls while holding and shows a frosted pill with a `#FF2E63` hairline border.
+- **Includes All `v1.2.2` Watch Screen Controls**: Floating **Undo Seek** pill, **A-B Repeat** pill, **Skip Silence** toggle pill, and paused **`-1f` / `+1f`** frame-step pills in the action rail below the video.
 
 ## Download & Requirements
-- **APK**: `LumaTube-v1.2.2.apk` (attached below)
+- **APK**: `LumaTube-v1.2.3.apk` (attached below)
 - **Requirements**: Android 8.0+ (`API 26–35`) · Signed release build
 - **Obtainium**: Add `https://github.com/Apurvajha1/LumaTube` for automatic update checks.
 - **Website**: https://apurvajha1.github.io/LumaTube/
