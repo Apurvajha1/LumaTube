@@ -8,7 +8,7 @@
 
 [🌐 Live Website](https://apurvajha1.github.io/LumaTube/) · [⬇️ Latest Release](https://github.com/Apurvajha1/LumaTube/releases/latest)
 
-[![Release v1.2.0](https://img.shields.io/badge/Release-v1.2.0-FF2E63?style=for-the-badge)](https://github.com/Apurvajha1/LumaTube/releases/latest)
+[![Release v1.0.0](https://img.shields.io/badge/Release-v1.0.0-FF2E63?style=for-the-badge)](https://github.com/Apurvajha1/LumaTube/releases/latest)
 [![Build Status](https://img.shields.io/github/actions/workflow/status/Apurvajha1/LumaTube/build.yml?branch=main&style=for-the-badge&label=CI%20Build)](https://github.com/Apurvajha1/LumaTube/actions)
 [![Android API](https://img.shields.io/badge/Android-8.0%2B%20(API%2026--35)-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://developer.android.com)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org)
@@ -58,7 +58,7 @@
 ## Download
 
 ### Latest Release APK (Recommended)
-[**⬇ Download LumaTube-v1.2.0.apk**](https://github.com/Apurvajha1/LumaTube/releases/latest) — signed release builds are published automatically by GitHub Actions for Android `8.0+` (`API 26–35`).
+[**⬇ Download LumaTube-v1.0.0.apk**](https://github.com/Apurvajha1/LumaTube/releases/latest) — signed release builds are published automatically by GitHub Actions for Android `8.0+` (`API 26–35`).
 
 ### Obtainium (Automatic Updates)
 Add this repository URL inside **Obtainium**:
@@ -90,9 +90,9 @@ LumaTube follows **Semantic Versioning** (`vMAJOR.MINOR.PATCH`):
 
 | Version | Focus | Status |
 | :--- | :--- | :--- |
-| **`v1.1.1`** | Deep links (`ACTION_SEND`, timestamps, `music.youtube.com`), `Complete Sign-In` + `visitorData` 403 retry, complete Shorts removal, safe Diagnostic Info & GitHub Pages website | ✅ Completed |
-| **`v1.2.0`** | Offline download manager, storyboard seekbar previews, JSON/CSV playlist import/export & subtitle presets | 📋 Planned |
-| **`v1.2.0`** | Keyword/channel muting rules, enhanced audio-only mode, equalizer/loudness normalization & Wi-Fi prefetching | 📋 Planned |
+| **`v1.0.0`** | Deep links (`ACTION_SEND`, timestamps, `music.youtube.com`), `Complete Sign-In` + `visitorData` 403 retry, complete Shorts removal, safe Diagnostic Info & GitHub Pages website | ✅ Completed |
+| **`v1.0.0`** | Offline download manager, storyboard seekbar previews, JSON/CSV playlist import/export & subtitle presets | 📋 Planned |
+| **`v1.0.0`** | Keyword/channel muting rules, enhanced audio-only mode, equalizer/loudness normalization & Wi-Fi prefetching | 📋 Planned |
 | **`v1.3.0+`** | Tablet/foldable adaptive layouts, encrypted backups & community-requested integrations | 💡 Exploring |
 
 See the full checklist in [`ROADMAP.md`](ROADMAP.md) and release notes in [`CHANGELOG.md`](CHANGELOG.md).

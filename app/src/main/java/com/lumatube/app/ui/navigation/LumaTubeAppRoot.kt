@@ -61,6 +61,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.lumatube.app.R
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -214,10 +216,10 @@ fun LumaTubeAppRoot(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     val navItems = listOf(
-                                        Triple(AppRoutes.HOME, "Home", Icons.Rounded.Home),
-                                        Triple(AppRoutes.SEARCH, "Search", Icons.Rounded.Search),
-                                        Triple(AppRoutes.LIBRARY, "Library", Icons.Rounded.VideoLibrary),
-                                        Triple(AppRoutes.SETTINGS, "Settings", Icons.Rounded.Settings)
+                                        Triple(AppRoutes.HOME, stringResource(R.string.nav_home), Icons.Rounded.Home),
+                                        Triple(AppRoutes.SEARCH, stringResource(R.string.nav_search), Icons.Rounded.Search),
+                                        Triple(AppRoutes.LIBRARY, stringResource(R.string.nav_library), Icons.Rounded.VideoLibrary),
+                                        Triple(AppRoutes.SETTINGS, stringResource(R.string.nav_settings), Icons.Rounded.Settings)
                                     )
                                     navItems.forEach { (route, label, icon) ->
                                         val selected = currentRoute == route

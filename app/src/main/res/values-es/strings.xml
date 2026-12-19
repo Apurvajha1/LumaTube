@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LumaTube</string>
+    <string name="nav_home">Inicio</string>
+    <string name="nav_search">Buscar</string>
+    <string name="nav_library">Biblioteca</string>
+    <string name="nav_settings">Ajustes</string>
+    <string name="search_hint">Buscar videos o canales de YouTube</string>
+    <string name="action_retry">Reintentar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_share">Compartir</string>
+    <string name="action_subscribe">Suscribirse</string>
+    <string name="action_subscribed">Suscrito</string>
+    <string name="player_focus_mode">Modo Enfoque</string>
+    <string name="player_audio_only">Solo Audio</string>
+    <string name="settings_appearance">Apariencia</string>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_language_system">Predeterminado del sistema</string>
+    <string name="settings_player">Reproductor y gestos</string>
+    <string name="settings_loudness_boost">Refuerzo de volumen</string>
+    <string name="settings_subtitles_style">Estilo de subtítulos / CC</string>
+    <string name="settings_account">Cuenta y sincronización</string>
+    <string name="settings_content">Contenido y filtros</string>
+    <string name="settings_about">Acerca de</string>
+    <string name="auth_complete_signin">Completar inicio de sesión</string>
+    <string name="library_watch_history">Historial</string>
+    <string name="library_watch_later">Ver más tarde</string>
+    <string name="library_liked_videos">Videos que me gustan</string>
+</resources>

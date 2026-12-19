@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LumaTube</string>
+    <string name="nav_home">होम</string>
+    <string name="nav_search">खोजें</string>
+    <string name="nav_library">लाइब्रेरी</string>
+    <string name="nav_settings">सेटिंग्स</string>
+    <string name="search_hint">YouTube वीडियो या चैनल खोजें</string>
+    <string name="action_retry">पुनः प्रयास करें</string>
+    <string name="action_cancel">रद्द करें</string>
+    <string name="action_save">सहेजें</string>
+    <string name="action_share">शेयर करें</string>
+    <string name="action_subscribe">सब्सक्राइब करें</string>
+    <string name="action_subscribed">सब्सक्राइब्ड</string>
+    <string name="player_focus_mode">फ़ोकस मोड</string>
+    <string name="player_audio_only">केवल ऑडियो</string>
+    <string name="settings_appearance">दिखावट</string>
+    <string name="settings_language">भाषा</string>
+    <string name="settings_language_system">सिस्टम डिफ़ॉल्ट</string>
+    <string name="settings_player">प्लेयर और जेस्चर</string>
+    <string name="settings_loudness_boost">लाउडनेस बूस्ट</string>
+    <string name="settings_subtitles_style">सबटाइटल / CC स्टाइल</string>
+    <string name="settings_account">खाता और सिंक</string>
+    <string name="settings_content">सामग्री और फ़िल्टर</string>
+    <string name="settings_about">परिचय</string>
+    <string name="auth_complete_signin">साइन-इन पूरा करें</string>
+    <string name="library_watch_history">देखने का इतिहास</string>
+    <string name="library_watch_later">बाद में देखें</string>
+    <string name="library_liked_videos">पसंद किए गए वीडियो</string>
+</resources>

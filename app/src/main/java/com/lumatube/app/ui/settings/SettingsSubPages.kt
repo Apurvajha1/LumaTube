@@ -84,6 +84,8 @@ import com.lumatube.app.data.model.QualityPreset
 import com.lumatube.app.data.model.SponsorCategory
 import com.lumatube.app.data.model.StartupTab
 import androidx.compose.ui.unit.sp
+import com.lumatube.app.core.common.AppLanguage
+import com.lumatube.app.core.common.LocaleHelper
 import com.lumatube.app.core.media.SubtitlePreset
 import com.lumatube.app.data.model.ThemeMode
 import kotlinx.coroutines.Dispatchers
@@ -179,6 +181,21 @@ fun AppearanceSettingsScreen(
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                 )
                             }
+                        }
+                    }
+                }
+            }
+
+            item {
+                val ctx = LocalContext.current
+                SubCard("Language") {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(AppLanguage.entries, key = { it.name }) { lang ->
+                            FilterChip(
+                                selected = false,
+                                onClick = { LocaleHelper.applyLanguage(ctx, lang.tag) },
+                                label = { Text(lang.displayName) }
+                            )
                         }
                     }
                 }

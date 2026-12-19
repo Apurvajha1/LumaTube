@@ -1,22 +1,16 @@
 ## Highlights
-LumaTube `v1.2.0` combines an ad-free, distraction-free Android YouTube experience (zero Shorts) with **Luma Glass** AMOLED design, hardware-backed encrypted sign-in, two-way Watch History sync, and a tuned Media3 player.
+**LumaTube `v1.0.0`** — the official first release of our ad-free, distraction-free Android YouTube client featuring **Luma Glass AMOLED** design, encrypted Google login with two-way Watch History sync, tuned Media3 playback, and multi-language UI (**English, हिन्दी, Español**).
 
-## What's New
-- **Two-Way YouTube History Sync**: Reports playback start (`videostatsPlaybackUrl`) and periodic watch progress (`videostatsWatchtimeUrl`) with Brand Account `X-Goog-PageId` support.
-- **Return YouTube Dislike (RYD)**: Displays community dislike counts next to Like with silent fallback.
-- **Focus / Study Mode**: One-tap Watch Screen toggle to hide recommendations while studying.
-- **Subtitle / CC Presets**: 5 one-tap styling presets with live preview in *Settings → Player & Gestures* and live `SubtitleView` styling.
-- **Audio & Buffering**: `NetworkLoadControlFactory` (Wi-Fi vs. cellular Media3 buffering) and `EqualizerManager` Loudness Boost toggle.
-- **DeArrow & Content Filters**: Optional anti-clickbait toggle plus Keyword & Channel mute rules.
-
-## Bug Fixes & Speed
-- **Search Back-Stack Fix**: `BackHandler` and top-bar back arrow always return cleanly to Home.
-- **Sign-In Rescue**: Android Keystore AES-256-GCM encryption in `AccountStore`, reactive 450ms cookie polling in `GoogleLoginScreen`, and parallel `async`/`await` account sync.
-- **Zero Shorts**: Removed Shorts tabs, screens, and parsers; shared `/shorts/<id>` URLs open as standard videos.
-- **CI & R8 Fixes**: Fixed Kotlin 2.0.21 `flowOf<Long?>(null)` typing and subtitle preview escaping; enabled R8 full mode with verified ProGuard rules.
+## What's Included
+- **Luma Glass UI**: True AMOLED black, `#FF2E63` → `#FF7B3D` gradient accents, floating pill bottom bar, frosted glass duration pills, and tabular numerals (`tnum`).
+- **Encrypted Sign-In & Two-Way Sync**: Android Keystore AES-256-GCM cookie storage, reactive cookie polling + **Complete Sign-In**, Brand Account `X-Goog-PageId`, `videostatsPlaybackUrl` & periodic `videostatsWatchtimeUrl` sync.
+- **Media3 Player Pro**: `NetworkLoadControlFactory` (Wi-Fi vs. cellular buffering), `EqualizerManager` Loudness Boost, 5 `SubtitlePreset` styles with live preview, Return YouTube Dislike (RYD), optional DeArrow, Focus Mode, and SponsorBlock.
+- **Multi-Language UI**: English, हिन्दी, and Español with an in-app Language Picker in *Settings → Appearance*.
+- **Zero Shorts**: Completely distraction-free; shared `/shorts/<id>` links open cleanly in the standard video player.
+- **Search Back-Stack Fix**: System back button and top-bar arrow always return cleanly to Home.
 
 ## Download & Requirements
-- **APK**: `LumaTube-v1.2.0.apk` (attached below)
+- **APK**: `LumaTube-v1.0.0.apk` (attached below)
 - **Requirements**: Android 8.0+ (`API 26–35`) · Signed release build
-- **Obtainium**: Add `https://github.com/Apurvajha1/LumaTube` for automatic updates.
+- **Obtainium**: Add `https://github.com/Apurvajha1/LumaTube` for automatic update checks.
 - **Website**: https://apurvajha1.github.io/LumaTube/
