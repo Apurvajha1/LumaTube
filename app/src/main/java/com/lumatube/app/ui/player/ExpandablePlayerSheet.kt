@@ -1232,7 +1232,7 @@ fun ExpandablePlayerSheet(
                     )
                 } else {
                     tracks.forEach { track ->
-                        val isSelected = selectedTrack?.url == track.url
+                        val isSelected = (selectedTrack?.trackId?.isNotBlank() == true && selectedTrack.trackId == track.trackId) || selectedTrack?.url == track.url
                         Surface(
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -1255,8 +1255,7 @@ fun ExpandablePlayerSheet(
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     val meta = buildString {
-                                        if (track.isOriginal) append("Original audio")
-                                        else append("Auto-dubbed / alternate")
+                                        append(track.trackTypeLabel.ifBlank { if (track.isOriginal) "Original audio" else "Alternate audio" })
                                         if (track.languageCode.isNotBlank()) append(" • ${track.languageCode}")
                                         if (track.averageBitrate > 0) append(" • ${track.averageBitrate} kbps")
                                     }

@@ -123,7 +123,9 @@ data class AudioStreamOption(
     val averageBitrate: Int,
     val languageCode: String = "",
     val displayName: String = "Original",
-    val isOriginal: Boolean = true
+    val isOriginal: Boolean = true,
+    val trackId: String = "",
+    val trackTypeLabel: String = "Original audio"
 )
 
 @Immutable

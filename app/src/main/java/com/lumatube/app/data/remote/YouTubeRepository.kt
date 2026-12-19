@@ -226,15 +226,40 @@ class NewPipeYouTubeRepository : YouTubeRepository {
                     .mapNotNull { (_, group) -> group.maxByOrNull { it.bitrate } }
                     .sortedByDescending { it.height }
 
-                val audio = info.audioStreams
+                val validAudioStreams = info.audioStreams
                     .filter { it.isUrl && !it.content.isNullOrBlank() }
+                val hasExplicitOriginal = validAudioStreams.any { a ->
+                    a.audioTrackType == AudioTrackType.ORIGINAL ||
+                        a.audioTrackName?.contains("original", ignoreCase = true) == true
+                }
+                val audio = validAudioStreams
                     .map { a ->
                         val locale = a.audioLocale
-                        val langCode = locale?.toLanguageTag().orEmpty().ifBlank { locale?.language.orEmpty() }
-                        val isOrig = a.audioTrackType == AudioTrackType.ORIGINAL || a.audioTrackType == null
-                        val baseLabel = a.audioTrackName?.takeIf { it.isNotBlank() }
+                        val rawTrackId = a.audioTrackId.orEmpty().trim()
+                        val rawTrackName = a.audioTrackName.orEmpty().trim()
+                        val langCode = locale?.toLanguageTag().orEmpty()
+                            .ifBlank { locale?.language.orEmpty() }
+                            .ifBlank {
+                                if (rawTrackId.contains('.')) rawTrackId.substringBefore('.') else ""
+                            }
+                        val isDubbed = a.audioTrackType == AudioTrackType.DUBBED ||
+                            a.audioTrackType == AudioTrackType.DUBBED_AUTO ||
+                            rawTrackName.contains("dubbed", ignoreCase = true) ||
+                            rawTrackName.contains("auto-dub", ignoreCase = true)
+                        val isDescriptive = a.audioTrackType == AudioTrackType.DESCRIPTIVE
+                        val isOrig = a.audioTrackType == AudioTrackType.ORIGINAL ||
+                            rawTrackName.contains("original", ignoreCase = true) ||
+                            (!hasExplicitOriginal && a.audioTrackType == null && !isDubbed && !isDescriptive)
+                        val typeLabel = when {
+                            isOrig -> "Original audio"
+                            a.audioTrackType == AudioTrackType.DUBBED_AUTO || rawTrackName.contains("auto", ignoreCase = true) -> "Auto-dubbed"
+                            isDubbed -> "Dubbed"
+                            isDescriptive -> "Descriptive"
+                            else -> "Alternate audio"
+                        }
+                        val baseLabel = rawTrackName.takeIf { it.isNotBlank() }
                             ?: locale?.displayName?.takeIf { it.isNotBlank() }
-                            ?: if (isOrig) "Original" else "Audio"
+                            ?: if (langCode.isNotBlank()) langCode else if (isOrig) "Original" else "Audio"
                         val label = if (isOrig && !baseLabel.contains("original", ignoreCase = true) && langCode.isNotBlank()) {
                             "$baseLabel (Original)"
                         } else {
@@ -246,12 +271,25 @@ class NewPipeYouTubeRepository : YouTubeRepository {
                             averageBitrate = a.averageBitrate,
                             languageCode = langCode,
                             displayName = label,
-                            isOriginal = isOrig
+                            isOriginal = isOrig,
+                            trackId = rawTrackId,
+                            trackTypeLabel = typeLabel
                         )
                     }
-                    .groupBy { "${it.languageCode.lowercase()}_${it.isOriginal}_${it.displayName.lowercase()}" }
+                    .groupBy { opt ->
+                        when {
+                            opt.trackId.isNotBlank() -> "id:${opt.trackId.lowercase()}"
+                            else -> "lbl:${opt.languageCode.lowercase()}_${opt.isOriginal}_${opt.displayName.lowercase()}"
+                        }
+                    }
                     .mapNotNull { (_, group) -> group.maxByOrNull { it.averageBitrate } }
-                    .sortedWith(compareByDescending<AudioStreamOption> { it.isOriginal }.thenByDescending { it.averageBitrate })
+                    .sortedWith(
+                        compareByDescending<AudioStreamOption> { it.isOriginal }
+                            .thenBy { it.trackTypeLabel == "Auto-dubbed" }
+                            .thenBy { it.trackTypeLabel == "Dubbed" }
+                            .thenBy { it.trackTypeLabel == "Descriptive" }
+                            .thenByDescending { it.averageBitrate }
+                    )
 
                 val subtitles = info.subtitles
                     .filter { it.isUrl && !it.content.isNullOrBlank() }

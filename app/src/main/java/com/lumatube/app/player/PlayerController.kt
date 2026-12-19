@@ -495,9 +495,21 @@ class PlayerController(
         val pos = exoPlayer.currentPosition.coerceAtLeast(0L)
         val currentQuality = getAllQualityStreams(details).firstOrNull { it.label == _state.value.selectedQualityLabel }
             ?: pickBestVideoStream(details, currentSettings.wifiQuality.heightPx)
+        // Always switch to an adaptive video-only stream when a specific audio track is selected,
+        // because progressive muxed streams bake in YouTube's default/dubbed audio and ignore MergingMediaSource.
+        val resolvedQuality = if (!_state.value.audioOnlyMode && currentQuality != null && !currentQuality.isVideoOnly && details.adaptiveVideoStreams.isNotEmpty()) {
+            details.adaptiveVideoStreams.minByOrNull { kotlin.math.abs(it.height - currentQuality.height) } ?: currentQuality
+        } else {
+            currentQuality
+        }
         val subtitle = _state.value.selectedSubtitle
-        _state.update { it.copy(selectedAudioTrack = track) }
-        prepareSource(details, currentQuality, subtitle, _state.value.audioOnlyMode, pos)
+        _state.update {
+            it.copy(
+                selectedAudioTrack = track,
+                selectedQualityLabel = if (it.audioOnlyMode) "Audio Only" else resolvedQuality?.label ?: it.selectedQualityLabel
+            )
+        }
+        prepareSource(details, resolvedQuality, subtitle, _state.value.audioOnlyMode, pos, explicitAudioTrack = track)
     }
 
     fun toggleAudioOnlyMode() {
@@ -565,11 +577,18 @@ class PlayerController(
     private fun pickBestVideoStream(details: VideoDetails, preferredHeight: Int): VideoQualityStream? {
         val options = getAllQualityStreams(details)
         if (options.isEmpty()) return null
-        if (preferredHeight <= 0) return options.firstOrNull { it.height <= 720 } ?: options.first()
-        return options.firstOrNull { it.height == preferredHeight && !it.isVideoOnly }
-            ?: options.firstOrNull { it.height == preferredHeight }
-            ?: options.filter { it.height <= preferredHeight }.maxByOrNull { it.height }
-            ?: options.minByOrNull { it.height }
+        val forceAdaptive = details.audioStreams.size > 1 && details.adaptiveVideoStreams.isNotEmpty()
+        val pool = if (forceAdaptive) details.adaptiveVideoStreams else options
+        if (preferredHeight <= 0) return pool.firstOrNull { it.height <= 720 } ?: pool.first()
+        if (forceAdaptive) {
+            return pool.firstOrNull { it.height == preferredHeight }
+                ?: pool.filter { it.height <= preferredHeight }.maxByOrNull { it.height }
+                ?: pool.minByOrNull { it.height }
+        }
+        return pool.firstOrNull { it.height == preferredHeight && !it.isVideoOnly }
+            ?: pool.firstOrNull { it.height == preferredHeight }
+            ?: pool.filter { it.height <= preferredHeight }.maxByOrNull { it.height }
+            ?: pool.minByOrNull { it.height }
     }
 
     private fun prepareSource(
@@ -577,8 +596,19 @@ class PlayerController(
         quality: VideoQualityStream?,
         subtitle: SubtitleOption?,
         audioOnly: Boolean,
-        startPositionMs: Long
+        startPositionMs: Long,
+        explicitAudioTrack: AudioStreamOption? = null
     ) {
+        val activeAudio = explicitAudioTrack ?: _state.value.selectedAudioTrack ?: details.audioStreams.firstOrNull()
+        // If multi-language audio tracks exist and a muxed progressive stream was passed,
+        // upgrade it to the closest adaptive video-only stream so MergingMediaSource uses activeAudio.
+        val effectiveQuality = if (!audioOnly && quality != null && !quality.isVideoOnly &&
+            details.audioStreams.size > 1 && details.adaptiveVideoStreams.isNotEmpty()
+        ) {
+            details.adaptiveVideoStreams.minByOrNull { kotlin.math.abs(it.height - quality.height) } ?: quality
+        } else {
+            quality
+        }
         val metadata = MediaMetadata.Builder()
             .setTitle(details.video.title)
             .setArtist(details.video.channelName)
@@ -586,32 +616,31 @@ class PlayerController(
             .build()
 
         val baseMediaSource: MediaSource = when {
-            audioOnly && details.audioStreams.isNotEmpty() -> {
-                val audioUrl = (_state.value.selectedAudioTrack ?: details.audioStreams.first()).url
-                val item = MediaItem.Builder().setUri(audioUrl).setMediaMetadata(metadata).build()
+            audioOnly && activeAudio != null -> {
+                val item = MediaItem.Builder().setUri(activeAudio.url).setMediaMetadata(metadata).build()
                 ProgressiveMediaSource.Factory(dataSourceFactory).createMediaSource(item)
             }
             details.isLive && !details.hlsUrl.isNullOrBlank() -> {
                 val item = MediaItem.Builder().setUri(details.hlsUrl).setMediaMetadata(metadata).build()
                 HlsMediaSource.Factory(dataSourceFactory).createMediaSource(item)
             }
-            quality != null && quality.isVideoOnly && details.audioStreams.isNotEmpty() -> {
-                val videoItem = MediaItem.Builder().setUri(quality.url).setMediaMetadata(metadata).build()
-                val audioItem = MediaItem.Builder().setUri((_state.value.selectedAudioTrack ?: details.audioStreams.first()).url).build()
+            effectiveQuality != null && effectiveQuality.isVideoOnly && activeAudio != null -> {
+                val videoItem = MediaItem.Builder().setUri(effectiveQuality.url).setMediaMetadata(metadata).build()
+                val audioItem = MediaItem.Builder().setUri(activeAudio.url).build()
                 val videoSource = ProgressiveMediaSource.Factory(dataSourceFactory).createMediaSource(videoItem)
                 val audioSource = ProgressiveMediaSource.Factory(dataSourceFactory).createMediaSource(audioItem)
                 MergingMediaSource(videoSource, audioSource)
             }
-            quality != null -> {
-                val item = MediaItem.Builder().setUri(quality.url).setMediaMetadata(metadata).build()
+            effectiveQuality != null -> {
+                val item = MediaItem.Builder().setUri(effectiveQuality.url).setMediaMetadata(metadata).build()
                 ProgressiveMediaSource.Factory(dataSourceFactory).createMediaSource(item)
             }
             !details.hlsUrl.isNullOrBlank() -> {
                 val item = MediaItem.Builder().setUri(details.hlsUrl).setMediaMetadata(metadata).build()
                 HlsMediaSource.Factory(dataSourceFactory).createMediaSource(item)
             }
-            details.audioStreams.isNotEmpty() -> {
-                val item = MediaItem.Builder().setUri((_state.value.selectedAudioTrack ?: details.audioStreams.first()).url).setMediaMetadata(metadata).build()
+            activeAudio != null -> {
+                val item = MediaItem.Builder().setUri(activeAudio.url).setMediaMetadata(metadata).build()
                 ProgressiveMediaSource.Factory(dataSourceFactory).createMediaSource(item)
             }
             else -> {
