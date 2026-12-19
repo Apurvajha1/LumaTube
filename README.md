@@ -1,148 +1,118 @@
 <div align="center">
+  <img src="docs/assets/lumatube-icon.svg" width="88" alt="LumaTube icon" />
+  <h1>LumaTube</h1>
+  <p><strong>100% on-device, ad-free, distraction-free Android YouTube client built with Kotlin, Jetpack Compose, Material 3 &amp; Media3.</strong></p>
 
-<img src="docs/assets/lumatube-icon.svg" width="112" height="112" alt="LumaTube App Icon" />
+  <p>
+    <img src="https://img.shields.io/badge/release-v1.2.0-ff2e63?style=flat-square" alt="Release v1.2.0" />
+    <img src="https://img.shields.io/badge/Kotlin-2.0.21-7f52ff?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin" />
+    <img src="https://img.shields.io/badge/Media3-1.5.1-34d399?style=flat-square" alt="Media3" />
+    <img src="https://img.shields.io/badge/API-26--35-4da3ff?style=flat-square&logo=android&logoColor=white" alt="Android API 26-35" />
+    <img src="https://img.shields.io/badge/Shorts-Removed-111118?style=flat-square" alt="Zero Shorts" />
+    <img src="https://img.shields.io/badge/Account-None%20(100%25%20Local)-ff7b3d?style=flat-square" alt="Account-Free" />
+  </p>
 
-# LumaTube
-
-**An open-source, ad-free, distraction-free Android YouTube client with real personalized recommendations, zero Shorts, SponsorBlock, deep links, and Expressive Material 3.**
-
-[🌐 Live Website](https://apurvajha1.github.io/LumaTube/) · [⬇️ Latest Release](https://github.com/Apurvajha1/LumaTube/releases/latest)
-
-[![Release v1.1.0](https://img.shields.io/badge/Release-v1.1.0-FF2E63?style=for-the-badge)](https://github.com/Apurvajha1/LumaTube/releases/latest)
-[![Build Status](https://img.shields.io/github/actions/workflow/status/Apurvajha1/LumaTube/build.yml?branch=main&style=for-the-badge&label=CI%20Build)](https://github.com/Apurvajha1/LumaTube/actions)
-[![Android API](https://img.shields.io/badge/Android-8.0%2B%20(API%2026--35)-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://developer.android.com)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org)
-[![License](https://img.shields.io/badge/License-GPL--3.0-blue?style=for-the-badge)](https://www.gnu.org/licenses/gpl-3.0.en.html)
-[![Obtainium Ready](https://img.shields.io/badge/Obtainium-Ready-6C5CE7?style=for-the-badge)](https://github.com/ImranR98/Obtainium)
-
-<p>
-  <a href="#features"><strong>Features</strong></a> •
-  <a href="#screenshots"><strong>Screenshots</strong></a> •
-  <a href="#download"><strong>Download</strong></a> •
-  <a href="#release-cycle--roadmap"><strong>Release Cycle & Roadmap</strong></a> •
-  <a href="#documentation"><strong>Documentation</strong></a> •
-  <a href="#privacy--security"><strong>Privacy</strong></a> •
-  <a href="#faq"><strong>FAQ</strong></a>
-</p>
-
+  <p>
+    <a href="https://apurvajha1.github.io/LumaTube/"><strong>Website</strong></a> ·
+    <a href="https://github.com/Apurvajha1/LumaTube/releases/latest"><strong>Download APK</strong></a> ·
+    <a href="docs/ARCHITECTURE.md"><strong>Architecture</strong></a> ·
+    <a href="CHANGELOG.md"><strong>Changelog</strong></a>
+  </p>
 </div>
 
----
+## Architecture
 
-## Features
-
-| Category | What LumaTube Delivers |
-| :--- | :--- |
-| **Playback & Media3 Engine** | Powered by **AndroidX Media3 / ExoPlayer (`1.5.1`)** with edge swipes for brightness & volume, horizontal seek preview, configurable double-tap skip, hold-for-`2×` speed, playback speed up to **`3.0×`**, Wi-Fi vs. mobile data quality defaults, audio-only mode, background playback, Picture-in-Picture (PiP), Loop, Sleep Timer, **SponsorBlock** auto-skip with seekbar markers, **Stats for Nerds**, working **Like / Dislike** pills (spring bounce + haptic), and a scrollable **Description sheet** with clickable timestamps & links. |
-| **Distraction-Free (Zero Shorts)** | Shorts tabs, shelves, vertical feeds, and toggles are completely removed across the app. Shared `/shorts/<id>` URLs gracefully open as normal standard videos in the main player. |
-| **Deep Links & Shared Text** | Full `ACTION_VIEW` (`autoVerify="true"`) and `ACTION_SEND` (`text/plain`) support across `youtube.com`, `www.youtube.com`, `m.youtube.com`, `music.youtube.com`, and `youtu.be` — including timestamps (`?t=123s`, `&t=1m30s`). |
-| **Real YouTube Sync** | Authenticated InnerTube (`youtubei/v1/browse`) fetches your real **For You** feed (`FEwhat_to_watch`) with continuation-token infinite scroll, live `INNERTUBE_API_KEY` & `clientVersion` extraction, and multi-variant `SAPISIDHASH` / `1PHASH` / `3PHASH` headers. Automatically imports **Watch History** (`FEhistory`), **Subscriptions** (`FEsubscriptions`), **Watch Later** (`VLWL`), and **Liked Videos** (`VLLL`) into Room — plus full local guest mode when signed out. |
-| **UI, Themes & Motion** | Metrolist-inspired **Material 3** design with **True AMOLED Black (`#000000`)**, Material You Dynamic Color, Dark/Light/System modes, 9 palettes, Custom Theme Builder, card density & font scaling, skeleton shimmer loaders, smooth floating mini-player ↔ full-player transitions, Library summary count grid, and a crisp Adaptive + Android 13+ Monochrome icon. |
-
----
-
-## Screenshots
-
-> Drop real device captures into [`docs/screenshots/`](docs/screenshots/README.md) (`for-you.png`, `watch-player.png`, `settings-themes.png`, `library-sync.png`) to populate the gallery automatically.
-
-<div align="center">
-
-| For You Feed | Watch Player | Settings & Themes | Library & Sync |
-| :---: | :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/for-you.png" width="160" alt="For You Feed (add docs/screenshots/for-you.png)" /> | <img src="docs/screenshots/watch-player.png" width="160" alt="Watch Player (add docs/screenshots/watch-player.png)" /> | <img src="docs/screenshots/settings-themes.png" width="160" alt="Settings & Themes (add docs/screenshots/settings-themes.png)" /> | <img src="docs/screenshots/library-sync.png" width="160" alt="Library & Sync (add docs/screenshots/library-sync.png)" /> |
-
-</div>
-
----
-
-## Download
-
-### Latest Release APK (Recommended)
-[**⬇ Download LumaTube-v1.1.0.apk**](https://github.com/Apurvajha1/LumaTube/releases/latest) — signed release builds are published automatically by GitHub Actions for Android `8.0+` (`API 26–35`).
-
-### Obtainium (Automatic Updates)
-Add this repository URL inside **Obtainium**:
-```text
-https://github.com/Apurvajha1/LumaTube
+```mermaid
+flowchart LR
+    UI["Compose UI (Luma Glass + M3)"] --> VM["ViewModels (StateFlow)"]
+    VM --> REPO["LibraryRepository / BackupManager"]
+    VM --> YT["NewPipeYouTubeRepository"]
+    VM --> API["SponsorBlock · RYD · DeArrow"]
+    UI --> PC["PlayerController (Media3 ExoPlayer)"]
+    PC --> CORE["core/media (LoadControl, Equalizer, SubtitlePreset, SilenceSkip)"]
+    REPO --> DB["Room Database (Migrations)"]
+    VM --> DS["DataStore Preferences"]
 ```
-Obtainium tracks GitHub Releases and notifies you whenever a new signed APK ships.
 
-<details>
-<summary><strong>Build from Source (Android Studio / Gradle CLI / Termux)</strong></summary>
+## Module Layout
 
-Requires **JDK 17** and **Android SDK API 35**.
+```text
+app/src/main/java/com/lumatube/app/
+├── core/
+│   ├── common/          # UiState.kt, LocaleHelper.kt (en / hi / es)
+│   └── media/           # EqualizerManager, EqualizerPreset, NetworkLoadControlFactory,
+│                        # SubtitlePreset, ShareTimestampHelper
+├── data/
+│   ├── local/           # LumaTubeDatabase, Entities, Daos, SettingsDataStore
+│   ├── model/           # Models.kt (AppSettings, VideoItem, QualityPreset)
+│   ├── remote/          # NewPipeYouTubeRepository, OkHttpDownloader, RYD, DeArrow, SponsorBlock
+│   └── repository/      # LibraryRepository, BackupManager
+├── di/                  # AppContainer (HTTP/2 OkHttpClient, Room, NewPipe)
+├── player/              # PlayerController, PlaybackService
+└── ui/                  # home, search, library, channel, player, settings, components, theme
+```
+
+## Code Highlights
+
+### Network-Aware Media3 Buffering (`NetworkLoadControlFactory.kt`)
+
+```kotlin
+val (minBufferMs, maxBufferMs, playbackBufferMs, rebufferMs) = if (isUnmetered) {
+    intArrayOf(15_000, 60_000, 1_500, 3_000)
+} else {
+    intArrayOf(10_000, 35_000, 2_000, 4_000)
+}
+return DefaultLoadControl.Builder()
+    .setBufferDurationsMs(minBufferMs, maxBufferMs, playbackBufferMs, rebufferMs)
+    .setPrioritizeTimeOverSizeThresholds(true)
+    .build()
+```
+
+### Timestamped Share Links & Frame Stepping (`ShareTimestampHelper.kt`, `PlayerController.kt`)
+
+```kotlin
+fun stepFrame(forward: Boolean) {
+    val deltaMs = if (forward) 33L else -33L
+    val target = (exoPlayer.currentPosition + deltaMs).coerceIn(0L, exoPlayer.duration.coerceAtLeast(0L))
+    exoPlayer.seekTo(target)
+    _state.update { it.copy(positionMs = target) }
+}
+```
+
+### Quick Build & Locale Verification
+
 ```bash
 git clone https://github.com/Apurvajha1/LumaTube.git
 cd LumaTube
-./gradlew assembleDebug
+python3 scripts/check_i18n_and_release.py
+gradle assembleDebug
 ```
-Full signing secrets, R8/ProGuard notes, and CI details are documented in [`docs/BUILDING.md`](docs/BUILDING.md).
-</details>
 
----
+### Portable Local Backup Format
 
-## Release Cycle & Roadmap
+```json
+{
+  "version": 1,
+  "subscriptions": [{ "channelId": "UC...", "channelName": "Example" }],
+  "playlists": [{ "name": "Watch Later", "videoIds": ["dQw4w9WgXcQ"] }]
+}
+```
 
-LumaTube follows **Semantic Versioning** (`vMAJOR.MINOR.PATCH`):
-- **Patch (`v1.x.y`)**: Rapid bug fixes, NewPipeExtractor/InnerTube extraction fixes, and crash patches.
-- **Minor (`v1.x.0`)**: Planned feature batches (player upgrades, offline tools, discovery, and UI refinements).
-- **Major (`v2.0.0+`)**: Architectural milestones.
+## Feature Matrix
 
-| Version | Focus | Status |
-| :--- | :--- | :--- |
-| **`v1.1.0`** | Deep links (`ACTION_SEND`, timestamps, `music.youtube.com`), `Complete Sign-In` + `visitorData` 403 retry, complete Shorts removal, safe Diagnostic Info & GitHub Pages website | ✅ Completed |
-| **`v1.1.0`** | Offline download manager, storyboard seekbar previews, JSON/CSV playlist import/export & subtitle presets | 📋 Planned |
-| **`v1.1.0`** | Keyword/channel muting rules, enhanced audio-only mode, equalizer/loudness normalization & Wi-Fi prefetching | 📋 Planned |
-| **`v1.3.0+`** | Tablet/foldable adaptive layouts, encrypted backups & community-requested integrations | 💡 Exploring |
-
-See the full checklist in [`ROADMAP.md`](ROADMAP.md) and release notes in [`CHANGELOG.md`](CHANGELOG.md).
-
----
-
-## Documentation
-
-| Guide | Description |
+| Category | Included in `v1.2.0` |
 | :--- | :--- |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | MVVM + Repository layers, Mermaid data-flow diagram, InnerTube auth & mini-player state |
-| [`docs/YOUTUBE_SYNC_GUIDE.md`](docs/YOUTUBE_SYNC_GUIDE.md) | WebView login, `SAPISIDHASH` / `1PHASH` / `3PHASH` auth, InnerTube endpoints & guest mode |
-| [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) | Gestures table, SponsorBlock rules, themes, deep links, Obtainium & backup/restore |
-| [`docs/BUILDING.md`](docs/BUILDING.md) | Local builds, GitHub Actions CI, release signing secrets & R8/ProGuard rules |
-| [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) | FAQ for login/feed, deep links, diagnostic info, extraction errors, R8 & background playback |
-| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Branch/PR workflow, code style, testing & mandatory documentation checklist |
-| [`SECURITY.md`](SECURITY.md) | Responsible vulnerability disclosure & local cookie handling policy |
+| **Privacy** | 100% on-device Room + DataStore, zero Google login, zero cookies, zero Shorts |
+| **Media3 Player** | `SurfaceView` ExoPlayer, `skipSilenceEnabled`, frame stepping (`±33ms`), `EqualizerPreset`, Loudness Boost, 5 `SubtitlePreset` styles, PiP, Focus Mode |
+| **Community APIs** | SponsorBlock auto-skip, Return YouTube Dislike (RYD) counts, optional DeArrow anti-clickbait |
+| **UI & Motion** | Luma Glass AMOLED (`#FF2E63` → `#FF7B3D`), floating pill bottom bar, connected M3 Expressive Settings w/ live search, `tnum` numerals |
+| **i18n & Portability** | English, हिन्दी, Español (`LocaleHelper`), Google Takeout CSV & JSON backup/restore |
 
----
+## Download & Install
 
-## Privacy & Security
+- **Latest Release**: Download **`LumaTube-v1.2.0.apk`** from [GitHub Releases](https://github.com/Apurvajha1/LumaTube/releases/latest) (Android 8.0+, API 26–35).
+- **Obtainium**: Track `https://github.com/Apurvajha1/LumaTube` for automatic APK update checks.
 
-- **Zero Ads & Zero Telemetry**: LumaTube contains no advertising SDKs, analytics trackers, or external backend servers.
-- **On-Device Account Storage**: If you sign in, session cookies (`SAPISID`, `__Secure-1PAPISID`, `__Secure-3PAPISID`, `SID`, `LOGIN_INFO`) stay inside local Android DataStore and are sent **only** directly to `youtube.com`.
-- **Local Library**: Subscriptions, watch history, Watch Later, and custom playlists live in a local **Room** database on your device.
-- **Guest Mode**: Signing in is completely optional — anonymous browsing, search, playback, and local playlists work out of the box.
+## Contributing & License
 
----
-
-## FAQ
-
-<details>
-<summary><strong>Why doesn't my old login show personalized recommendations?</strong></summary>
-Sign out and sign back in once under <strong>Settings → Account & Sync</strong> after installing <code>v1.1.0</code>. That refreshes cookies with the matched <code>User-Agent</code> and extracts the live <code>INNERTUBE_API_KEY</code>.
-</details>
-
-<details>
-<summary><strong>Where did YouTube Shorts go?</strong></summary>
-Shorts are completely removed from LumaTube to keep watching distraction-free. Shared <code>/shorts/&lt;id&gt;</code> links automatically open as regular videos in the standard player.
-</details>
-
-<details>
-<summary><strong>Where are updates published?</strong></summary>
-Official signed APKs are published exclusively on <a href="https://github.com/Apurvajha1/LumaTube/releases">GitHub Releases</a> and work seamlessly with <strong>Obtainium</strong>.
-</details>
-
----
-
-<div align="center">
-  Built with Kotlin, Jetpack Compose, Material 3, AndroidX Media3, NewPipeExtractor, Room, DataStore, OkHttp, Coil & SponsorBlock.
-  <br />
-  Licensed under <strong>GPL-3.0</strong>.
-</div>
+See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`ROADMAP.md`](ROADMAP.md), and [`SECURITY.md`](SECURITY.md).

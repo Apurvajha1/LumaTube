@@ -405,6 +405,17 @@ class PlayerController(
         }
     }
 
+    fun setSilenceSkippingEnabled(enabled: Boolean) {
+        exoPlayer.skipSilenceEnabled = enabled
+    }
+
+    fun stepFrame(forward: Boolean) {
+        val deltaMs = if (forward) 33L else -33L
+        val target = (exoPlayer.currentPosition + deltaMs).coerceIn(0L, exoPlayer.duration.coerceAtLeast(0L))
+        exoPlayer.seekTo(target)
+        _state.update { it.copy(positionMs = target) }
+    }
+
     fun setPlaybackSpeed(speed: Float) {
         exoPlayer.setPlaybackSpeed(speed)
         _state.update { it.copy(playbackSpeed = speed) }
