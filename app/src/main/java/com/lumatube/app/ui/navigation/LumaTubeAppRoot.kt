@@ -44,7 +44,7 @@ import com.lumatube.app.ui.theme.LumaGlassFill
 import com.lumatube.app.ui.theme.LumaGradientBrush
 import com.lumatube.app.ui.theme.LumaPink
 import com.lumatube.app.ui.theme.LumaTextMuted
-import com.lumatube.app.ui.theme.LumaTokens
+import com.lumatube.app.ui.theme.LocalLumaTokens
 import com.lumatube.app.ui.theme.lumaGlass
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -254,7 +254,7 @@ fun LumaTubeAppRoot(
                                     .navigationBarsPadding()
                                     .padding(horizontal = 24.dp)
                                     .padding(bottom = 12.dp)
-                                    .lumaGlass(shape = RoundedCornerShape(32.dp), tokens = LumaTokens.Amoled)
+                                    .lumaGlass(shape = RoundedCornerShape(32.dp), tokens = LocalLumaTokens.current)
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -288,7 +288,7 @@ fun LumaTubeAppRoot(
                                         }
                                         val iconScale = iconPop.value
                                         val iconTint by animateColorAsState(
-                                            targetValue = if (selected) LumaPink else LumaTextMuted,
+                                            targetValue = if (selected) LumaPink else MaterialTheme.colorScheme.onSurfaceVariant,
                                             animationSpec = androidx.compose.animation.core.tween(200),
                                             label = "nav_tint_$route"
                                         )

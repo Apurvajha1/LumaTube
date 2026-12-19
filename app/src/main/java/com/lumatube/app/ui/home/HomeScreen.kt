@@ -89,7 +89,7 @@ import com.lumatube.app.ui.motion.rememberSharedShimmerBrush
 import com.lumatube.app.ui.motion.staggeredEntrance
 import com.lumatube.app.ui.motion.tactilePress
 import com.lumatube.app.ui.theme.LumaPink
-import com.lumatube.app.ui.theme.LumaTokens
+import com.lumatube.app.ui.theme.LocalLumaTokens
 import com.lumatube.app.ui.theme.lumaGlass
 import com.lumatube.app.ui.theme.tabular
 import com.lumatube.app.util.FormatUtils
@@ -199,7 +199,7 @@ fun HomeScreen(
                         text = "LumaTube",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFF5F5F7)
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                 }
 
@@ -209,13 +209,13 @@ fun HomeScreen(
                     modifier = Modifier
                         .size(40.dp)
                         .tactilePress(searchInteraction, pressedScale = 0.92f)
-                        .lumaGlass(shape = CircleShape, tokens = LumaTokens.Amoled)
+                        .lumaGlass(shape = CircleShape, tokens = LocalLumaTokens.current)
                         .clickable(interactionSource = searchInteraction, indication = null, onClick = onSearchClick)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Search,
                         contentDescription = "Search",
-                        tint = Color.White,
+                        tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -228,13 +228,13 @@ fun HomeScreen(
                     modifier = Modifier
                         .size(40.dp)
                         .tactilePress(settingsInteraction, pressedScale = 0.92f)
-                        .lumaGlass(shape = CircleShape, tokens = LumaTokens.Amoled)
+                        .lumaGlass(shape = CircleShape, tokens = LocalLumaTokens.current)
                         .clickable(interactionSource = settingsInteraction, indication = null, onClick = onSettingsClick)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Settings,
                         contentDescription = "Settings",
-                        tint = Color.White,
+                        tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -254,19 +254,19 @@ fun HomeScreen(
                     val selected = intentMode == mode
                     val chipInteraction = remember { MutableInteractionSource() }
                     val bgColor by animateColorAsState(
-                        targetValue = if (selected) Color(0xFFF5F5F7) else Color(0xFF14141A),
+                        targetValue = if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.surfaceContainer,
                         animationSpec = tween(200),
                         label = "intent_bg_${mode.name}"
                     )
                     val fgColor by animateColorAsState(
-                        targetValue = if (selected) Color(0xFF0A0A0D) else Color(0xFFB4B4BE),
+                        targetValue = if (selected) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurfaceVariant,
                         animationSpec = tween(200),
                         label = "intent_fg_${mode.name}"
                     )
                     Surface(
                         shape = RoundedCornerShape(18.dp),
                         color = bgColor,
-                        border = if (selected) null else BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                        border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
                         modifier = Modifier
                             .tactilePress(chipInteraction, pressedScale = 0.96f)
                             .clip(RoundedCornerShape(18.dp))
@@ -281,6 +281,7 @@ fun HomeScreen(
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                             color = fgColor,
                             maxLines = 1,
+                            softWrap = false,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
                         )
                     }

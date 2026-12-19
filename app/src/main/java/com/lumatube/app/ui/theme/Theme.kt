@@ -12,6 +12,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
@@ -154,9 +155,17 @@ fun LumaTubeTheme(
         }
     }
 
-    MaterialTheme(
-        colorScheme = animatedScheme,
-        typography = LumaTypography,
-        content = content
-    )
+    val lumaTokens = when {
+        !useDark -> LumaTokens.PureLight
+        themeMode == ThemeMode.OLED_DARK -> LumaTokens.Amoled
+        else -> LumaTokens.Obsidian
+    }
+
+    CompositionLocalProvider(LocalLumaTokens provides lumaTokens) {
+        MaterialTheme(
+            colorScheme = animatedScheme,
+            typography = LumaTypography,
+            content = content
+        )
+    }
 }

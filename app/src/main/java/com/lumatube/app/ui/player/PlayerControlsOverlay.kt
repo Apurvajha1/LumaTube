@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.lumatube.app.ui.theme.tabular
-import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Brightness6
 import androidx.compose.material.icons.rounded.ClosedCaption
@@ -545,7 +544,9 @@ fun PlayerControlsOverlay(
                         Text(
                             text = "${FormatUtils.formatDurationMs(state.positionMs)} / ${FormatUtils.formatDurationMs(state.durationMs)}",
                             style = MaterialTheme.typography.labelMedium.tabular(),
-                            color = Color.White
+                            color = Color.White,
+                            maxLines = 1,
+                            softWrap = false
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
@@ -556,7 +557,7 @@ fun PlayerControlsOverlay(
                             Spacer(Modifier.width(4.dp))
                             IconButton(
                                 onClick = onToggleFullscreen,
-                                modifier = Modifier.size(32.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     imageVector = if (isFullscreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,

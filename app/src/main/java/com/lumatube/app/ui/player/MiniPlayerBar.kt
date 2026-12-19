@@ -52,7 +52,7 @@ import com.lumatube.app.player.ActivePlayerState
 import com.lumatube.app.ui.motion.LumaHaptics
 import com.lumatube.app.ui.motion.LumaMotion
 import com.lumatube.app.ui.theme.LumaPink
-import com.lumatube.app.ui.theme.LumaTokens
+import com.lumatube.app.ui.theme.LocalLumaTokens
 import com.lumatube.app.ui.theme.lumaGlass
 import kotlin.math.abs
 
@@ -133,7 +133,7 @@ fun MiniPlayerBar(
                     }
                 )
             }
-            .lumaGlass(shape = cardShape, tokens = LumaTokens.Amoled)
+            .lumaGlass(shape = cardShape, tokens = LocalLumaTokens.current)
             .background(
                 Brush.radialGradient(
                     colors = listOf(accentTint.copy(alpha = 0.16f), Color.Transparent),
@@ -147,7 +147,7 @@ fun MiniPlayerBar(
                 val barHeight = 2.dp.toPx()
                 val y = size.height - barHeight
                 drawRect(
-                    color = Color.White.copy(alpha = 0.10f),
+                    color = Color.Gray.copy(alpha = 0.28f),
                     topLeft = Offset(0f, y),
                     size = Size(size.width, barHeight)
                 )
@@ -185,14 +185,14 @@ fun MiniPlayerBar(
                     text = video.title,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFFF5F5F7),
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     modifier = Modifier.basicMarquee()
                 )
                 Text(
                     text = if (state.audioOnlyMode) "Audio only • ${video.channelName}" else video.channelName,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF9E9EA8),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -217,25 +217,25 @@ fun MiniPlayerBar(
                         onPlayPause()
                     },
                     shape = RoundedCornerShape(14.dp),
-                    color = Color.White.copy(alpha = 0.14f),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
                     modifier = Modifier.size(40.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                             contentDescription = if (state.isPlaying) "Pause" else "Play",
-                            tint = Color.White,
+                            tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(24.dp)
                         )
                     }
                 }
             }
 
-            IconButton(onClick = onSkipNext, modifier = Modifier.size(34.dp)) {
+            IconButton(onClick = onSkipNext, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = Icons.Rounded.SkipNext,
                     contentDescription = "Next",
-                    tint = Color.White.copy(alpha = 0.85f),
+                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -245,12 +245,12 @@ fun MiniPlayerBar(
                     LumaHaptics.actionPulse(haptic)
                     onDismiss()
                 },
-                modifier = Modifier.size(34.dp)
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
                     contentDescription = "Dismiss",
-                    tint = Color.White.copy(alpha = 0.72f),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)
                 )
             }

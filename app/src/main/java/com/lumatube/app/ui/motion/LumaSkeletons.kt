@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -46,11 +47,12 @@ fun rememberSharedShimmerBrush(): Brush {
         ),
         label = "shimmer_shift"
     )
+    val shimmerBase = MaterialTheme.colorScheme.onSurface
     return Brush.linearGradient(
         colors = listOf(
-            Color.White.copy(alpha = 0.04f),
-            Color.White.copy(alpha = 0.11f),
-            Color.White.copy(alpha = 0.04f)
+            shimmerBase.copy(alpha = 0.05f),
+            shimmerBase.copy(alpha = 0.13f),
+            shimmerBase.copy(alpha = 0.05f)
         ),
         start = Offset(shift, 0f),
         end = Offset(shift + 320f, 180f)

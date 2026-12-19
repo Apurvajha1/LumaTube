@@ -193,7 +193,7 @@ fun SearchScreen(
                             )
                             IconButton(
                                 onClick = { viewModel.onQueryChange(suggestion) },
-                                modifier = Modifier.size(28.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.NorthWest,
@@ -256,7 +256,7 @@ fun SearchScreen(
                                 )
                                 IconButton(
                                     onClick = { viewModel.deleteHistoryItem(item) },
-                                    modifier = Modifier.size(28.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.Close,
@@ -285,7 +285,7 @@ fun SearchScreen(
                     contentPadding = PaddingValues(bottom = bottomPadding + 16.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    items(4) { VideoCardSkeleton() }
+                    items(4, key = { "s_skel_$it" }, contentType = { "skeleton" }) { VideoCardSkeleton() }
                 }
             }
 

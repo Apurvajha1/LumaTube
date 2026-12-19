@@ -2,7 +2,7 @@ package com.lumatube.app.ui.library
 
 import androidx.compose.foundation.background
 import com.lumatube.app.ui.theme.lumaGlass
-import com.lumatube.app.ui.theme.LumaTokens
+import com.lumatube.app.ui.theme.LocalLumaTokens
 import com.lumatube.app.ui.theme.tabular
 import com.lumatube.app.ui.theme.LumaPink
 import com.lumatube.app.ui.motion.tactilePress
@@ -224,7 +224,7 @@ fun LibraryScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .lumaGlass(RoundedCornerShape(28.dp), tokens = LumaTokens.Amoled)
+                                    .lumaGlass(RoundedCornerShape(28.dp), tokens = LocalLumaTokens.current)
                                     .padding(horizontal = 24.dp, vertical = 32.dp)
                             ) {
                                 Box(
@@ -246,13 +246,13 @@ fun LibraryScreen(
                                     text = "No subscriptions yet",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFFF5F5F7)
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Spacer(Modifier.height(6.dp))
                                 Text(
                                     text = "Your channels stay private on this device. Import from Google or Takeout CSV anytime.",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFF9E9EA8)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Spacer(Modifier.height(20.dp))
                                 Button(
@@ -320,7 +320,7 @@ fun LibraryScreen(
                                                     .clip(CircleShape)
                                                     .border(
                                                         width = if (isSelected) 2.dp else 1.dp,
-                                                        color = if (isSelected) LumaPink else Color.White.copy(alpha = 0.14f),
+                                                        color = if (isSelected) LumaPink else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
                                                         shape = CircleShape
                                                     )
                                                     .padding(3.dp)
@@ -339,7 +339,7 @@ fun LibraryScreen(
                                             Text(
                                                 text = sub.channelName,
                                                 style = MaterialTheme.typography.labelSmall,
-                                                color = if (isSelected) Color(0xFFF5F5F7) else Color(0xFF9E9EA8),
+                                                color = if (isSelected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -363,19 +363,19 @@ fun LibraryScreen(
                                         val selected = selectedSubGroup == grp
                                         val pInt = remember { MutableInteractionSource() }
                                         val bg by animateColorAsState(
-                                            targetValue = if (selected) Color(0xFFF5F5F7) else Color(0xFF14141A),
+                                            targetValue = if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.surfaceContainer,
                                             animationSpec = tween(200),
                                             label = "grp_bg_$grp"
                                         )
                                         val fg by animateColorAsState(
-                                            targetValue = if (selected) Color(0xFF0A0A0D) else Color(0xFFB4B4BE),
+                                            targetValue = if (selected) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurfaceVariant,
                                             animationSpec = tween(200),
                                             label = "grp_fg_$grp"
                                         )
                                         Surface(
                                             shape = RoundedCornerShape(18.dp),
                                             color = bg,
-                                            border = if (selected) null else BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                                            border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
                                             modifier = Modifier
                                                 .tactilePress(pInt, pressedScale = 0.96f)
                                                 .clip(RoundedCornerShape(18.dp))
@@ -389,6 +389,8 @@ fun LibraryScreen(
                                                 style = MaterialTheme.typography.labelLarge,
                                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                                 color = fg,
+                                                maxLines = 1,
+                                                softWrap = false,
                                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
                                             )
                                         }
@@ -414,8 +416,8 @@ fun LibraryScreen(
                                 val rowInt = remember { MutableInteractionSource() }
                                 Surface(
                                     shape = RoundedCornerShape(18.dp),
-                                    color = Color(0xFF101015),
-                                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.06f)),
+                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(horizontal = 16.dp, vertical = 4.dp)

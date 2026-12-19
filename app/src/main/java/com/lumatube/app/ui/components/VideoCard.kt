@@ -41,6 +41,7 @@ import coil.compose.AsyncImage
 import com.lumatube.app.data.model.VideoItem
 import com.lumatube.app.ui.theme.LumaGradientBrush
 import com.lumatube.app.ui.theme.LumaPink
+import com.lumatube.app.ui.theme.tabular
 import com.lumatube.app.util.FormatUtils
 
 @Composable
@@ -66,7 +67,7 @@ fun VideoCard(
                 .aspectRatio(16f / 9f)
                 .clip(RoundedCornerShape(16.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
+                .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
         ) {
             AsyncImage(
                 model = video.thumbnailUrl,
@@ -85,8 +86,10 @@ fun VideoCard(
             ) {
                 Text(
                     text = FormatUtils.formatDuration(video.durationSeconds, isLive = video.isLive),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.tabular(),
                     color = Color.White,
+                    maxLines = 1,
+                    softWrap = false,
                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
                 )
             }
@@ -178,7 +181,7 @@ fun VideoCard(
             if (onMoreClick != null) {
                 IconButton(
                     onClick = onMoreClick,
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.MoreVert,
@@ -227,8 +230,10 @@ fun CompactVideoRow(
             ) {
                 Text(
                     text = FormatUtils.formatDuration(video.durationSeconds, isLive = video.isLive),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.tabular(),
                     color = Color.White,
+                    maxLines = 1,
+                    softWrap = false,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
                 )
             }

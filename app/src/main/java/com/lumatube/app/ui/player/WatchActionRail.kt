@@ -154,7 +154,7 @@ private fun GlassActionPill(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val bgColor by animateColorAsState(
-        targetValue = if (active) LumaPink.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.08f),
+        targetValue = if (active) LumaPink.copy(alpha = 0.22f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
         animationSpec = tween(220),
         label = "action_pill_bg"
     )

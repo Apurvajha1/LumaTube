@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
@@ -55,6 +56,8 @@ object LumaTokens {
         glassOverlay = Color.White.copy(alpha = 0.82f)
     )
 }
+
+val LocalLumaTokens = staticCompositionLocalOf { LumaTokens.Amoled }
 
 /**
  * Applies a top-lit specular glass surface with translucent fill,
