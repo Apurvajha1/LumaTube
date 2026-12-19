@@ -19,6 +19,12 @@ import java.security.MessageDigest
 
 class YouTubeAuthExpiredException(message: String) : IllegalStateException(message)
 
+data class AccountProfile(
+    val displayName: String,
+    val handle: String,
+    val avatarUrl: String
+)
+
 data class AccountPagedVideos(
     val items: List<VideoItem>,
     val continuation: String? = null
@@ -41,6 +47,62 @@ class YouTubeAccountFeedApi(
 
     @Volatile
     private var cachedApiKey: String? = null
+
+    suspend fun fetchAccountProfile(): Result<AccountProfile> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                ensureLiveClientConfig()
+                val payload = """
+                    {
+                      "context": {
+                        "client": {
+                          "clientName": "WEB",
+                          "clientVersion": "$cachedClientVersion",
+                          "hl": "en",
+                          "gl": "US"
+                        }
+                      }
+                    }
+                """.trimIndent()
+                val body = executeAuthenticatedPost(
+                    appendKeyParam("https://www.youtube.com/youtubei/v1/account/account_menu"),
+                    payload
+                )
+                val root = json.parseToJsonElement(body)
+                var name = ""
+                var handle = ""
+                var avatar = ""
+                fun walk(el: JsonElement) {
+                    if (el is JsonObject) {
+                        val header = el["activeAccountHeaderRenderer"] as? JsonObject
+                        if (header != null) {
+                            name = readText(header["accountName"])
+                            handle = readText(header["channelHandle"]).ifBlank { readText(header["email"]) }
+                            avatar = header["accountPhoto"]?.jsonObject
+                                ?.get("thumbnails")?.jsonArray
+                                ?.lastOrNull()?.jsonObject
+                                ?.get("url")?.jsonPrimitive?.content.orEmpty()
+                            return
+                        }
+                        for ((_, v) in el) {
+                            if (name.isNotBlank() && avatar.isNotBlank()) return
+                            walk(v)
+                        }
+                    } else if (el is JsonArray) {
+                        for (item in el) {
+                            if (name.isNotBlank() && avatar.isNotBlank()) return
+                            walk(item)
+                        }
+                    }
+                }
+                walk(root)
+                AccountProfile(
+                    displayName = name.ifBlank { "Google Account" },
+                    handle = handle,
+                    avatarUrl = avatar
+                )
+            }
+        }
 
     suspend fun fetchPersonalizedHomeFeedPaged(continuation: String? = null): Result<AccountPagedVideos> =
         withContext(Dispatchers.IO) {

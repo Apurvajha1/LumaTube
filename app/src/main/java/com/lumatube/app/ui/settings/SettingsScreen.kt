@@ -43,6 +43,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import com.lumatube.app.data.local.GoogleAccountSession
 import com.lumatube.app.data.model.AppSettings
 import com.lumatube.app.ui.navigation.AppRoutes
@@ -98,12 +100,21 @@ fun SettingsScreen(
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.AccountCircle,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(32.dp)
-                            )
+                            if (accountSession.isSignedIn && accountSession.avatarUrl.isNotBlank()) {
+                                AsyncImage(
+                                    model = accountSession.avatarUrl,
+                                    contentDescription = accountSession.displayName,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp))
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Rounded.AccountCircle,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(32.dp)
+                                )
+                            }
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
@@ -139,6 +150,9 @@ fun SettingsScreen(
                                     !accountSession.isSignedIn -> "Sign in for real YouTube recommendations & history sync"
                                     accountSession.authExpired -> "Tap to re-login & refresh session cookies"
                                     accountSession.isSyncing -> "Syncing your YouTube library…"
+                                    accountSession.handle.isNotBlank() && accountSession.lastSyncSummary.isNotBlank() ->
+                                        "${accountSession.handle} • ${accountSession.lastSyncSummary}"
+                                    accountSession.handle.isNotBlank() -> accountSession.handle
                                     accountSession.lastSyncSummary.isNotBlank() -> accountSession.lastSyncSummary
                                     else -> "Connected • Tap to manage sync"
                                 },
@@ -229,7 +243,7 @@ fun SettingsScreen(
                             iconTint = Color(0xFFFB923C),
                             title = "About LumaTube",
                             subtitle = "Changelog, credits, privacy & debug info",
-                            badge = "v1.0.0",
+                            badge = "v1.1.0",
                             onClick = { onNavigate(AppRoutes.SETTINGS_ABOUT) }
                         )
                     }

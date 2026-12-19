@@ -14,18 +14,27 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.SlowMotionVideo
+import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -33,7 +42,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,10 +56,23 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.lumatube.app.data.model.VideoItem
+import com.lumatube.app.ui.components.EmptyState
 import com.lumatube.app.ui.components.ErrorState
 import com.lumatube.app.ui.components.VideoCard
 import com.lumatube.app.ui.components.VideoCardSkeleton
 import com.lumatube.app.util.FormatUtils
+
+private enum class ChannelTab(val label: String) {
+    HOME("Home"),
+    VIDEOS("Videos"),
+    SHORTS("Shorts"),
+    ABOUT("About")
+}
+
+private enum class ChannelSort(val label: String) {
+    LATEST("Latest"),
+    POPULAR("Popular")
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,6 +85,8 @@ fun ChannelScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
+    var selectedTab by remember { mutableStateOf(ChannelTab.HOME) }
+    var selectedSort by remember { mutableStateOf(ChannelSort.LATEST) }
 
     val shouldLoadMore by remember {
         derivedStateOf {
@@ -96,13 +122,14 @@ fun ChannelScreen(
             )
         )
 
+        val channel = state.channel
         when {
             state.isLoading -> {
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
-                    items(3) { VideoCardSkeleton() }
+                    items(3, key = { "cskel_$it" }) { VideoCardSkeleton() }
                 }
             }
-            state.errorMessage != null || state.channel == null -> {
+            state.errorMessage != null || channel == null -> {
                 ErrorState(
                     message = state.errorMessage ?: "Channel unavailable.",
                     onRetry = viewModel::loadChannel,
@@ -110,7 +137,17 @@ fun ChannelScreen(
                 )
             }
             else -> {
-                val channel = state.channel!!
+                val longVideos = remember(channel.videos, selectedSort) {
+                    val base = channel.videos.filterNot { it.isShort }
+                    when (selectedSort) {
+                        ChannelSort.LATEST -> base
+                        ChannelSort.POPULAR -> base.sortedByDescending { it.viewCount }
+                    }
+                }
+                val shortVideos = remember(channel.videos) {
+                    channel.videos.filter { it.isShort }
+                }
+
                 LazyColumn(
                     state = listState,
                     contentPadding = PaddingValues(bottom = bottomPadding + 24.dp),
@@ -124,7 +161,7 @@ fun ChannelScreen(
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(120.dp)
+                                    .height(126.dp)
                                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                             )
                         }
@@ -134,7 +171,7 @@ fun ChannelScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(16.dp)
+                                .padding(horizontal = 16.dp, vertical = 14.dp)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -159,15 +196,23 @@ fun ChannelScreen(
                                         Text(
                                             text = channel.name,
                                             style = MaterialTheme.typography.titleLarge,
-                                            fontWeight = FontWeight.Bold
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
-                                        if (channel.subscriberCount >= 0) {
-                                            Text(
-                                                text = "${FormatUtils.formatCount(channel.subscriberCount)} subscribers",
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
+                                        Text(
+                                            text = buildString {
+                                                if (channel.subscriberCount >= 0) {
+                                                    append("${FormatUtils.formatCount(channel.subscriberCount)} subscribers")
+                                                }
+                                                if (channel.videos.isNotEmpty()) {
+                                                    if (isNotEmpty()) append(" • ")
+                                                    append("${channel.videos.size} videos")
+                                                }
+                                            },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
                                     }
                                 }
 
@@ -181,30 +226,151 @@ fun ChannelScreen(
                                     }
                                 }
                             }
+                        }
+                    }
 
-                            if (channel.description.isNotBlank()) {
-                                Spacer(Modifier.height(10.dp))
-                                Text(
-                                    text = channel.description,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 3,
-                                    overflow = TextOverflow.Ellipsis
+                    item(key = "tabs") {
+                        ScrollableTabRow(
+                            selectedTabIndex = selectedTab.ordinal,
+                            edgePadding = 16.dp,
+                            containerColor = MaterialTheme.colorScheme.background
+                        ) {
+                            ChannelTab.entries.forEach { tab ->
+                                Tab(
+                                    selected = selectedTab == tab,
+                                    onClick = { selectedTab = tab },
+                                    text = { Text(tab.label) }
                                 )
                             }
                         }
                     }
 
-                    items(channel.videos, key = { it.id }) { video ->
-                        VideoCard(
-                            video = video,
-                            onClick = { onVideoClick(video, channel.videos) },
-                            onChannelClick = {},
-                            onMoreClick = { onVideoMenuClick(video) }
-                        )
+                    when (selectedTab) {
+                        ChannelTab.HOME -> {
+                            if (channel.videos.isEmpty()) {
+                                item(key = "empty_home") {
+                                    EmptyState(
+                                        icon = Icons.Rounded.VideoLibrary,
+                                        title = "No uploads yet",
+                                        subtitle = "This channel hasn't published any visible videos.",
+                                        modifier = Modifier.padding(top = 48.dp)
+                                    )
+                                }
+                            } else {
+                                items(channel.videos, key = { "h_${it.id}" }, contentType = { "card" }) { video ->
+                                    VideoCard(
+                                        video = video,
+                                        onClick = { onVideoClick(video, channel.videos) },
+                                        onChannelClick = {},
+                                        onMoreClick = { onVideoMenuClick(video) }
+                                    )
+                                }
+                            }
+                        }
+
+                        ChannelTab.VIDEOS -> {
+                            item(key = "sort_chips") {
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    items(ChannelSort.entries) { sort ->
+                                        FilterChip(
+                                            selected = selectedSort == sort,
+                                            onClick = { selectedSort = sort },
+                                            label = { Text(sort.label) }
+                                        )
+                                    }
+                                }
+                            }
+                            if (longVideos.isEmpty()) {
+                                item(key = "empty_videos") {
+                                    EmptyState(
+                                        icon = Icons.Rounded.VideoLibrary,
+                                        title = "No long-form videos",
+                                        subtitle = "Check the Shorts tab for short vertical uploads.",
+                                        modifier = Modifier.padding(top = 48.dp)
+                                    )
+                                }
+                            } else {
+                                items(longVideos, key = { "v_${it.id}" }, contentType = { "card" }) { video ->
+                                    VideoCard(
+                                        video = video,
+                                        onClick = { onVideoClick(video, longVideos) },
+                                        onChannelClick = {},
+                                        onMoreClick = { onVideoMenuClick(video) }
+                                    )
+                                }
+                            }
+                        }
+
+                        ChannelTab.SHORTS -> {
+                            if (shortVideos.isEmpty()) {
+                                item(key = "empty_shorts") {
+                                    EmptyState(
+                                        icon = Icons.Rounded.SlowMotionVideo,
+                                        title = "No Shorts loaded",
+                                        subtitle = "Scroll Home or Videos to load more uploads from this channel.",
+                                        modifier = Modifier.padding(top = 48.dp)
+                                    )
+                                }
+                            } else {
+                                items(shortVideos, key = { "s_${it.id}" }, contentType = { "card" }) { video ->
+                                    VideoCard(
+                                        video = video,
+                                        onClick = { onVideoClick(video, shortVideos) },
+                                        onChannelClick = {},
+                                        onMoreClick = { onVideoMenuClick(video) }
+                                    )
+                                }
+                            }
+                        }
+
+                        ChannelTab.ABOUT -> {
+                            item(key = "about_card") {
+                                Surface(
+                                    shape = RoundedCornerShape(20.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainer,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp)
+                                ) {
+                                    Column(modifier = Modifier.padding(16.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(
+                                                Icons.Rounded.Info,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                            Spacer(Modifier.width(8.dp))
+                                            Text(
+                                                text = "About ${channel.name}",
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                        Spacer(Modifier.height(10.dp))
+                                        Text(
+                                            text = channel.description.ifBlank { "No channel description provided." },
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        if (channel.subscriberCount >= 0) {
+                                            Spacer(Modifier.height(12.dp))
+                                            Text(
+                                                text = "Subscribers: ${FormatUtils.formatCount(channel.subscriberCount)}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
 
-                    if (state.isLoadingMore) {
+                    if (state.isLoadingMore && (selectedTab == ChannelTab.HOME || selectedTab == ChannelTab.VIDEOS)) {
                         item(key = "loading_more_channel") {
                             Box(
                                 modifier = Modifier

@@ -82,7 +82,8 @@ class BackupManager(
 
     suspend fun importSubscriptionsCsv(rawCsv: String): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
-            val lines = rawCsv.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
+            val cleanedCsv = rawCsv.removePrefix("\uFEFF")
+            val lines = cleanedCsv.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
             if (lines.isEmpty()) throw IllegalArgumentException("CSV file is empty")
             val parsed = lines.drop(1).mapNotNull { line ->
                 val cols = line.split(",", limit = 3).map { it.trim().trim('"') }
@@ -102,7 +103,7 @@ class BackupManager(
 
     suspend fun importFromJson(rawJson: String): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
-            val data = json.decodeFromString<BackupData>(rawJson)
+            val data = json.decodeFromString<BackupData>(rawJson.removePrefix("\uFEFF").trim())
             db.subscriptionDao().upsertAll(
                 data.subscriptions.map {
                     SubscriptionEntity(it.channelId, it.channelName, it.channelUrl, it.avatarUrl, it.subscribedAt)
@@ -162,5 +163,115 @@ class BackupManager(
             }
             "Restored ${data.subscriptions.size} subscriptions, ${data.watchHistory.size} history items, ${data.watchLater.size} watch later, and ${data.playlists.size} playlists."
         }
+    }
+
+    suspend fun exportPlaylistsToCsv(): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            val sb = StringBuilder()
+            sb.appendLine("playlist_name,video_id,title,channel_name,channel_url,duration_seconds")
+            db.playlistDao().getAllPlaylists().forEach { playlist ->
+                db.playlistDao().getItems(playlist.id).forEach { item ->
+                    sb.append(csvEscape(playlist.name)).append(',')
+                        .append(csvEscape(item.videoId)).append(',')
+                        .append(csvEscape(item.title)).append(',')
+                        .append(csvEscape(item.channelName)).append(',')
+                        .append(csvEscape(item.channelUrl)).append(',')
+                        .append(item.durationSeconds)
+                        .appendLine()
+                }
+            }
+            sb.toString()
+        }
+    }
+
+    suspend fun importPlaylistsCsv(rawCsv: String): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            val cleaned = rawCsv.removePrefix("\uFEFF")
+            val lines = cleaned.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
+            if (lines.size <= 1) return@runCatching "Imported 0 videos, skipped 0 duplicates, 0 invalid."
+            val existingByName = db.playlistDao().getAllPlaylists().associateBy { it.name.lowercase() }.toMutableMap()
+            val existingVideoIds = mutableMapOf<Long, MutableSet<String>>()
+            var imported = 0
+            var duplicates = 0
+            var invalid = 0
+
+            lines.drop(1).forEach { line ->
+                val cols = parseCsvLine(line)
+                if (cols.size < 3 || cols[1].length != 11) {
+                    invalid++
+                    return@forEach
+                }
+                val pName = cols[0].ifBlank { "Imported Playlist" }
+                val videoId = cols[1]
+                val title = cols[2].ifBlank { "YouTube Video" }
+                val channel = cols.getOrNull(3).orEmpty().ifBlank { "YouTube" }
+                val channelUrl = cols.getOrNull(4).orEmpty()
+                val duration = cols.getOrNull(5)?.toLongOrNull() ?: 0L
+
+                val pEntity = existingByName.getOrPut(pName.lowercase()) {
+                    val newId = db.playlistDao().insertPlaylist(PlaylistEntity(name = pName))
+                    PlaylistEntity(id = newId, name = pName)
+                }
+                val seen = existingVideoIds.getOrPut(pEntity.id) {
+                    db.playlistDao().getItems(pEntity.id).map { it.videoId }.toMutableSet()
+                }
+                if (!seen.add(videoId)) {
+                    duplicates++
+                    return@forEach
+                }
+                db.playlistDao().insertItem(
+                    PlaylistItemEntity(
+                        playlistId = pEntity.id,
+                        videoId = videoId,
+                        title = title,
+                        channelName = channel,
+                        channelUrl = channelUrl,
+                        thumbnailUrl = "https://i.ytimg.com/vi/$videoId/hqdefault.jpg",
+                        durationSeconds = duration,
+                        viewCount = 0L,
+                        uploadDateText = ""
+                    )
+                )
+                imported++
+            }
+            "Imported $imported videos, skipped $duplicates duplicates, $invalid invalid."
+        }
+    }
+
+    private fun csvEscape(value: String): String {
+        val escaped = value.replace("\"", "\"\"")
+        return if (escaped.contains(',') || escaped.contains('"') || escaped.contains('\n')) "\"$escaped\"" else escaped
+    }
+
+    private fun parseCsvLine(line: String): List<String> {
+        val out = mutableListOf<String>()
+        val cur = StringBuilder()
+        var inQuotes = false
+        var i = 0
+        while (i < line.length) {
+            val c = line[i]
+            if (inQuotes) {
+                if (c == '"' && i + 1 < line.length && line[i + 1] == '"') {
+                    cur.append('"')
+                    i++
+                } else if (c == '"') {
+                    inQuotes = false
+                } else {
+                    cur.append(c)
+                }
+            } else {
+                when (c) {
+                    '"' -> inQuotes = true
+                    ',' -> {
+                        out.add(cur.toString().trim())
+                        cur.setLength(0)
+                    }
+                    else -> cur.append(c)
+                }
+            }
+            i++
+        }
+        out.add(cur.toString().trim())
+        return out
     }
 }

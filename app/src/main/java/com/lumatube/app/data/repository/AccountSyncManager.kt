@@ -24,6 +24,14 @@ class AccountSyncManager(
             var likedCount = 0
             var authExpired = false
             val errors = mutableListOf<String>()
+            accountFeedApi.fetchAccountProfile()
+                .onSuccess { profile ->
+                    accountStore.updateProfile(profile.displayName, profile.handle, profile.avatarUrl)
+                }
+                .onFailure { err ->
+                    if (err is YouTubeAuthExpiredException) authExpired = true
+                }
+
 
             accountFeedApi.fetchWatchHistory()
                 .onSuccess { items ->

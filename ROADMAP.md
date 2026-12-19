@@ -57,7 +57,7 @@ LumaTube follows **Semantic Versioning** (`vMAJOR.MINOR.PATCH`):
 - 📋 Offline video & audio download manager with queue, progress notification, pause/resume, and storage quota controls
 - 📋 Storyboard thumbnail preview bubble while scrubbing the seekbar
 - 📋 Enhanced subtitle / CC styling presets (font size, background opacity, edge shadow)
-- 📋 Local playlist import/export (JSON & CSV) with duplicate detection
+- ✅ Local playlist import/export (JSON & CSV) with duplicate detection & UTF-8 BOM safety
 - 📋 Drag-to-reorder Up Next queue inside the player sheet
 - 💡 Chromecast / DLNA casting exploration
 

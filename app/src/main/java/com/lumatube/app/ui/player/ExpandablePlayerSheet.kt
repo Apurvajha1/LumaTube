@@ -880,6 +880,45 @@ fun ExpandablePlayerSheet(
                         }
                     }
                 }
+                val mentions = remember(rawDesc) {
+                    Regex("(?<=^|\\s)@[A-Za-z0-9._-]{3,30}")
+                        .findAll(rawDesc)
+                        .map { it.value.trim() }
+                        .distinct()
+                        .take(12)
+                        .toList()
+                }
+                if (mentions.isNotEmpty()) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = "Mentioned channels",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(mentions, key = { "mn_$it" }) { handle ->
+                            Surface(
+                                onClick = {
+                                    showDescription = false
+                                    viewModel.playerController.collapsePlayer()
+                                    onChannelClick("https://www.youtube.com/$handle")
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.75f)
+                            ) {
+                                Text(
+                                    text = handle,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                    }
+                }
                 if (links.isNotEmpty()) {
                     Spacer(Modifier.height(12.dp))
                     Text(

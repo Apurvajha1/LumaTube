@@ -3,6 +3,19 @@
 All notable changes to **LumaTube** are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [1.1.0] - 2026-12-19
+
+### Added
+- **Real Google Profile Fetching (`YouTubeAccountFeedApi.fetchAccountProfile`)**: Calls `youtubei/v1/account/account_menu` after login and syncs real display name, `@handle`, and high-res avatar URL into `AccountStore` (rendered via Coil on Settings).
+- **Dynamic APK Naming (`app/build.gradle.kts`)**: Outputs `LumaTube-v<version>.apk` (e.g., `LumaTube-v1.1.0.apk`) automatically on CI & local builds.
+- **Full Channel Tabs (`ChannelScreen.kt`)**: Added scrollable `Home`, `Videos` (with `Latest` / `Popular` sort chips), `Shorts`, and `About` tabs with proper empty states and null-safe rendering.
+- **Clickable `@mentions` in Description Sheet (`ExpandablePlayerSheet.kt`)**: Extracts `@handle` mentions cleanly as tappable chips navigating directly to channels in LumaTube.
+- **BOM-Safe JSON & CSV Playlist Import/Export (`BackupManager.kt`)**: Added `exportPlaylistsToCsv()`, `importPlaylistsCsv()` with deduplication and exact import/skip/invalid summary, plus UTF-8 BOM stripping on CSV & JSON imports.
+
+### Fixed
+- Removed force-unwrap `state.channel!!` crash risk in `ChannelScreen.kt` and added stable keys on skeleton loaders.
+- Updated `SettingsScreen.kt` Account hero card to display the real Google profile picture and `@handle`.
+
 ## [1.0.0] - 2026-12-18
 
 Official first release of **LumaTube** — an open-source, ad-free, local-first Android YouTube client built with Kotlin, Jetpack Compose, Material 3 Expressive, AndroidX Media3/ExoPlayer, Room, DataStore, OkHttp, Coil, and NewPipeExtractor.

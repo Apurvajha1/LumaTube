@@ -17,6 +17,8 @@ private val Context.accountDataStore by preferencesDataStore(name = "lumatube_ac
 data class GoogleAccountSession(
     val isSignedIn: Boolean = false,
     val displayName: String = "",
+    val handle: String = "",
+    val avatarUrl: String = "",
     val youtubeCookie: String = "",
     val isSyncing: Boolean = false,
     val authExpired: Boolean = false,
@@ -28,6 +30,8 @@ class AccountStore(private val context: Context) {
 
     private object Keys {
         val DISPLAY_NAME = stringPreferencesKey("display_name")
+        val HANDLE = stringPreferencesKey("account_handle")
+        val AVATAR_URL = stringPreferencesKey("account_avatar_url")
         val YOUTUBE_COOKIE = stringPreferencesKey("youtube_cookie")
         val LAST_SYNC_SUMMARY = stringPreferencesKey("last_sync_summary")
         val LAST_SYNC_AT = longPreferencesKey("last_sync_at")
@@ -47,6 +51,8 @@ class AccountStore(private val context: Context) {
         GoogleAccountSession(
             isSignedIn = cookie.isNotBlank(),
             displayName = prefs[Keys.DISPLAY_NAME].orEmpty(),
+            handle = prefs[Keys.HANDLE].orEmpty(),
+            avatarUrl = prefs[Keys.AVATAR_URL].orEmpty(),
             youtubeCookie = cookie,
             isSyncing = isSyncingNow,
             authExpired = prefs[Keys.AUTH_EXPIRED] ?: false,
@@ -64,6 +70,14 @@ class AccountStore(private val context: Context) {
         }
     }
 
+    suspend fun updateProfile(displayName: String, handle: String, avatarUrl: String) {
+        context.accountDataStore.edit { prefs ->
+            if (displayName.isNotBlank()) prefs[Keys.DISPLAY_NAME] = displayName
+            if (handle.isNotBlank()) prefs[Keys.HANDLE] = handle
+            if (avatarUrl.isNotBlank()) prefs[Keys.AVATAR_URL] = avatarUrl
+        }
+    }
+
     suspend fun updateSyncResult(summary: String, authExpired: Boolean = false) {
         context.accountDataStore.edit { prefs ->
             prefs[Keys.LAST_SYNC_SUMMARY] = summary
@@ -77,6 +91,8 @@ class AccountStore(private val context: Context) {
         isSyncingNow = false
         context.accountDataStore.edit { prefs ->
             prefs.remove(Keys.DISPLAY_NAME)
+            prefs.remove(Keys.HANDLE)
+            prefs.remove(Keys.AVATAR_URL)
             prefs.remove(Keys.YOUTUBE_COOKIE)
             prefs.remove(Keys.LAST_SYNC_SUMMARY)
             prefs.remove(Keys.LAST_SYNC_AT)
