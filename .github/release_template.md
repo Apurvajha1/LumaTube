@@ -1,18 +1,18 @@
 ## Highlights
 
-**LumaTube `v1.2.5`** is a focused bug-fix and stability patch keeping the **100% On-Device, Zero-Login, Zero-Shorts** architecture—running on **AndroidX Media3 `1.11.1`**, **Kotlin `2.2.10`**, **KSP `2.2.10-2.0.2`**, **Room `2.7.1`**, and **`compileSdk = 36`**.
+**LumaTube `v1.3.0`** is the **Material 3 Expressive + Luma Glass** UI, motion, and Compose architecture upgrade—running on **AndroidX Media3 `1.11.1`**, **Kotlin `2.2.10`**, **KSP `2.2.10-2.0.2`**, **Room `2.7.1`**, and **`compileSdk = 36`**. Strictly **100% on-device, account-free, zero Shorts, zero Music/Cinema tabs**.
 
-## What's Fixed
+## What's New
 
-- **Clean HTML Video Descriptions (`DescriptionFormatter.kt`):** Decodes `<br>`, HTML entities (`&apos;`, `&amp;`, `&quot;`, `&#39;`), and `<a href="...">` anchors via `HtmlCompat.fromHtml(..., HtmlCompat.FROM_HTML_MODE_LEGACY)` with raw Kotlin regexes so broken URLs never appear.
-- **`LIVE / 16:45` Wrong Label Bug (`FormatUtils.kt`):** `formatDuration(seconds, isLive = false)` now renders `"LIVE"` strictly for real live streams and `"0:00"` for VODs.
-- **Action Rail Keys, Edge Clipping & `Subscribe` Pill (`ExpandablePlayerSheet.kt`):** Added explicit `key`s (`like`, `dislike`, `details`, `later`, `playlist`, `audio`, `loop`), `contentPadding = PaddingValues(horizontal = 16.dp)`, and `softWrap = false` on `Subscribe` / `Subscribed`.
-- **Verified Build & R8 Rules (`gradle/libs.versions.toml`, `app/build.gradle.kts`, `app/proguard-rules.pro`):** Verified `compileSdk = 36`, `kotlin = "2.2.10"`, `ksp = "2.2.10-2.0.2"`, `room = "2.7.1"`, `media3 = "1.11.1"`, and safe R8/ProGuard keep rules for NewPipeExtractor, Rhino, Room, Media3, and kotlinx.serialization.
-- **Auto-Detect Importer (`BackupManager.kt`):** Preserved UTF-8 BOM-safe `autoDetectAndImport()` for YouTube Takeout `subscriptions.csv`, `watch-history.json`, `playlists.csv`, and LumaTube backup JSON.
+- **Design Tokens & Adaptive Luma Glass (`ui/theme/LumaTokens.kt`):** Complete 4-theme token set (**AMOLED**, **Obsidian**, **Pure Light**, **Dynamic You**), reusable `Modifier.lumaGlass()` with `1.dp` top-lit specular gradient borders and safe API 31+ hardware blur fallback, plus `TextStyle.tabular()` (`tnum`) to stop timer/counter jitter.
+- **Thumbnail-Driven Ambient Glow (`ui/theme/AmbientPaletteEngine.kt`):** Extracts dual-tone `vibrant` + `mutedDark` swatches on `Dispatchers.Default` with an `LruCache<String, AmbientSwatch>(64)` keyed by `videoId` (zero extra Palette dependency).
+- **Motion Physics, Haptics & Shared Shimmer (`ui/motion/`):** `LumaMotion` spatial & tactile press springs (`graphicsLayer` `0.96f` scale, zero relayout), `LumaHaptics` (`chapterTick`, `actionPulse`, `longPress`), and single-clock directional shimmer skeletons (`HeroSkeleton`, `FeedCardSkeleton`, `ChannelStripSkeleton`, `CommentSkeleton`).
+- **Strict Recomposition Isolation (`ui/player/WatchActionRail.kt`):** `@Immutable WatchActionUiState` action pill rail completely decoupled from ticking `currentPositionMs` and raw `PlayerState` with explicit `key`s, `contentPadding = 16.dp`, `tactilePress()`, and `tabular()` counts.
+- **Floating Glass 3-Tab Pill (`LumaTubeAppRoot.kt`):** Centered `RoundedCornerShape(32.dp)` `Modifier.lumaGlass()` navigation pill for **Home • Subs • Library**.
 
 ## Download & Requirements
 
-- **APK:** `LumaTube-v1.2.5.apk` (attached below)
+- **APK:** `LumaTube-v1.3.0.apk` (attached below)
 - **Requirements:** Android 8.0+ (`API 26–36`) · Signed release build
 - **Obtainium:** Add `https://github.com/Apurvajha1/LumaTube` for automatic update checks.
 - **Website:** https://apurvajha1.github.io/LumaTube/

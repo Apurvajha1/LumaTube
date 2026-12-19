@@ -767,7 +767,7 @@ fun AboutSettingsScreen(
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                         ) {
                             Text(
-                                text = "v1.2.5 • On-Device",
+                                text = "v1.3.0 • On-Device",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold,
@@ -786,7 +786,7 @@ fun AboutSettingsScreen(
             }
 
             item {
-                SubCard("What's New in v1.2.5") {
+                SubCard("What's New in v1.3.0") {
                     Text(
                         text = "• Fixed WebView login cookie capture (matches User-Agent & waits for onPageFinished with SID + SAPISID)\n" +
                             "• 100% On-Device architecture — zero Google login, zero cookies, zero Shorts\n" +
@@ -818,7 +818,7 @@ fun AboutSettingsScreen(
                     }
                     SubActionRow(Icons.Rounded.ContentCopy, "Copy Diagnostic Info", "Safe status & device details (no secrets)") {
                         val info = buildString {
-                            appendLine("LumaTube v1.2.5 (code 8)")
+                            appendLine("LumaTube v1.3.0 (code 9)")
                             appendLine("Mode: 100% On-Device (No Account)")
                             appendLine("Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
                             append("Device: ${Build.MANUFACTURER} ${Build.MODEL}")

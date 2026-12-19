@@ -28,6 +28,8 @@ import com.lumatube.app.ui.theme.LumaGlassFill
 import com.lumatube.app.ui.theme.LumaGradientBrush
 import com.lumatube.app.ui.theme.LumaPink
 import com.lumatube.app.ui.theme.LumaTextMuted
+import com.lumatube.app.ui.theme.LumaTokens
+import com.lumatube.app.ui.theme.lumaGlass
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,6 +43,7 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Subscriptions
 import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -191,15 +194,12 @@ fun LumaTubeAppRoot(
                                 )
                             }
 
-                            Surface(
-                                shape = RoundedCornerShape(28.dp),
-                                color = LumaGlassFill,
-                                border = BorderStroke(1.dp, LumaGlassBorder),
-                                shadowElevation = 18.dp,
+                            Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .navigationBarsPadding()
-                                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                                    .padding(horizontal = 24.dp, vertical = 12.dp)
+                                    .lumaGlass(shape = RoundedCornerShape(32.dp), tokens = LumaTokens.Amoled)
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -211,9 +211,8 @@ fun LumaTubeAppRoot(
                                 ) {
                                     val navItems = listOf(
                                         Triple(AppRoutes.HOME, stringResource(R.string.nav_home), Icons.Rounded.Home),
-                                        Triple(AppRoutes.SEARCH, stringResource(R.string.nav_search), Icons.Rounded.Search),
-                                        Triple(AppRoutes.LIBRARY, stringResource(R.string.nav_library), Icons.Rounded.VideoLibrary),
-                                        Triple(AppRoutes.SETTINGS, stringResource(R.string.nav_settings), Icons.Rounded.Settings)
+                                        Triple(AppRoutes.LIBRARY, stringResource(R.string.nav_subs), Icons.Rounded.Subscriptions),
+                                        Triple(AppRoutes.SETTINGS, stringResource(R.string.nav_library), Icons.Rounded.VideoLibrary)
                                     )
                                     navItems.forEach { (route, label, icon) ->
                                         val selected = currentRoute == route

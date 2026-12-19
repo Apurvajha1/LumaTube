@@ -72,7 +72,7 @@ LumaTube follows **Semantic Versioning** (`vMAJOR.MINOR.PATCH`):
 
 ---
 
-### `v1.2.5+` — Multi-Device & Long-Term Ideas `💡 Under Consideration`
+### `v1.3.0+` — Multi-Device & Long-Term Ideas `💡 Under Consideration`
 - 💡 Adaptive two-pane layouts for tablets & foldables
 - 💡 Landscape-first / Android TV interface polish
 - 💡 Optional passphrase-encrypted JSON backup archives

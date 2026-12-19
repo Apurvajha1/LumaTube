@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.3.0] — 2026-12-19
+
+### Added
+- **`ui/theme/LumaTokens.kt`:** 4-theme token system (**AMOLED**, **Obsidian**, **Pure Light**, **Dynamic You**), `Modifier.lumaGlass()` (1.dp top-lit specular border + API 31+ blur fallback), and `TextStyle.tabular()` (`tnum`).
+- **`ui/theme/AmbientPaletteEngine.kt`:** Dual-tone thumbnail swatch extractor on `Dispatchers.Default` with `LruCache<String, AmbientSwatch>(64)`.
+- **`ui/motion/` (`LumaMotion.kt`, `LumaHaptics.kt`, `LumaSkeletons.kt`):** Spatial & press springs (`graphicsLayer` `0.96f`), haptic vocabulary, and single-clock shared shimmer skeletons.
+- **`ui/player/WatchActionRail.kt`:** Isolated `@Immutable WatchActionUiState` action rail decoupled from ticking playback position.
+
+### Changed
+- **Floating Glass 3-Tab Pill (`LumaTubeAppRoot.kt`):** Upgraded bottom bar to centered `RoundedCornerShape(32.dp)` `Modifier.lumaGlass()` capsule.
+- **Version:** Bumped to `v1.3.0` (`versionCode = 9`, `LumaTube-v1.3.0.apk`) on verified **Media3 `1.11.1` / Kotlin `2.2.10` / KSP `2.2.10-2.0.2` / Room `2.7.1` / `compileSdk = 36`**.
+
+
 ## [1.2.5] — 2026-12-19
 
 ### Fixed
