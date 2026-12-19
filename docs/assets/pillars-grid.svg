@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 186" width="1200" height="186" role="img" aria-label="LumaTube Core Pillars">
+  <rect width="1200" height="186" rx="24" fill="#000000"/>
+  <g font-family="Inter, system-ui, sans-serif">
+    <!-- Pillar 1 -->
+    <rect x="0" y="0" width="286" height="186" rx="22" fill="#0D0D11" stroke="rgba(255,255,255,0.12)"/>
+    <rect x="24" y="24" width="40" height="40" rx="12" fill="rgba(255,46,99,0.18)"/>
+    <text x="44" y="50" fill="#FF2E63" font-size="18" font-weight="800" text-anchor="middle">0</text>
+    <text x="24" y="96" fill="#F5F5F7" font-size="18" font-weight="700">Zero Accounts</text>
+    <text x="24" y="122" fill="#A1A1AA" font-size="13">No sign-in, no cookies, no</text>
+    <text x="24" y="142" fill="#A1A1AA" font-size="13">tracking. Everything stays</text>
+    <text x="24" y="162" fill="#A1A1AA" font-size="13">local in Room + DataStore.</text>
+
+    <!-- Pillar 2 -->
+    <rect x="304" y="0" width="286" height="186" rx="22" fill="#0D0D11" stroke="rgba(255,255,255,0.12)"/>
+    <rect x="328" y="24" width="40" height="40" rx="12" fill="rgba(167,139,250,0.18)"/>
+    <circle cx="348" cy="44" r="9" fill="none" stroke="#A78BFA" stroke-width="2.5"/>
+    <text x="328" y="96" fill="#F5F5F7" font-size="18" font-weight="700">Luma Glass UI</text>
+    <text x="328" y="122" fill="#A1A1AA" font-size="13">AMOLED #000000 canvas,</text>
+    <text x="328" y="142" fill="#A1A1AA" font-size="13">top-lit specular borders,</text>
+    <text x="328" y="162" fill="#A1A1AA" font-size="13">and API 31+ blur fallback.</text>
+
+    <!-- Pillar 3 -->
+    <rect x="608" y="0" width="286" height="186" rx="22" fill="#0D0D11" stroke="rgba(255,255,255,0.12)"/>
+    <rect x="632" y="24" width="40" height="40" rx="12" fill="rgba(255,123,61,0.18)"/>
+    <polygon points="646,35 662,44 646,53" fill="#FF7B3D"/>
+    <text x="632" y="96" fill="#F5F5F7" font-size="18" font-weight="700">Media3 1.11.1</text>
+    <text x="632" y="122" fill="#A1A1AA" font-size="13">SurfaceView ExoPlayer,</text>
+    <text x="632" y="142" fill="#A1A1AA" font-size="13">A-B repeat, frame step,</text>
+    <text x="632" y="162" fill="#A1A1AA" font-size="13">EQ, PiP &amp; silence skip.</text>
+
+    <!-- Pillar 4 -->
+    <rect x="912" y="0" width="288" height="186" rx="22" fill="#0D0D11" stroke="rgba(255,255,255,0.12)"/>
+    <rect x="936" y="24" width="40" height="40" rx="12" fill="rgba(52,211,153,0.16)"/>
+    <path d="M 947 44 L 954 51 L 966 37" fill="none" stroke="#34D399" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="936" y="96" fill="#F5F5F7" font-size="18" font-weight="700">Zero-Flicker</text>
+    <text x="936" y="122" fill="#A1A1AA" font-size="13">Isolated WatchActionRail,</text>
+    <text x="936" y="142" fill="#A1A1AA" font-size="13">cached dislike counts &amp;</text>
+    <text x="936" y="162" fill="#A1A1AA" font-size="13">tabular numerals (tnum).</text>
+  </g>
+</svg>

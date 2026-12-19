@@ -1,6 +1,6 @@
 <div align="center">
 
-# LumaTube
+<p align="center"><img src="docs/assets/hero-banner.svg" width="100%" alt="LumaTube v1.3.0" /></p>
 
 **Long-form YouTube. Rebuilt for focus.**
 
@@ -30,6 +30,8 @@ An open-source, 100% on-device, account-free Android client engineered with **Ko
 
 ## Why LumaTube?
 
+<p align="center"><img src="docs/assets/pillars-grid.svg" width="100%" alt="LumaTube Core Pillars" /></p>
+
 - **100% On-Device & Account-Free:** Subscriptions, watch history, watch later, playlists, and preferences live locally in Room and DataStore.
 - **AMOLED Luma Glass UI:** True `#000000` canvas, `1.dp` top-lit specular glass borders, tabular numerals (`tnum`), and safe API 31+ blur fallback.
 - **Zero-Flicker Watch Screen:** Isolated `WatchActionRail` never receives ticking `currentPositionMs`; dislike counts cache per `videoId` so pill widths never jump.
@@ -45,6 +47,8 @@ An open-source, 100% on-device, account-free Android client engineered with **Ko
 | **Power Tools** | SponsorBlock (with `skippedSegmentIds` re-skip guard), Return YouTube Dislike (cached), DeArrow, clean HTML description parsing (`HtmlCompat.fromHtml`), seekable timestamps |
 
 ## Architecture Overview
+
+<p align="center"><img src="docs/assets/architecture-flow.svg" width="100%" alt="LumaTube Architecture Pipeline" /></p>
 
 ```mermaid
 flowchart LR
