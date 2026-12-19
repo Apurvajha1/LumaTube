@@ -4,7 +4,6 @@ import android.net.Uri
 
 object AppRoutes {
     const val HOME = "home"
-    const val SHORTS = "shorts"
     const val SEARCH = "search"
     const val LIBRARY = "library"
     const val SETTINGS = "settings"

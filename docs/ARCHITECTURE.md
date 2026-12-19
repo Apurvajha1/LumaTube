@@ -6,7 +6,7 @@ LumaTube follows **MVVM + Repository** architecture using manual dependency inje
 
 ```mermaid
 flowchart TD
-    UI["Jetpack Compose UI\n(Home, Shorts, Search, Library, Settings, Player)"]
+    UI["Jetpack Compose UI\n(Home, Search, Library, Settings, Channel, Player)"]
     VM["ViewModels\n(HomeViewModel, PlayerViewModel, SearchViewModel, LibraryViewModel, SettingsViewModel)"]
     REPO["Repositories & Managers\n(YouTubeRepository, YouTubeAccountFeedApi, AccountSyncManager, LibraryRepository, BackupManager)"]
     NP["NewPipeExtractor (v0.27.1)\nPublic Streams, Search & Channels"]
@@ -29,9 +29,8 @@ flowchart TD
 
 - **UI Layer (`app/src/main/java/com/lumatube/app/ui/`)**:
   - `home/`: Personalized `For You`, `Trending`, `Subscriptions`, and category feeds with `PullToRefreshBox` and continuation-token infinite scroll.
-  - `shorts/`: Full-bleed `VerticalPager` powered by a **single shared, recycled `ExoPlayer`**, loading and playing **only the active page** while keeping the thumbnail visible until the first rendered frame.
   - `player/`: `ExpandablePlayerSheet` (video surface, `PlayerControlsOverlay`, `SponsorBlockSeekBar`, **Like/Dislike** pills, scrollable Description `ModalBottomSheet`, Queue sheet, `AddToPlaylistDialog`) and `MiniPlayerBar`.
-  - `settings/`: Expressive Material 3 hub (`SettingsScreen`) with live status pills and categorized sub-pages (`Appearance`, `Player`, `Content/Shorts/SponsorBlock`, `Account & Sync`, `Storage & Backup`, `About`).
+  - `settings/`: Expressive Material 3 hub (`SettingsScreen`) with live status pills and categorized sub-pages (`Appearance`, `Player`, `Content & SponsorBlock`, `Account & Sync`, `Storage & Backup`, `About` with safe Copy Diagnostic Info).
   - `library/`, `search/`, `channel/`, `auth/`: Dedicated ViewModels + Compose screens with shimmer skeletons and empty/error states.
 - **Data Layer (`app/src/main/java/com/lumatube/app/data/`)**:
   - `remote/`: `YouTubeRepository` (NewPipeExtractor), `YouTubeAccountFeedApi` (authenticated InnerTube + HTML `ytInitialData` fallback), `SponsorBlockApi`, `OkHttpDownloader`.

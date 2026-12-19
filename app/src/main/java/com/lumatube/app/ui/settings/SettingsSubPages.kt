@@ -433,7 +433,7 @@ fun ContentSettingsScreen(
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
 
-    SubPageScaffold(title = "Content, Shorts & SponsorBlock", onBack = onBack) { innerPadding ->
+    SubPageScaffold(title = "Content & SponsorBlock", onBack = onBack) { innerPadding ->
         LazyColumn(
             contentPadding = PaddingValues(
                 start = 16.dp, end = 16.dp,
@@ -442,16 +442,6 @@ fun ContentSettingsScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.fillMaxSize()
         ) {
-            item {
-                SubCard("Shorts") {
-                    SubSwitchRow(
-                        title = "Show Shorts",
-                        subtitle = "Off = completely hides the Shorts tab and filters Shorts out of Home & Search",
-                        checked = settings.showShorts,
-                        onCheckedChange = viewModel::setShowShorts
-                    )
-                }
-            }
             item {
                 SubCard("Startup Feed") {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -658,7 +648,11 @@ fun BackupSettingsScreen(
 }
 
 @Composable
-fun AboutSettingsScreen(onBack: () -> Unit) {
+fun AboutSettingsScreen(
+    accountSession: GoogleAccountSession = GoogleAccountSession(),
+    accountStore: com.lumatube.app.data.local.AccountStore? = null,
+    onBack: () -> Unit
+) {
     val context = LocalContext.current
     SubPageScaffold(title = "About LumaTube", onBack = onBack) { innerPadding ->
         LazyColumn(
@@ -732,7 +726,7 @@ fun AboutSettingsScreen(onBack: () -> Unit) {
                     Text(
                         text = "• Fixed WebView login cookie capture (matches User-Agent & waits for onPageFinished with SID + SAPISID)\n" +
                             "• Live INNERTUBE_API_KEY & clientVersion extraction with multi-variant SAPISIDHASH / 1PHASH / 3PHASH headers\n" +
-                            "• Real inline ExoPlayer inside Shorts with Like, Dislike, Save, Share, Mute & double-tap heart burst\n" +
+                            "• Distraction-free experience: Shorts removed across feeds & navigation (links open as standard videos)\n" +
                             "• Working Like/Dislike pills & scrollable Description sheet with clickable timestamps\n" +
                             "• Expressive Material 3 Settings, Library summary grid & rich About page",
                         style = MaterialTheme.typography.bodySmall,
@@ -758,11 +752,25 @@ fun AboutSettingsScreen(onBack: () -> Unit) {
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Apurvajha1/LumaTube/issues/new")))
                         }
                     }
-                    SubActionRow(Icons.Rounded.ContentCopy, "Copy Debug Info", "Version, Android SDK & device model") {
-                        val info = "LumaTube v1.1.0 (code 10)\nAndroid ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})\nDevice: ${Build.MANUFACTURER} ${Build.MODEL}"
+                    SubActionRow(Icons.Rounded.ContentCopy, "Copy Diagnostic Info", "Safe status & device details (no secrets)") {
+                        val cookie = accountStore?.cachedCookie.orEmpty()
+                        val hasSapisid = cookie.contains("SAPISID=") ||
+                            cookie.contains("__Secure-1PAPISID=") ||
+                            cookie.contains("__Secure-3PAPISID=")
+                        val info = buildString {
+                            appendLine("LumaTube v1.1.0 (code 10)")
+                            appendLine("Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
+                            appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
+                            appendLine("signedIn: ${accountSession.isSignedIn}")
+                            appendLine("cookiePresent: ${cookie.isNotBlank()}")
+                            appendLine("sapisidPresent: $hasSapisid")
+                            appendLine("authExpired: ${accountSession.authExpired}")
+                            appendLine("handle: ${accountSession.handle.ifBlank { "(none)" }}")
+                            append("lastSyncStatus: ${accountSession.lastSyncSummary.ifBlank { "(never)" }}")
+                        }
                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                        cm?.setPrimaryClip(ClipData.newPlainText("LumaTube Debug Info", info))
-                        Toast.makeText(context, "Debug info copied", Toast.LENGTH_SHORT).show()
+                        cm?.setPrimaryClip(ClipData.newPlainText("LumaTube Diagnostic Info", info))
+                        Toast.makeText(context, "Diagnostic info copied", Toast.LENGTH_SHORT).show()
                     }
                 }
             }

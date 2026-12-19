@@ -33,8 +33,6 @@ class SettingsDataStore(private val context: Context) {
         val HAPTIC_FEEDBACK = booleanPreferencesKey("haptic_feedback")
         val FONT_SCALE = floatPreferencesKey("font_scale")
         val CORNER_RADIUS = intPreferencesKey("corner_radius_dp")
-        val SHOW_SHORTS = booleanPreferencesKey("show_shorts")
-        val HIDE_SHORTS = booleanPreferencesKey("hide_shorts")
         val STATS_FOR_NERDS = booleanPreferencesKey("stats_for_nerds")
         val WIFI_QUALITY = intPreferencesKey("wifi_quality")
         val MOBILE_QUALITY = intPreferencesKey("mobile_quality")
@@ -58,7 +56,6 @@ class SettingsDataStore(private val context: Context) {
             SponsorCategory.OUTRO.key,
             SponsorCategory.SELF_PROMO.key
         )
-        val showShorts = prefs[Keys.SHOW_SHORTS] ?: !(prefs[Keys.HIDE_SHORTS] ?: false)
         AppSettings(
             themeMode = prefs[Keys.THEME_MODE]
                 ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
@@ -75,8 +72,6 @@ class SettingsDataStore(private val context: Context) {
             hapticFeedback = prefs[Keys.HAPTIC_FEEDBACK] ?: true,
             fontScale = prefs[Keys.FONT_SCALE] ?: 1.0f,
             cornerRadiusDp = prefs[Keys.CORNER_RADIUS] ?: 16,
-            showShorts = showShorts,
-            hideShorts = !showShorts,
             statsForNerds = prefs[Keys.STATS_FOR_NERDS] ?: false,
             wifiQuality = QualityPreset.fromHeight(prefs[Keys.WIFI_QUALITY] ?: QualityPreset.P720.heightPx),
             mobileQuality = QualityPreset.fromHeight(prefs[Keys.MOBILE_QUALITY] ?: QualityPreset.P480.heightPx),
@@ -115,13 +110,6 @@ class SettingsDataStore(private val context: Context) {
     suspend fun setHapticFeedback(enabled: Boolean) { context.settingsDataStore.edit { it[Keys.HAPTIC_FEEDBACK] = enabled } }
     suspend fun setFontScale(scale: Float) { context.settingsDataStore.edit { it[Keys.FONT_SCALE] = scale } }
     suspend fun setCornerRadiusDp(dp: Int) { context.settingsDataStore.edit { it[Keys.CORNER_RADIUS] = dp } }
-    suspend fun setShowShorts(show: Boolean) {
-        context.settingsDataStore.edit {
-            it[Keys.SHOW_SHORTS] = show
-            it[Keys.HIDE_SHORTS] = !show
-        }
-    }
-    suspend fun setHideShorts(hide: Boolean) = setShowShorts(!hide)
     suspend fun setStatsForNerds(enabled: Boolean) { context.settingsDataStore.edit { it[Keys.STATS_FOR_NERDS] = enabled } }
     suspend fun setWifiQuality(preset: QualityPreset) { context.settingsDataStore.edit { it[Keys.WIFI_QUALITY] = preset.heightPx } }
     suspend fun setMobileQuality(preset: QualityPreset) { context.settingsDataStore.edit { it[Keys.MOBILE_QUALITY] = preset.heightPx } }

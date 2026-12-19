@@ -27,7 +27,6 @@ LumaTube supports both **full authenticated YouTube account sync** and **anonymo
 | Watch History | `youtubei/v1/browse` (`FEhistory`) |
 | Watch Later | `youtubei/v1/browse` (`VLWL`) |
 | Liked Videos | `youtubei/v1/browse` (`VLLL`) |
-| Shorts Feed | `youtube.com/shorts` / `FEshorts` |
 | Like / Remove Like / Dislike | `youtubei/v1/like/like`, `removelike`, `dislike` |
 | Subscribe / Unsubscribe | `youtubei/v1/subscription/subscribe`, `unsubscribe` |
 

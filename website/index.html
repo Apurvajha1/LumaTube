@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LumaTube — Ad-Free, Distraction-Free Android YouTube Client</title>
+  <meta name="description" content="Open-source, local-first Android YouTube client built with Kotlin, Jetpack Compose, Material 3, Media3/ExoPlayer, and real InnerTube sync. Zero ads. Zero Shorts." />
+  <link rel="icon" type="image/svg+xml" href="logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-glow glow-one" aria-hidden="true"></div>
+  <div class="ambient-glow glow-two" aria-hidden="true"></div>
+
+  <header class="navbar" id="navbar">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <img src="logo.svg" alt="LumaTube icon" class="brand-logo" />
+        <span>LumaTube</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#features">Features</a>
+        <a href="#privacy">Privacy &amp; Sync</a>
+        <a href="#download">Download</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/Apurvajha1/LumaTube" target="_blank" rel="noopener noreferrer" class="nav-gh">GitHub</a>
+      </nav>
+      <a href="#download" class="btn btn-sm btn-primary">Get APK</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero container">
+      <div class="hero-content reveal">
+        <div class="pill">
+          <span class="pill-dot"></span>
+          <span>Open Source · v1.1.0 · Zero Shorts</span>
+        </div>
+        <h1>YouTube, <span class="gradient-text">without the noise.</span></h1>
+        <p class="hero-sub">
+          An AMOLED-first, ad-free Android client built with Jetpack Compose, Material 3, and Media3/ExoPlayer.
+          Your real YouTube algorithm, local-first privacy, SponsorBlock, and full deep-link support—with Shorts completely removed.
+        </p>
+        <div class="hero-cta">
+          <a href="https://github.com/Apurvajha1/LumaTube/releases/latest" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-lg">
+            Download Latest APK
+          </a>
+          <a href="https://github.com/Apurvajha1/LumaTube" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-lg">
+            View Source Code
+          </a>
+        </div>
+        <div class="hero-meta">
+          <span>Android 8.0+ (API 26)</span>
+          <span>·</span>
+          <span>Kotlin &amp; Compose</span>
+          <span>·</span>
+          <span>MIT / Open Source</span>
+        </div>
+      </div>
+
+      <div class="hero-visual reveal reveal-delay">
+        <div class="phone-frame" id="phoneTilt">
+          <div class="phone-notch"></div>
+          <div class="phone-screen">
+            <div class="mock-topbar">
+              <div class="mock-brand">
+                <img src="logo.svg" alt="" width="18" height="18" />
+                <span>For You</span>
+              </div>
+              <span class="mock-badge">SYNCED</span>
+            </div>
+            <div class="mock-chips">
+              <span class="chip active">For You</span>
+              <span class="chip">Trending</span>
+              <span class="chip">Subscriptions</span>
+              <span class="chip">Tech</span>
+            </div>
+            <div class="mock-card">
+              <div class="mock-thumb thumb-a">
+                <span class="mock-duration">14:28</span>
+              </div>
+              <div class="mock-meta">
+                <div class="mock-avatar"></div>
+                <div>
+                  <div class="mock-title"></div>
+                  <div class="mock-sub"></div>
+                </div>
+              </div>
+            </div>
+            <div class="mock-card">
+              <div class="mock-thumb thumb-b">
+                <span class="mock-duration">22:05</span>
+              </div>
+              <div class="mock-meta">
+                <div class="mock-avatar av-b"></div>
+                <div>
+                  <div class="mock-title w-short"></div>
+                  <div class="mock-sub"></div>
+                </div>
+              </div>
+            </div>
+            <div class="mock-bottom-nav">
+              <span class="nav-dot active"></span>
+              <span class="nav-dot"></span>
+              <span class="nav-dot"></span>
+              <span class="nav-dot"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="section container">
+      <div class="section-head reveal">
+        <span class="eyebrow">Built for Focus</span>
+        <h2>Everything you want from YouTube, nothing that drains your attention.</h2>
+      </div>
+      <div class="feature-grid">
+        <article class="glass-card reveal">
+          <div class="icon-box pink">▶</div>
+          <h3>Media3 / ExoPlayer Engine</h3>
+          <p>Smooth playback with swipe brightness &amp; volume, double-tap seek, hold-for-2× speed, pitch correction, PiP, and background audio.</p>
+        </article>
+        <article class="glass-card reveal">
+          <div class="icon-box purple">⊘</div>
+          <h3>Zero Shorts, Ever</h3>
+          <p>No vertical feed, no Shorts tab, and no clutter in Home, Search, or Channels. Shared <code>/shorts/</code> links open as normal standard videos.</p>
+        </article>
+        <article class="glass-card reveal">
+          <div class="icon-box orange">⚡</div>
+          <h3>SponsorBlock Built-In</h3>
+          <p>Automatically skip or highlight sponsors, intros, outros, and self-promotion segments—individually configurable inside Settings.</p>
+        </article>
+        <article class="glass-card reveal">
+          <div class="icon-box cyan">⇄</div>
+          <h3>Real InnerTube Sync</h3>
+          <p>Sign in once with the in-app WebView and guided Complete Sign-In button to pull your real For You feed, history, liked videos, and Watch Later.</p>
+        </article>
+        <article class="glass-card reveal">
+          <div class="icon-box emerald">⌘</div>
+          <h3>Seamless Deep Linking</h3>
+          <p>Handles <code>youtube.com</code>, <code>m.youtube.com</code>, <code>music.youtube.com</code>, <code>youtu.be</code>, timestamps (<code>?t=1m30s</code>), and shared links cleanly.</p>
+        </article>
+        <article class="glass-card reveal">
+          <div class="icon-box blue">◐</div>
+          <h3>AMOLED &amp; Material You</h3>
+          <p>True black OLED theme, dynamic accents, compact card density, adjustable corner radius, font scaling, and customizable startup feeds.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- How Privacy & Sync Work -->
+    <section id="privacy" class="section container">
+      <div class="section-head reveal">
+        <span class="eyebrow">Local-First Architecture</span>
+        <h2>How your YouTube account stays yours</h2>
+      </div>
+      <div class="steps-grid">
+        <div class="step-card reveal">
+          <span class="step-num">01</span>
+          <h3>Direct In-App Sign-In</h3>
+          <p>Log into Google directly inside Android's sandboxed WebView. Tap <strong>Complete Sign-In</strong> once YouTube loads so SPA cookies flush reliably.</p>
+        </div>
+        <div class="step-card reveal">
+          <span class="step-num">02</span>
+          <h3>On-Device Encrypted Storage</h3>
+          <p>Required session cookies (<code>SAPISID</code>, <code>SID</code>) stay strictly on your device inside encrypted local storage—never sent to any third-party server.</p>
+        </div>
+        <div class="step-card reveal">
+          <span class="step-num">03</span>
+          <h3>Direct InnerTube Requests</h3>
+          <p>LumaTube signs requests directly to <code>youtube.com</code> using <code>SAPISIDHASH</code> and refreshes <code>visitorData</code> automatically on HTTP 403.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download & Obtainium -->
+    <section id="download" class="section container">
+      <div class="download-panel reveal">
+        <div>
+          <span class="eyebrow">Get LumaTube</span>
+          <h2>Install directly or auto-update with Obtainium</h2>
+          <p>Grab the latest signed release APK from GitHub Releases, or paste the repository URL into Obtainium for automatic update notifications.</p>
+          <div class="download-actions">
+            <a href="https://github.com/Apurvajha1/LumaTube/releases/latest" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-lg">
+              GitHub Releases
+            </a>
+            <button type="button" class="btn btn-glass btn-lg" id="copyObtainiumBtn" data-url="https://github.com/Apurvajha1/LumaTube">
+              Copy Obtainium URL
+            </button>
+          </div>
+          <p class="copy-feedback" id="copyFeedback" role="status" aria-live="polite"></p>
+        </div>
+        <div class="obtainium-box">
+          <div class="code-label">Obtainium Source URL</div>
+          <code>https://github.com/Apurvajha1/LumaTube</code>
+          <div class="code-label mt">Requirements</div>
+          <p class="small-muted">Android 8.0 (API 26) or newer · ~20 MB signed APK · No Google Play Services required</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section container">
+      <div class="section-head reveal">
+        <span class="eyebrow">FAQ</span>
+        <h2>Common questions</h2>
+      </div>
+      <div class="faq-list">
+        <details class="faq-item reveal">
+          <summary>Why are YouTube Shorts completely removed?</summary>
+          <p>LumaTube is designed for intentional, long-form watching. Shorts shelves, tabs, and feeds are stripped out everywhere—and if someone sends you a <code>/shorts/</code> link, it opens as a regular video player.</p>
+        </details>
+        <details class="faq-item reveal">
+          <summary>What if signing in gets stuck on YouTube?</summary>
+          <p>Modern YouTube pages behave as single-page apps where automatic load events don't always fire. Use the pinned <strong>Complete Sign-In</strong> button at the bottom of the login screen after your YouTube feed appears.</p>
+        </details>
+        <details class="faq-item reveal">
+          <summary>How do I make YouTube links open directly in LumaTube?</summary>
+          <p>On Android, open <strong>App Info → LumaTube → Open by default</strong> and enable supported YouTube web links (<code>youtube.com</code>, <code>youtu.be</code>, <code>m.youtube.com</code>, <code>music.youtube.com</code>). Sharing a link to LumaTube also works out of the box.</p>
+        </details>
+        <details class="faq-item reveal">
+          <summary>Does LumaTube collect analytics or share my cookies?</summary>
+          <p>No. There are zero tracking SDKs, zero analytics servers, and zero middleman backends. Diagnostic info in Settings explicitly omits all raw cookies and tokens.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="brand">
+        <img src="logo.svg" alt="LumaTube icon" class="brand-logo" />
+        <span>LumaTube</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/Apurvajha1/LumaTube" target="_blank" rel="noopener noreferrer">Repository</a>
+        <a href="https://github.com/Apurvajha1/LumaTube/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/Apurvajha1/LumaTube/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+      </div>
+      <p class="footer-note">Open-source Android YouTube client. Not affiliated with Google or YouTube.</p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

@@ -41,8 +41,6 @@ class SettingsViewModel(
     fun setHapticFeedback(enabled: Boolean) { viewModelScope.launch { settingsDataStore.setHapticFeedback(enabled) } }
     fun setFontScale(scale: Float) { viewModelScope.launch { settingsDataStore.setFontScale(scale) } }
     fun setCornerRadiusDp(dp: Int) { viewModelScope.launch { settingsDataStore.setCornerRadiusDp(dp) } }
-    fun setShowShorts(show: Boolean) { viewModelScope.launch { settingsDataStore.setShowShorts(show) } }
-    fun setHideShorts(hide: Boolean) { viewModelScope.launch { settingsDataStore.setHideShorts(hide) } }
     fun setStatsForNerds(enabled: Boolean) { viewModelScope.launch { settingsDataStore.setStatsForNerds(enabled) } }
     fun setDefaultPlaybackSpeed(speed: Float) { viewModelScope.launch { settingsDataStore.setDefaultPlaybackSpeed(speed) } }
     fun setPitchCorrection(enabled: Boolean) { viewModelScope.launch { settingsDataStore.setPitchCorrection(enabled) } }

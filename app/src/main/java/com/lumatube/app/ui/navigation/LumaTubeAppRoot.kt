@@ -25,7 +25,6 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.SlowMotionVideo
 import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -83,7 +82,6 @@ import com.lumatube.app.ui.settings.ContentSettingsScreen
 import com.lumatube.app.ui.settings.PlayerSettingsScreen
 import com.lumatube.app.ui.settings.SettingsScreen
 import com.lumatube.app.ui.settings.SettingsViewModel
-import com.lumatube.app.ui.shorts.ShortsScreen
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -148,7 +146,6 @@ fun LumaTubeAppRoot(
 
     val topLevelRoutes = buildSet {
         add(AppRoutes.HOME)
-        if (appSettings.showShorts) add(AppRoutes.SHORTS)
         add(AppRoutes.SEARCH)
         add(AppRoutes.LIBRARY)
         add(AppRoutes.SETTINGS)
@@ -196,20 +193,6 @@ fun LumaTubeAppRoot(
                                     icon = { Icon(Icons.Rounded.Home, contentDescription = null) },
                                     label = { Text("Home") }
                                 )
-                                if (appSettings.showShorts) {
-                                    NavigationBarItem(
-                                        selected = currentRoute == AppRoutes.SHORTS,
-                                        onClick = {
-                                            navController.navigate(AppRoutes.SHORTS) {
-                                                popUpTo(AppRoutes.HOME) { saveState = true }
-                                                launchSingleTop = true
-                                                restoreState = true
-                                            }
-                                        },
-                                        icon = { Icon(Icons.Rounded.SlowMotionVideo, contentDescription = null) },
-                                        label = { Text("Shorts") }
-                                    )
-                                }
                                 NavigationBarItem(
                                     selected = currentRoute == AppRoutes.SEARCH,
                                     onClick = {
@@ -276,20 +259,6 @@ fun LumaTubeAppRoot(
                             onAccountClick = { navController.navigate(AppRoutes.SETTINGS_ACCOUNT) },
                             onVideoMenuClick = { video -> menuVideo = video },
                             authExpired = accountSession.authExpired,
-                            bottomPadding = innerPadding.calculateBottomPadding()
-                        )
-                    }
-
-                    composable(AppRoutes.SHORTS) {
-                        ShortsScreen(
-                            youTubeRepository = container.youTubeRepository,
-                            accountFeedApi = container.accountFeedApi,
-                            accountStore = container.accountStore,
-                            okHttpClient = container.okHttpClient,
-                            onPlayShort = { video, queue ->
-                                container.playerController.playVideo(video, expand = true, initialQueue = queue)
-                            },
-                            onAddToPlaylistClick = { video -> playlistTargetVideo = video },
                             bottomPadding = innerPadding.calculateBottomPadding()
                         )
                     }
@@ -385,7 +354,11 @@ fun LumaTubeAppRoot(
                     }
 
                     composable(AppRoutes.SETTINGS_ABOUT) {
-                        AboutSettingsScreen(onBack = { navController.popBackStack() })
+                        AboutSettingsScreen(
+                            accountSession = accountSession,
+                            accountStore = container.accountStore,
+                            onBack = { navController.popBackStack() }
+                        )
                     }
 
                     composable(AppRoutes.GOOGLE_LOGIN) {

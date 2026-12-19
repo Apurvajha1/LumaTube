@@ -209,9 +209,9 @@ fun SettingsScreen(
                         SettingsRowTile(
                             icon = Icons.Rounded.Tune,
                             iconTint = Color(0xFF34D399),
-                            title = "Content, Shorts & SponsorBlock",
-                            subtitle = "Show/hide Shorts tab, startup feed & auto-skip",
-                            badge = if (appSettings.showShorts) "Shorts ON" else "Shorts OFF",
+                            title = "Content & SponsorBlock",
+                            subtitle = "Startup feed & SponsorBlock auto-skip",
+                            badge = if (appSettings.sponsorBlockEnabled) "SB ON" else "SB OFF",
                             onClick = { onNavigate(AppRoutes.SETTINGS_CONTENT) }
                         )
                     }

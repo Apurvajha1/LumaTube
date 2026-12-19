@@ -33,9 +33,10 @@ data class AccountPagedVideos(
 /**
  * Real authenticated YouTube InnerTube API client.
  * - Matches OkHttpDownloader.DEFAULT_USER_AGENT used by GoogleLoginScreen
- * - Lazily extracts live INNERTUBE_API_KEY & INNERTUBE_CLIENT_VERSION from youtube.com
+ * - Lazily extracts live INNERTUBE_API_KEY, INNERTUBE_CLIENT_VERSION, and VISITOR_DATA from youtube.com
+ * - Retries once silently on HTTP 403 after refreshing stale visitorData/client config
  * - Builds complete SAPISIDHASH + SAPISID1PHASH + SAPISID3PHASH Authorization headers
- * - Supports continuation tokens for infinite scroll and surfaces exact HTTP error codes
+ * - Filters out Shorts renderers at parse time so feeds stay strictly standard videos
  */
 class YouTubeAccountFeedApi(
     private val okHttpClient: OkHttpClient,
@@ -48,25 +49,16 @@ class YouTubeAccountFeedApi(
     @Volatile
     private var cachedApiKey: String? = null
 
+    @Volatile
+    private var cachedVisitorData: String? = null
+
     suspend fun fetchAccountProfile(): Result<AccountProfile> =
         withContext(Dispatchers.IO) {
             runCatching {
                 ensureLiveClientConfig()
-                val payload = """
-                    {
-                      "context": {
-                        "client": {
-                          "clientName": "WEB",
-                          "clientVersion": "$cachedClientVersion",
-                          "hl": "en",
-                          "gl": "US"
-                        }
-                      }
-                    }
-                """.trimIndent()
                 val body = executeAuthenticatedPost(
-                    appendKeyParam("https://www.youtube.com/youtubei/v1/account/account_menu"),
-                    payload
+                    baseUrl = "https://www.youtube.com/youtubei/v1/account/account_menu",
+                    payloadBuilder = { buildClientContextJson() }
                 )
                 val root = json.parseToJsonElement(body)
                 var name = ""
@@ -182,20 +174,6 @@ class YouTubeAccountFeedApi(
             }
         }
 
-    suspend fun fetchShortsFeed(): Result<List<VideoItem>> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                ensureLiveClientConfig()
-                val html = fetchHtmlInitialDataFeed(
-                    "https://www.youtube.com/shorts",
-                    maxItems = 30,
-                    shortsOnly = true
-                ).items
-                if (html.isNotEmpty()) return@runCatching html
-                fetchBrowseFeedRaw("FEshorts", maxItems = 30, shortsOnly = true).items
-            }
-        }
-
     suspend fun likeVideo(videoId: String): Result<Unit> =
         postVideoRating("https://www.youtube.com/youtubei/v1/like/like", videoId)
 
@@ -211,8 +189,8 @@ class YouTubeAccountFeedApi(
     suspend fun unsubscribeChannel(channelId: String): Result<Unit> =
         postSubscription("https://www.youtube.com/youtubei/v1/subscription/unsubscribe", channelId)
 
-    private fun ensureLiveClientConfig() {
-        if (!cachedApiKey.isNullOrBlank()) return
+    private fun ensureLiveClientConfig(forceRefresh: Boolean = false) {
+        if (!forceRefresh && !cachedApiKey.isNullOrBlank() && !cachedVisitorData.isNullOrBlank()) return
         val cookie = accountStore.cachedCookie.trim()
         if (cookie.isEmpty()) return
         runCatching {
@@ -227,14 +205,43 @@ class YouTubeAccountFeedApi(
             okHttpClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return@use
                 val html = response.body?.string().orEmpty()
-                Regex("\"INNERTUBE_CLIENT_VERSION\":\"([^\"]+)\"").find(html)?.groupValues?.get(1)?.let {
-                    cachedClientVersion = it
-                }
-                Regex("\"INNERTUBE_API_KEY\":\"([^\"]+)\"").find(html)?.groupValues?.get(1)?.let {
-                    cachedApiKey = it
-                }
+                extractClientConfigFromHtml(html)
             }
         }
+    }
+
+    private fun extractClientConfigFromHtml(html: String) {
+        Regex("\"INNERTUBE_CLIENT_VERSION\":\"([^\"]+)\"").find(html)?.groupValues?.get(1)?.let {
+            cachedClientVersion = it
+        }
+        Regex("\"INNERTUBE_API_KEY\":\"([^\"]+)\"").find(html)?.groupValues?.get(1)?.let {
+            cachedApiKey = it
+        }
+        val visitor = Regex("\"VISITOR_DATA\":\"([^\"]+)\"").find(html)?.groupValues?.get(1)
+            ?: Regex("\"visitorData\":\"([^\"]+)\"").find(html)?.groupValues?.get(1)
+        if (!visitor.isNullOrBlank()) {
+            cachedVisitorData = visitor
+        }
+    }
+
+    private fun buildClientContextJson(extraField: String? = null): String {
+        val visitorField = cachedVisitorData
+            ?.takeIf { it.isNotBlank() }
+            ?.let { ",\n          \"visitorData\": \"${escapeJson(it)}\"" }
+            .orEmpty()
+        val trailing = if (!extraField.isNullOrBlank()) ",\n      $extraField" else ""
+        return """
+            {
+              "context": {
+                "client": {
+                  "clientName": "WEB",
+                  "clientVersion": "${escapeJson(cachedClientVersion)}",
+                  "hl": "en",
+                  "gl": "US"$visitorField
+                }
+              }$trailing
+            }
+        """.trimIndent()
     }
 
     private fun appendKeyParam(baseUrl: String): String {
@@ -247,22 +254,12 @@ class YouTubeAccountFeedApi(
             runCatching {
                 if (videoId.isBlank()) return@runCatching
                 ensureLiveClientConfig()
-                val payload = """
-                    {
-                      "context": {
-                        "client": {
-                          "clientName": "WEB",
-                          "clientVersion": "$cachedClientVersion",
-                          "hl": "en",
-                          "gl": "US"
-                        }
-                      },
-                      "target": {
-                        "videoId": "$videoId"
-                      }
+                executeAuthenticatedPost(
+                    baseUrl = baseUrl,
+                    payloadBuilder = {
+                        buildClientContextJson("\"target\": { \"videoId\": \"${escapeJson(videoId)}\" }")
                     }
-                """.trimIndent()
-                executeAuthenticatedPost(appendKeyParam(baseUrl), payload)
+                )
                 Unit
             }
         }
@@ -272,32 +269,30 @@ class YouTubeAccountFeedApi(
             runCatching {
                 if (!channelId.startsWith("UC")) return@runCatching
                 ensureLiveClientConfig()
-                val payload = """
-                    {
-                      "context": {
-                        "client": {
-                          "clientName": "WEB",
-                          "clientVersion": "$cachedClientVersion",
-                          "hl": "en",
-                          "gl": "US"
-                        }
-                      },
-                      "channelIds": ["$channelId"]
+                executeAuthenticatedPost(
+                    baseUrl = baseUrl,
+                    payloadBuilder = {
+                        buildClientContextJson("\"channelIds\": [\"${escapeJson(channelId)}\"]")
                     }
-                """.trimIndent()
-                executeAuthenticatedPost(appendKeyParam(baseUrl), payload)
+                )
                 Unit
             }
         }
 
-    private fun executeAuthenticatedPost(url: String, payload: String): String {
+    private fun executeAuthenticatedPost(
+        baseUrl: String,
+        payloadBuilder: () -> String,
+        allowVisitorRetry: Boolean = true
+    ): String {
         val cookie = accountStore.cachedCookie.trim()
         if (cookie.isEmpty()) throw YouTubeAuthExpiredException("Not signed in to YouTube.")
 
         val authHeader = buildMultiSapisidAuthHeader(cookie)
             ?: throw YouTubeAuthExpiredException("Session cookies are missing SAPISID. Please sign in again.")
 
-        val request = Request.Builder()
+        val url = appendKeyParam(baseUrl)
+        val payload = payloadBuilder()
+        val requestBuilder = Request.Builder()
             .url(url)
             .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
             .header("User-Agent", OkHttpDownloader.DEFAULT_USER_AGENT)
@@ -311,9 +306,19 @@ class YouTubeAccountFeedApi(
             .header("X-YouTube-Client-Version", cachedClientVersion)
             .header("Sec-Fetch-Site", "same-origin")
             .header("Accept-Language", "en-US,en;q=0.9")
-            .build()
 
-        okHttpClient.newCall(request).execute().use { response ->
+        cachedVisitorData?.takeIf { it.isNotBlank() }?.let {
+            requestBuilder.header("X-Goog-Visitor-Id", it)
+        }
+
+        okHttpClient.newCall(requestBuilder.build()).execute().use { response ->
+            if (response.code == 403 && allowVisitorRetry) {
+                // Refresh stale visitorData & client config once silently before failing
+                cachedVisitorData = null
+                cachedApiKey = null
+                ensureLiveClientConfig(forceRefresh = true)
+                return executeAuthenticatedPost(baseUrl, payloadBuilder, allowVisitorRetry = false)
+            }
             if (response.code == 401 || response.code == 403) {
                 throw YouTubeAuthExpiredException("YouTube session expired (HTTP ${response.code}). Please sign in again.")
             }
@@ -327,8 +332,7 @@ class YouTubeAccountFeedApi(
     private fun fetchBrowseFeedRaw(
         browseId: String,
         continuation: String? = null,
-        maxItems: Int = 48,
-        shortsOnly: Boolean = false
+        maxItems: Int = 48
     ): AccountPagedVideos {
         val cookie = accountStore.cachedCookie.trim()
         if (cookie.isEmpty()) return AccountPagedVideos(emptyList(), null)
@@ -339,36 +343,21 @@ class YouTubeAccountFeedApi(
             "\"browseId\": \"${escapeJson(browseId)}\""
         }
 
-        val payload = """
-            {
-              "context": {
-                "client": {
-                  "clientName": "WEB",
-                  "clientVersion": "$cachedClientVersion",
-                  "hl": "en",
-                  "gl": "US"
-                }
-              },
-              $targetField
-            }
-        """.trimIndent()
-
         val body = executeAuthenticatedPost(
-            appendKeyParam("https://www.youtube.com/youtubei/v1/browse"),
-            payload
+            baseUrl = "https://www.youtube.com/youtubei/v1/browse",
+            payloadBuilder = { buildClientContextJson(targetField) }
         )
         if (body.isBlank()) return AccountPagedVideos(emptyList(), null)
         val root = json.parseToJsonElement(body)
         val results = mutableListOf<VideoItem>()
-        collectRenderers(root, results, maxItems, shortsOnly)
+        collectRenderers(root, results, maxItems)
         val nextToken = findContinuationToken(root)
-        return AccountPagedVideos(results.distinctBy { it.id }, nextToken)
+        return AccountPagedVideos(results.distinctBy { it.id }.filterNot { it.isShort }, nextToken)
     }
 
     private fun fetchHtmlInitialDataFeed(
         url: String,
-        maxItems: Int = 48,
-        shortsOnly: Boolean = false
+        maxItems: Int = 48
     ): AccountPagedVideos {
         val cookie = accountStore.cachedCookie.trim()
         if (cookie.isEmpty()) return AccountPagedVideos(emptyList(), null)
@@ -389,19 +378,14 @@ class YouTubeAccountFeedApi(
             val html = response.body?.string().orEmpty()
             if (html.isBlank()) return AccountPagedVideos(emptyList(), null)
 
-            Regex("\"INNERTUBE_CLIENT_VERSION\":\"([^\"]+)\"").find(html)?.groupValues?.get(1)?.let {
-                cachedClientVersion = it
-            }
-            Regex("\"INNERTUBE_API_KEY\":\"([^\"]+)\"").find(html)?.groupValues?.get(1)?.let {
-                cachedApiKey = it
-            }
+            extractClientConfigFromHtml(html)
 
             val jsonBlob = extractYtInitialDataJson(html) ?: return AccountPagedVideos(emptyList(), null)
             val root = json.parseToJsonElement(jsonBlob)
             val results = mutableListOf<VideoItem>()
-            collectRenderers(root, results, maxItems, shortsOnly)
+            collectRenderers(root, results, maxItems)
             val nextToken = findContinuationToken(root)
-            return AccountPagedVideos(results.distinctBy { it.id }, nextToken)
+            return AccountPagedVideos(results.distinctBy { it.id }.filterNot { it.isShort }, nextToken)
         }
     }
 
@@ -502,43 +486,32 @@ class YouTubeAccountFeedApi(
     private fun collectRenderers(
         node: JsonElement,
         out: MutableList<VideoItem>,
-        maxItems: Int,
-        shortsOnly: Boolean
+        maxItems: Int
     ) {
         if (out.size >= maxItems) return
         when (node) {
             is JsonObject -> {
-                if (!shortsOnly) {
-                    val renderer = node["videoRenderer"] as? JsonObject
-                        ?: node["gridVideoRenderer"] as? JsonObject
-                        ?: node["compactVideoRenderer"] as? JsonObject
-                        ?: node["playlistVideoRenderer"] as? JsonObject
-                    if (renderer != null) {
-                        parseVideoRenderer(renderer)?.let { out.add(it) }
-                        return
-                    }
-                }
-
-                val reel = node["reelItemRenderer"] as? JsonObject
-                if (reel != null) {
-                    parseReelRenderer(reel)?.let { out.add(it) }
+                // Always skip Shorts shelves and vertical lockups
+                if (node.containsKey("reelItemRenderer") || node.containsKey("shortsLockupViewModel") || node.containsKey("reelShelfRenderer")) {
                     return
                 }
-
-                val lockup = node["shortsLockupViewModel"] as? JsonObject
-                if (lockup != null) {
-                    parseShortsLockup(lockup)?.let { out.add(it) }
+                val renderer = node["videoRenderer"] as? JsonObject
+                    ?: node["gridVideoRenderer"] as? JsonObject
+                    ?: node["compactVideoRenderer"] as? JsonObject
+                    ?: node["playlistVideoRenderer"] as? JsonObject
+                if (renderer != null) {
+                    parseVideoRenderer(renderer)?.let { out.add(it) }
                     return
                 }
 
                 for ((_, value) in node) {
-                    collectRenderers(value, out, maxItems, shortsOnly)
+                    collectRenderers(value, out, maxItems)
                     if (out.size >= maxItems) return
                 }
             }
             is JsonArray -> {
                 for (item in node) {
-                    collectRenderers(item, out, maxItems, shortsOnly)
+                    collectRenderers(item, out, maxItems)
                     if (out.size >= maxItems) return
                 }
             }
@@ -595,58 +568,6 @@ class YouTubeAccountFeedApi(
             viewCount = views,
             uploadDateText = published,
             isLive = isLive
-        )
-    }
-
-    private fun parseReelRenderer(obj: JsonObject): VideoItem? {
-        val videoId = obj["videoId"]?.jsonPrimitive?.content?.takeIf { it.length == 11 } ?: return null
-        val title = readText(obj["headline"]).ifBlank { "YouTube Short" }
-        val thumb = obj["thumbnail"]?.jsonObject
-            ?.get("thumbnails")?.jsonArray
-            ?.lastOrNull()?.jsonObject
-            ?.get("url")?.jsonPrimitive?.content
-            ?: "https://i.ytimg.com/vi/$videoId/hqdefault.jpg"
-        val views = parseApproxCount(readText(obj["viewCountText"]))
-        return VideoItem(
-            id = videoId,
-            title = title,
-            channelName = "Shorts",
-            channelUrl = "",
-            channelAvatarUrl = null,
-            thumbnailUrl = thumb,
-            durationSeconds = 45L,
-            viewCount = views,
-            uploadDateText = "",
-            isLive = false
-        )
-    }
-
-    private fun parseShortsLockup(obj: JsonObject): VideoItem? {
-        val entityId = obj["entityId"]?.jsonPrimitive?.content.orEmpty()
-        val videoId = entityId.substringAfterLast("-").takeIf { it.length == 11 }
-            ?: Regex("[?&]v=([a-zA-Z0-9_-]{11})|/shorts/([a-zA-Z0-9_-]{11})").find(obj.toString())
-                ?.let { it.groupValues[1].ifBlank { it.groupValues[2] } }
-            ?: return null
-        val overlay = obj["overlayMetadata"] as? JsonObject
-        val title = overlay?.get("primaryText")?.jsonObject?.get("content")?.jsonPrimitive?.content
-            ?.ifBlank { "YouTube Short" } ?: "YouTube Short"
-        val viewsText = overlay?.get("secondaryText")?.jsonObject?.get("content")?.jsonPrimitive?.content.orEmpty()
-        val thumb = obj["thumbnail"]?.jsonObject
-            ?.get("sources")?.jsonArray
-            ?.lastOrNull()?.jsonObject
-            ?.get("url")?.jsonPrimitive?.content
-            ?: "https://i.ytimg.com/vi/$videoId/hqdefault.jpg"
-        return VideoItem(
-            id = videoId,
-            title = title,
-            channelName = "Shorts",
-            channelUrl = "",
-            channelAvatarUrl = null,
-            thumbnailUrl = thumb,
-            durationSeconds = 45L,
-            viewCount = parseApproxCount(viewsText),
-            uploadDateText = "",
-            isLive = false
         )
     }
 

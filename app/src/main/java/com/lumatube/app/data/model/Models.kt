@@ -181,8 +181,6 @@ data class AppSettings(
     val hapticFeedback: Boolean = true,
     val fontScale: Float = 1.0f,
     val cornerRadiusDp: Int = 16,
-    val showShorts: Boolean = true,
-    val hideShorts: Boolean = false,
     val statsForNerds: Boolean = false,
     val wifiQuality: QualityPreset = QualityPreset.P720,
     val mobileQuality: QualityPreset = QualityPreset.P480,

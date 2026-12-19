@@ -40,7 +40,6 @@ data class HomeUiState(
     val selectedTab: HomeFeedTab = HomeFeedTab.FOR_YOU,
     val videos: List<VideoItem> = emptyList(),
     val subscriptionCount: Int = 0,
-    val hideShorts: Boolean = false,
     val compactCards: Boolean = false,
     val isSignedIn: Boolean = false,
     val isUsingAccountFeed: Boolean = false,
@@ -76,7 +75,6 @@ class HomeViewModel(
             settingsDataStore.settings.collect { settings ->
                 _uiState.update {
                     it.copy(
-                        hideShorts = settings.hideShorts,
                         compactCards = settings.compactCards,
                         themeMode = settings.themeMode
                     )
@@ -167,7 +165,7 @@ class HomeViewModel(
 
     private fun filterVideos(items: List<VideoItem>): List<VideoItem> {
         val distinct = items.distinctBy { it.id }
-        return if (_uiState.value.hideShorts) distinct.filterNot { it.isShort } else distinct
+        return distinct.filterNot { it.isShort }
     }
 
     private suspend fun buildForYouFeed(): Result<Triple<List<VideoItem>, String?, Boolean>> = runCatching {

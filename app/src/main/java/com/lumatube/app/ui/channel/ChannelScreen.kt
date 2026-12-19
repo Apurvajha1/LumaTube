@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.SlowMotionVideo
 import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -65,7 +64,6 @@ import com.lumatube.app.util.FormatUtils
 private enum class ChannelTab(val label: String) {
     HOME("Home"),
     VIDEOS("Videos"),
-    SHORTS("Shorts"),
     ABOUT("About")
 }
 
@@ -143,9 +141,6 @@ fun ChannelScreen(
                         ChannelSort.LATEST -> base
                         ChannelSort.POPULAR -> base.sortedByDescending { it.viewCount }
                     }
-                }
-                val shortVideos = remember(channel.videos) {
-                    channel.videos.filter { it.isShort }
                 }
 
                 LazyColumn(
@@ -288,7 +283,7 @@ fun ChannelScreen(
                                     EmptyState(
                                         icon = Icons.Rounded.VideoLibrary,
                                         title = "No long-form videos",
-                                        subtitle = "Check the Shorts tab for short vertical uploads.",
+                                        subtitle = "This channel hasn't published any standard videos yet.",
                                         modifier = Modifier.padding(top = 48.dp)
                                     )
                                 }
@@ -297,28 +292,6 @@ fun ChannelScreen(
                                     VideoCard(
                                         video = video,
                                         onClick = { onVideoClick(video, longVideos) },
-                                        onChannelClick = {},
-                                        onMoreClick = { onVideoMenuClick(video) }
-                                    )
-                                }
-                            }
-                        }
-
-                        ChannelTab.SHORTS -> {
-                            if (shortVideos.isEmpty()) {
-                                item(key = "empty_shorts") {
-                                    EmptyState(
-                                        icon = Icons.Rounded.SlowMotionVideo,
-                                        title = "No Shorts loaded",
-                                        subtitle = "Scroll Home or Videos to load more uploads from this channel.",
-                                        modifier = Modifier.padding(top = 48.dp)
-                                    )
-                                }
-                            } else {
-                                items(shortVideos, key = { "s_${it.id}" }, contentType = { "card" }) { video ->
-                                    VideoCard(
-                                        video = video,
-                                        onClick = { onVideoClick(video, shortVideos) },
                                         onChannelClick = {},
                                         onMoreClick = { onVideoMenuClick(video) }
                                     )
