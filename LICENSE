@@ -1,0 +1,95 @@
+                    GNU GENERAL PUBLIC LICENSE
+                       Version 3, 29 June 2007
+
+ Copyright (C) 2026 Apurva Jha (Apurvajha1) and LumaTube Contributors
+ Repository: https://github.com/Apurvajha1/LumaTube
+
+ This program is free software: you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation, either version 3 of the License, or
+ (at your option) any later version.
+
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+
+ You should have received a copy of the GNU General Public License
+ along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+================================================================================
+                        TERMS AND CONDITIONS (SUMMARY)
+================================================================================
+
+0. Definitions.
+   "This License" refers to version 3 of the GNU General Public License.
+   "The Program" refers to LumaTube, including its Kotlin/Compose source code,
+   Gradle build scripts, XML resources, documentation, and SVG assets licensed
+   under these terms.
+   "You" refers to any licensee, individual, or organization exercising
+   permissions granted by this License.
+
+1. Source Code.
+   "Source code" means the preferred form of the work for making modifications
+   to it, including all interface definition files, Gradle build scripts,
+   ProGuard/R8 rules, and documentation needed to compile and install the app.
+
+2. Basic Permissions.
+   All rights granted under this License are granted for the term of copyright
+   on the Program, and are irrevocable provided the stated conditions are met.
+   You may make, run, and propagate unmodified covered works without conditions
+   so long as this License remains in force.
+
+3. Protecting Users' Legal Rights From Anti-Circumvention Law.
+   No covered work shall be deemed part of an effective technological measure
+   under any applicable law fulfilling obligations under article 11 of the WIPO
+   copyright treaty.
+
+4. Conveying Verbatim Copies.
+   You may convey verbatim copies of the Program's source code as you receive
+   it, in any medium, provided that you conspicuously and appropriately publish
+   on each copy an appropriate copyright notice; keep intact all notices stating
+   that this License applies; and give all recipients a copy of this License
+   along with the Program.
+
+5. Conveying Modified Source Versions.
+   You may convey a work based on the Program, or modifications to produce it,
+   provided that:
+   a) The work carries prominent notices stating that you modified it and the
+      date of modification.
+   b) The work carries prominent notices stating it is released under GPL-3.0.
+   c) You license the entire modified work as a whole under GPL-3.0 to anyone
+      who comes into possession of a copy.
+
+6. Conveying Non-Source Forms (APKs / Binaries).
+   If you distribute compiled APKs or binary releases of LumaTube (or a fork),
+   you must also make the Corresponding Source available under GPL-3.0 (for
+   example, via a public GitHub repository containing the exact tagged commit).
+
+7. Additional Terms & Attribution Notices.
+   See the companion NOTICE file for third-party open-source attributions
+   (including NewPipeExtractor, AndroidX Media3, Jetpack Compose, Room, OkHttp,
+   Coil, SponsorBlock, Return YouTube Dislike, and DeArrow).
+
+8. Disclaimer of Warranty.
+   THERE IS NO WARRANTY FOR THE PROGRAM, TO THE EXTENT PERMITTED BY APPLICABLE
+   LAW. EXCEPT WHEN OTHERWISE STATED IN WRITING THE COPYRIGHT HOLDERS AND/OR
+   OTHER PARTIES PROVIDE THE PROGRAM "AS IS" WITHOUT WARRANTY OF ANY KIND,
+   EITHER EXPRESSED OR IMPLIED, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+   WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE.
+
+9. Limitation of Liability.
+   IN NO EVENT UNLESS REQUIRED BY APPLICABLE LAW OR AGREED TO IN WRITING WILL
+   ANY COPYRIGHT HOLDER, OR ANY OTHER PARTY WHO MODIFIES AND/OR CONVEYS THE
+   PROGRAM AS PERMITTED ABOVE, BE LIABLE TO YOU FOR DAMAGES, INCLUDING ANY
+   GENERAL, SPECIAL, INCIDENTAL OR CONSEQUENTIAL DAMAGES ARISING OUT OF THE USE
+   OR INABILITY TO USE THE PROGRAM.
+
+10. Trademark & Independence Notice.
+    LumaTube is an independent, community-developed open-source project and is
+    NOT affiliated with, endorsed by, sponsored by, or connected to Google LLC
+    or YouTube. "YouTube" and "Android" are trademarks of Google LLC.
+
+11. Full Official License Text.
+    The complete canonical text of the GNU General Public License Version 3
+    (29 June 2007) is published at: https://www.gnu.org/licenses/gpl-3.0.txt

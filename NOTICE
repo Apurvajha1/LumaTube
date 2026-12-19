@@ -1,0 +1,56 @@
+LumaTube — Third-Party Open-Source Notices & Attributions
+=========================================================
+Copyright (C) 2026 Apurva Jha (Apurvajha1) and LumaTube Contributors
+Repository: https://github.com/Apurvajha1/LumaTube
+
+LumaTube is licensed under the GNU General Public License v3.0 (see LICENSE).
+The following open-source libraries, tools, and community APIs are used by
+LumaTube under their respective licenses:
+
+1. NewPipeExtractor (v0.27.1)
+   Author:  TeamNewPipe
+   License: GNU General Public License v3.0 (GPL-3.0)
+   Source:  https://github.com/TeamNewPipe/NewPipeExtractor
+
+2. AndroidX Media3 / ExoPlayer (1.11.1)
+   Author:  Google / Android Open Source Project
+   License: Apache License 2.0
+   Source:  https://github.com/androidx/media
+
+3. Jetpack Compose, Material 3, Room (2.7.1), DataStore (1.1.1) & Lifecycle
+   Author:  Google / Android Open Source Project
+   License: Apache License 2.0
+   Source:  https://developer.android.com/jetpack
+
+4. Kotlin & kotlinx.serialization / kotlinx.coroutines (2.2.10 / 1.7.3 / 1.9.0)
+   Author:  JetBrains s.r.o.
+   License: Apache License 2.0
+   Source:  https://github.com/JetBrains/kotlin
+
+5. OkHttp (4.12.0)
+   Author:  Square, Inc.
+   License: Apache License 2.0
+   Source:  https://github.com/square/okhttp
+
+6. Coil (2.7.0)
+   Author:  Coil Contributors
+   License: Apache License 2.0
+   Source:  https://github.com/coil-kt/coil
+
+7. Rhino JavaScript Engine (transitive via NewPipeExtractor)
+   Author:  Mozilla Foundation
+   License: Mozilla Public License 2.0 (MPL-2.0)
+   Source:  https://github.com/mozilla/rhino
+
+Optional Community Services (Anonymously Queried When Enabled)
+--------------------------------------------------------------
+- SponsorBlock: https://sponsor.ajay.app (CC BY-NC-SA 4.0 data / AGPL-3.0 server)
+- Return YouTube Dislike: https://returnyoutubedislike.com (GPL-3.0)
+- DeArrow: https://dearrow.ajay.app (CC BY-NC-SA 4.0 data)
+
+Disclaimer
+----------
+LumaTube stores all user data (subscriptions, watch history, watch later,
+playlists, and preferences) locally on the user's device. Users are solely
+responsible for complying with applicable laws and the terms of any third-party
+services they access.
