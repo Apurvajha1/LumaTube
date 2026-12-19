@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
@@ -83,6 +84,7 @@ private fun connectedShape(index: Int, count: Int): Shape = when {
 @Composable
 fun SettingsScreen(
     appSettings: AppSettings = AppSettings(),
+    isSignedIn: Boolean = false,
     onNavigate: (String) -> Unit,
     bottomPadding: Dp
 ) {
@@ -125,8 +127,17 @@ fun SettingsScreen(
         )
     }
 
-    val dataEntries = remember {
+    val dataEntries = remember(isSignedIn) {
         listOf(
+            SettingsEntry(
+                icon = Icons.Rounded.AccountCircle,
+                tint = LumaPink,
+                title = "Google Account",
+                subtitle = if (isSignedIn) "Sync history, subscriptions & playlists" else "Optional sign-in to import history & library",
+                keywords = "google account login signin sync history subscriptions liked playlists",
+                badge = if (isSignedIn) "SYNCED" else "SIGN IN",
+                route = AppRoutes.SETTINGS_ACCOUNT
+            ),
             SettingsEntry(
                 icon = Icons.Rounded.Storage,
                 tint = Color(0xFF4DA3FF),
@@ -142,7 +153,7 @@ fun SettingsScreen(
                 title = "About LumaTube",
                 subtitle = "Changelog, updates, privacy & diagnostic info",
                 keywords = "about version update github changelog debug privacy",
-                badge = "v1.3.0",
+                badge = "v1.3.1",
                 route = AppRoutes.SETTINGS_ABOUT
             )
         )

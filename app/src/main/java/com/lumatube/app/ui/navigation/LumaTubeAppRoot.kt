@@ -94,6 +94,8 @@ import com.lumatube.app.ui.player.PlayerViewModel
 import com.lumatube.app.ui.search.SearchScreen
 import com.lumatube.app.ui.search.SearchViewModel
 import com.lumatube.app.ui.settings.AboutSettingsScreen
+import com.lumatube.app.ui.settings.AccountSettingsScreen
+import com.lumatube.app.ui.settings.GoogleLoginScreen
 import com.lumatube.app.ui.settings.AppearanceSettingsScreen
 import com.lumatube.app.ui.settings.BackupSettingsScreen
 import com.lumatube.app.ui.settings.ContentSettingsScreen
@@ -116,6 +118,8 @@ fun LumaTubeAppRoot(
     val scope = rememberCoroutineScope()
 
     val appSettings by container.settingsDataStore.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
+    val googleCookie by container.settingsDataStore.googleCookie.collectAsStateWithLifecycle(initialValue = "")
+    LaunchedEffect(googleCookie) { container.setSessionCookie(googleCookie) }
 
     val playerViewModel: PlayerViewModel = viewModel(
         factory = PlayerViewModel.Factory(
@@ -342,8 +346,38 @@ fun LumaTubeAppRoot(
                     composable(AppRoutes.SETTINGS) {
                         SettingsScreen(
                             appSettings = appSettings,
+                            isSignedIn = googleCookie.isNotBlank(),
                             onNavigate = { route -> navController.navigate(route) },
                             bottomPadding = innerPadding.calculateBottomPadding()
+                        )
+                    }
+
+                    composable(AppRoutes.SETTINGS_ACCOUNT) {
+                        AccountSettingsScreen(
+                            container = container,
+                            onSignInClick = { navController.navigate(AppRoutes.GOOGLE_LOGIN) },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(AppRoutes.GOOGLE_LOGIN) {
+                        GoogleLoginScreen(
+                            onCookieCaptured = { cookie ->
+                                container.setSessionCookie(cookie)
+                                scope.launch {
+                                    container.settingsDataStore.saveGoogleSession(cookie = cookie)
+                                    val info = container.innerTubeAuthClient.fetchAccountInfo(cookie)
+                                    if (info != null) {
+                                        container.settingsDataStore.saveGoogleSession(cookie, info.name, info.handle)
+                                    }
+                                    runCatching {
+                                        container.innerTubeAuthClient.importAllToLibrary(cookie, container.libraryRepository)
+                                        container.settingsDataStore.updateLastSyncMs(System.currentTimeMillis())
+                                    }
+                                }
+                                navController.popBackStack()
+                            },
+                            onBack = { navController.popBackStack() }
                         )
                     }
 

@@ -134,4 +134,37 @@ class LibraryRepository(private val db: LumaTubeDatabase) {
 
     suspend fun deleteSearchQuery(query: String) = db.searchHistoryDao().delete(query)
     suspend fun clearSearchHistory() = db.searchHistoryDao().clearAll()
+
+    suspend fun importHistory(items: List<WatchHistoryEntity>) {
+        if (items.isNotEmpty()) db.watchHistoryDao().upsertAll(items)
+    }
+
+    suspend fun importSubscriptions(items: List<SubscriptionEntity>) {
+        if (items.isNotEmpty()) db.subscriptionDao().upsertAll(items)
+    }
+
+    suspend fun importWatchLater(items: List<WatchLaterEntity>) {
+        if (items.isNotEmpty()) db.watchLaterDao().upsertAll(items)
+    }
+
+    suspend fun importLikedPlaylist(items: List<WatchHistoryEntity>) {
+        if (items.isEmpty()) return
+        val existing = db.playlistDao().getAllPlaylists().firstOrNull { it.name.equals("Liked Videos", ignoreCase = true) }
+        val playlistId = existing?.id ?: db.playlistDao().insertPlaylist(PlaylistEntity(name = "Liked Videos"))
+        val mapped = items.mapIndexed { idx, v ->
+            PlaylistItemEntity(
+                playlistId = playlistId,
+                videoId = v.videoId,
+                title = v.title,
+                channelName = v.channelName,
+                channelUrl = v.channelUrl,
+                thumbnailUrl = v.thumbnailUrl,
+                durationSeconds = v.durationSeconds,
+                viewCount = v.viewCount,
+                uploadDateText = v.uploadDateText,
+                addedAt = System.currentTimeMillis() - idx * 1000L
+            )
+        }
+        db.playlistDao().insertItems(mapped)
+    }
 }

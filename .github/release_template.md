@@ -1,6 +1,6 @@
 ## Highlights
 
-**LumaTube `v1.3.0`** is the **Material 3 Expressive + Luma Glass** UI, motion, and Compose architecture upgrade—running on **AndroidX Media3 `1.11.1`**, **Kotlin `2.2.10`**, **KSP `2.2.10-2.0.2`**, **Room `2.7.1`**, and **`compileSdk = 36`**. Strictly **100% on-device, account-free, zero Shorts, zero Music/Cinema tabs**.
+**LumaTube `v1.3.1`** is the **Material 3 Expressive + Luma Glass** UI, motion, and Compose architecture upgrade—running on **AndroidX Media3 `1.11.1`**, **Kotlin `2.2.10`**, **KSP `2.2.10-2.0.2`**, **Room `2.7.1`**, and **`compileSdk = 36`**. Now includes **optional Metrolist-style Google sign-in & YouTube history/library sync** (`Settings → Google Account`), keeping cookies strictly on-device. Zero Shorts, zero Music/Cinema tabs.
 
 ## What's New
 
@@ -12,7 +12,7 @@
 
 ## Download & Requirements
 
-- **APK:** `LumaTube-v1.3.0.apk` (attached below)
+- **APK:** `LumaTube-v1.3.1.apk` (attached below)
 - **Requirements:** Android 8.0+ (`API 26–36`) · Signed release build
 - **Obtainium:** Add `https://github.com/Apurvajha1/LumaTube` for automatic update checks.
 - **Website:** https://apurvajha1.github.io/LumaTube/

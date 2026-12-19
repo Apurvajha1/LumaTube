@@ -12,6 +12,8 @@ object AppRoutes {
     const val SETTINGS_CONTENT = "settings/content"
     const val SETTINGS_BACKUP = "settings/backup"
     const val SETTINGS_ABOUT = "settings/about"
+    const val SETTINGS_ACCOUNT = "settings/account"
+    const val GOOGLE_LOGIN = "auth/google"
     const val CHANNEL = "channel/{channelUrl}"
 
     fun channel(channelUrl: String): String = "channel/${Uri.encode(channelUrl)}"

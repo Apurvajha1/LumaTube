@@ -1,4 +1,4 @@
-# Architecture Guide (`v1.3.0`)
+# Architecture Guide (`v1.3.1`)
 
 LumaTube follows a unidirectional **MVVM + Repository** architecture designed for 100% on-device ownership and flicker-free Compose rendering.
 
@@ -18,3 +18,8 @@ Rapidly ticking playback state (`currentPositionMs`) must never recompose static
 Hardware blur is applied only on **Android 12+ (`API 31+`)** when high visual effects are enabled. On Android 8–11 (`API 26–30`) or low-power mode, `Modifier.lumaGlass()` falls back cleanly to a translucent fill with a `1.dp` top-lit vertical gradient specular border.
 
 See also: [Design System](DESIGN_SYSTEM.md) • [Features](FEATURES.md) • [Building](BUILDING.md)
+
+## Optional Google Session Auth (`InnerTubeAuthClient`)
+- `GoogleLoginScreen` captures `SAPISID` + `SID`/`LOGIN_INFO` cookies inside a WebView matching `OkHttpDownloader.DEFAULT_USER_AGENT`.
+- Cookies are stored strictly on-device in `DataStore` and injected into `OkHttpDownloader` via an `AtomicReference<String>`.
+- `InnerTubeAuthClient` signs requests with `SAPISIDHASH` / `SAPISID1PHASH` / `SAPISID3PHASH` to import `FEhistory`, `FEchannels`, `VLWL`, and `VLLL` directly into Room.

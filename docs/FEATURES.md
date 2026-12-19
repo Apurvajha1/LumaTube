@@ -1,4 +1,4 @@
-# Features & Import Formats (`v1.3.0`)
+# Features & Import Formats (`v1.3.1`)
 
 ## Watch Screen & Player
 
@@ -19,3 +19,12 @@ Open **Settings → Backup & Data** to export or import local data with UTF-8 BO
 - **LumaTube Backup JSON:** Full lossless snapshot of subscriptions, history, watch later, and playlists.
 
 See also: [Architecture](ARCHITECTURE.md) • [FAQ](FAQ.md)
+
+## Optional Google Account Sync
+Open **Settings → Google Account** to sign in via an on-device WebView and import:
+- **Watch History** (`FEhistory`, Shorts excluded)
+- **Subscriptions** (`FEchannels`)
+- **Watch Later** (`VLWL`)
+- **Liked Videos** (`VLLL` → saved locally as a `Liked Videos` playlist)
+
+Signing out clears session cookies while keeping your locally imported Room library intact.

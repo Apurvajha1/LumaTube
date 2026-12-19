@@ -53,6 +53,10 @@ class SettingsDataStore(private val context: Context) {
         val MUTED_CHANNELS = stringSetPreferencesKey("muted_channels")
         val SUBTITLE_PRESET = stringPreferencesKey("subtitle_preset")
         val LOUDNESS_BOOST = booleanPreferencesKey("loudness_boost_enabled")
+        val GOOGLE_COOKIE = stringPreferencesKey("google_session_cookie")
+        val ACCOUNT_NAME = stringPreferencesKey("google_account_name")
+        val ACCOUNT_HANDLE = stringPreferencesKey("google_account_handle")
+        val LAST_SYNC_MS = longPreferencesKey("google_last_sync_ms")
     }
 
     val settings: Flow<AppSettings> = context.settingsDataStore.data.map { prefs ->
@@ -139,6 +143,32 @@ class SettingsDataStore(private val context: Context) {
     suspend fun setFocusModeEnabled(enabled: Boolean) { context.settingsDataStore.edit { it[Keys.FOCUS_MODE_ENABLED] = enabled } }
     suspend fun setSubtitlePreset(presetName: String) { context.settingsDataStore.edit { it[Keys.SUBTITLE_PRESET] = presetName } }
     suspend fun setLoudnessBoostEnabled(enabled: Boolean) { context.settingsDataStore.edit { it[Keys.LOUDNESS_BOOST] = enabled } }
+
+    val googleCookie: Flow<String> = context.settingsDataStore.data.map { it[Keys.GOOGLE_COOKIE].orEmpty() }
+    val accountName: Flow<String> = context.settingsDataStore.data.map { it[Keys.ACCOUNT_NAME].orEmpty() }
+    val accountHandle: Flow<String> = context.settingsDataStore.data.map { it[Keys.ACCOUNT_HANDLE].orEmpty() }
+    val lastSyncMs: Flow<Long> = context.settingsDataStore.data.map { it[Keys.LAST_SYNC_MS] ?: 0L }
+
+    suspend fun saveGoogleSession(cookie: String, name: String = "", handle: String = "") {
+        context.settingsDataStore.edit {
+            it[Keys.GOOGLE_COOKIE] = cookie
+            if (name.isNotBlank()) it[Keys.ACCOUNT_NAME] = name
+            if (handle.isNotBlank()) it[Keys.ACCOUNT_HANDLE] = handle
+        }
+    }
+
+    suspend fun updateLastSyncMs(timestampMs: Long) {
+        context.settingsDataStore.edit { it[Keys.LAST_SYNC_MS] = timestampMs }
+    }
+
+    suspend fun clearGoogleSession() {
+        context.settingsDataStore.edit {
+            it.remove(Keys.GOOGLE_COOKIE)
+            it.remove(Keys.ACCOUNT_NAME)
+            it.remove(Keys.ACCOUNT_HANDLE)
+            it.remove(Keys.LAST_SYNC_MS)
+        }
+    }
     suspend fun addMutedKeyword(keyword: String) {
         val clean = keyword.trim().lowercase()
         if (clean.isEmpty()) return

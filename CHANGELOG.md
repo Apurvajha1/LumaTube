@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.3.1] — 2026-12-19
+### Added
+- **Optional Google Sign-In & YouTube Sync:** Added Metrolist-style WebView sign-in (`GoogleLoginScreen.kt`), `InnerTubeAuthClient.kt` (`SAPISIDHASH` / `SAPISID1PHASH` / `SAPISID3PHASH`), and **Settings → Google Account** (`AccountSettingsScreen.kt`). Automatically imports watch history (`FEhistory`), subscriptions (`FEchannels`), Watch Later (`VLWL`), and Liked Videos (`VLLL`) into the local Room database while keeping cookies strictly on-device.
+### Changed
+- **Version:** Bumped to `v1.3.1` (`versionCode = 10`, `LumaTube-v1.3.1.apk`).
+
 ## [1.3.0] — 2026-12-19
 
 ### Added

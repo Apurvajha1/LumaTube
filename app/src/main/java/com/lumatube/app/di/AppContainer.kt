@@ -4,6 +4,7 @@ import android.content.Context
 import com.lumatube.app.data.local.LumaTubeDatabase
 import com.lumatube.app.data.local.SettingsDataStore
 import com.lumatube.app.data.remote.DeArrowApi
+import com.lumatube.app.data.remote.InnerTubeAuthClient
 import com.lumatube.app.data.remote.NewPipeYouTubeRepository
 import com.lumatube.app.data.remote.OkHttpDownloader
 import com.lumatube.app.data.remote.ReturnYouTubeDislikeApi
@@ -18,6 +19,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import org.schabi.newpipe.extractor.NewPipe
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 class AppContainer(context: Context) {
 
@@ -36,8 +38,11 @@ class AppContainer(context: Context) {
         .retryOnConnectionFailure(true)
         .build()
 
+    private val sessionCookieRef = AtomicReference("")
+    fun setSessionCookie(cookie: String) { sessionCookieRef.set(cookie) }
+
     init {
-        NewPipe.init(OkHttpDownloader(okHttpClient))
+        NewPipe.init(OkHttpDownloader(okHttpClient) { sessionCookieRef.get() })
     }
 
     val database: LumaTubeDatabase = LumaTubeDatabase.getInstance(context)
@@ -46,6 +51,7 @@ class AppContainer(context: Context) {
     val sponsorBlockApi: SponsorBlockApi = SponsorBlockApi(okHttpClient, json)
     val returnYouTubeDislikeApi: ReturnYouTubeDislikeApi = ReturnYouTubeDislikeApi(okHttpClient, json)
     val deArrowApi: DeArrowApi = DeArrowApi(okHttpClient, json)
+    val innerTubeAuthClient: InnerTubeAuthClient = InnerTubeAuthClient(okHttpClient, json)
     val libraryRepository: LibraryRepository = LibraryRepository(database)
     val backupManager: BackupManager = BackupManager(database, json)
     val playerController: PlayerController = PlayerController(
