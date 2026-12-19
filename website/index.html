@@ -3,262 +3,311 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LumaTube — Ad-Free, Distraction-Free Android YouTube Client</title>
-  <meta name="description" content="Open-source, local-first Android YouTube client built with Kotlin, Jetpack Compose, Material 3, Media3/ExoPlayer, RYD, DeArrow, and real InnerTube sync. Zero ads. Zero Shorts." />
+  <title>LumaTube v1.3.0 — Long-form YouTube. Rebuilt for focus.</title>
+  <meta name="description" content="LumaTube v1.3.0 is an open-source, 100% on-device, account-free long-form YouTube client for Android with Material 3 Expressive, Luma Glass AMOLED UI, and Media3 1.11.1." />
+  <meta property="og:title" content="LumaTube v1.3.0 — Long-form YouTube. Rebuilt for focus." />
+  <meta property="og:description" content="Account-free, privacy-first Android client built with Kotlin, Jetpack Compose, Luma Glass, and AndroidX Media3 1.11.1." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary" />
   <link rel="icon" type="image/svg+xml" href="logo.svg" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="ambient-glow glow-one" aria-hidden="true"></div>
-  <div class="ambient-glow glow-two" aria-hidden="true"></div>
+  <div class="ambient-glow" aria-hidden="true"></div>
 
-  <header class="navbar" id="navbar">
-    <div class="container nav-inner">
+  <header class="navbar-wrap">
+    <nav class="navbar glass" aria-label="Primary navigation">
       <a href="#top" class="brand">
-        <img src="logo.svg" alt="LumaTube icon" class="brand-logo" />
+        <img src="logo.svg" alt="" width="24" height="24" />
         <span>LumaTube</span>
       </a>
-      <nav class="nav-links" aria-label="Primary navigation">
-        <a href="#features">Features</a>
-        <a href="#privacy">Privacy &amp; Sync</a>
-        <a href="#download">Download</a>
-        <a href="#faq">FAQ</a>
-        <a href="https://github.com/Apurvajha1/LumaTube" target="_blank" rel="noopener noreferrer">GitHub</a>
-      </nav>
-      <a href="#download" class="btn btn-sm btn-primary" id="navApkBtn">Get APK</a>
-    </div>
+      <button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="navLinks" aria-label="Toggle menu">☰</button>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="#features">Features</a></li>
+        <li><a href="#architecture">Architecture</a></li>
+        <li><a href="#code">Code</a></li>
+        <li><a href="#faq">FAQ</a></li>
+        <li><a href="https://github.com/Apurvajha1/LumaTube" target="_blank" rel="noopener">GitHub</a></li>
+      </ul>
+      <a class="cta-pill" href="https://github.com/Apurvajha1/LumaTube/releases/tag/v1.3.0" target="_blank" rel="noopener">Download v1.3.0</a>
+    </nav>
   </header>
 
   <main id="top">
-    <!-- Hero -->
     <section class="hero container">
-      <div class="hero-content reveal">
-        <div class="pill">
-          <span class="pill-dot"></span>
-          <span id="liveVersionBadge">Open Source · v1.3.0 · Luma Glass</span>
-        </div>
-        <h1>YouTube, <span class="gradient-text">without the noise.</span></h1>
-        <p class="hero-sub">
-          An AMOLED-first, ad-free Android client built with Kotlin, Jetpack Compose, and Media3/ExoPlayer.
-          Real YouTube sync, Return YouTube Dislike, DeArrow, Focus Mode, keyword mutes, and full deep links—with Shorts completely removed.
+      <div class="hero-copy">
+        <span class="version-pill tnum">v1.3.0 • Luma Glass + Media3 1.11.1</span>
+        <h1>Long-form YouTube.<br /><span class="gradient-text">Rebuilt for focus.</span></h1>
+        <p class="subtitle">
+          A 100% on-device, account-free Android client engineered with Kotlin, Jetpack Compose,
+          AMOLED Luma Glass, and AndroidX Media3 <code>1.11.1</code>. Built for deep viewing without clutter or tracking.
         </p>
-        <div class="hero-cta">
-          <a href="https://github.com/Apurvajha1/LumaTube/releases/latest" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-lg" id="heroApkBtn">
-            Download Latest APK
+        <div class="hero-actions">
+          <a class="btn-primary tnum" id="downloadBtn" href="https://github.com/Apurvajha1/LumaTube/releases/download/v1.3.0/LumaTube-v1.3.0.apk">
+            Download LumaTube-v1.3.0.apk
           </a>
-          <a href="https://github.com/Apurvajha1/LumaTube" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-lg">
-            View Source Code
+          <a class="btn-secondary glass" href="https://github.com/Apurvajha1/LumaTube" target="_blank" rel="noopener">
+            View Source on GitHub
           </a>
         </div>
-        <div class="hero-meta">
-          <span>Android 8.0+ (API 26)</span>
-          <span>·</span>
-          <span>HTTP/2 + R8 Full Mode</span>
-          <span>·</span>
-          <span>Zero Shorts</span>
+        <div class="hero-meta tnum">
+          <span>Android 8.0+ (API 26–36)</span>
+          <span>•</span>
+          <span>Zero Accounts</span>
+          <span>•</span>
+          <span>Room + DataStore</span>
         </div>
       </div>
 
-      <div class="hero-visual reveal reveal-delay">
-        <div class="preview-stack">
-          <div class="theme-switcher" role="group" aria-label="Preview theme">
-            <button type="button" class="theme-btn active" data-theme="amoled">AMOLED</button>
-            <button type="button" class="theme-btn" data-theme="obsidian">Obsidian</button>
-            <button type="button" class="theme-btn" data-theme="light">Light</button>
+      <div class="phone-showcase" aria-label="Abstract Luma Glass interface preview">
+        <div class="phone-frame glass">
+          <div class="phone-top">
+            <span class="brand-mini">LumaTube</span>
+            <span class="chip-mini">AMOLED</span>
           </div>
-          <div class="phone-frame" id="phoneTilt" data-theme="amoled">
-            <div class="phone-notch"></div>
-            <div class="phone-screen">
-              <div class="mock-topbar">
-                <div class="mock-brand">
-                  <img src="logo.svg" alt="" width="18" height="18" />
-                  <span>For You</span>
-                </div>
-                <span class="mock-badge">SYNCED</span>
-              </div>
-              <div class="mock-chips">
-                <span class="chip active">For You</span>
-                <span class="chip">Trending</span>
-                <span class="chip">Subs</span>
-                <span class="chip">Tech</span>
-              </div>
-              <div class="mock-card">
-                <div class="mock-thumb thumb-a">
-                  <span class="mock-duration">14:28</span>
-                </div>
-                <div class="mock-meta">
-                  <div class="mock-avatar"></div>
-                  <div>
-                    <div class="mock-title"></div>
-                    <div class="mock-sub"></div>
-                  </div>
-                </div>
-              </div>
-              <div class="mock-card">
-                <div class="mock-thumb thumb-b">
-                  <span class="mock-duration">22:05</span>
-                </div>
-                <div class="mock-meta">
-                  <div class="mock-avatar av-b"></div>
-                  <div>
-                    <div class="mock-title w-short"></div>
-                    <div class="mock-sub"></div>
-                  </div>
-                </div>
-              </div>
-              <div class="mock-miniplayer">
-                <div class="mini-thumb"></div>
-                <div class="mini-lines">
-                  <div class="mini-line"></div>
-                  <div class="mini-line short"></div>
-                </div>
-                <span class="mini-play">❚❚</span>
-              </div>
-              <div class="mock-bottom-nav">
-                <span class="nav-dot active"></span>
-                <span class="nav-dot"></span>
-                <span class="nav-dot"></span>
-                <span class="nav-dot"></span>
-              </div>
+          <div class="mode-chips">
+            <span class="pill active">All</span>
+            <span class="pill">Quick</span>
+            <span class="pill">Learn</span>
+            <span class="pill">Deep Dive</span>
+          </div>
+          <div class="hero-mock-card">
+            <div class="mock-thumb">
+              <span class="dur-badge tnum">24:18</span>
+            </div>
+            <div class="mock-lines">
+              <div class="line w-90"></div>
+              <div class="line w-55 muted"></div>
             </div>
           </div>
+          <div class="mini-player-mock glass">
+            <div class="mp-art"></div>
+            <div class="mp-text">
+              <div class="line w-80"></div>
+              <div class="line w-45 muted"></div>
+            </div>
+            <div class="mp-play">▶</div>
+            <div class="mp-progress"><div class="mp-fill"></div></div>
+          </div>
+          <div class="nav-pill-mock glass">
+            <span class="nav-dot active">Home</span>
+            <span class="nav-dot">Subs</span>
+            <span class="nav-dot">Search</span>
+            <span class="nav-dot">Settings</span>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Features -->
     <section id="features" class="section container">
-      <div class="section-head reveal">
-        <span class="eyebrow">Luma Glass · v1.3.0</span>
-        <h2>Powerful features, engineered to stay fast and distraction-free.</h2>
+      <div class="section-head">
+        <h2>Engineered for calm, 60/120Hz playback</h2>
+        <p>Focused strictly on long-form viewing, local ownership, and recomposition-isolated Compose UI.</p>
       </div>
-      <div class="feature-grid">
-        <article class="glass-card reveal">
-          <div class="icon-box pink">▶</div>
-          <h3>Media3 / ExoPlayer Engine</h3>
-          <p>Smooth playback with swipe brightness &amp; volume, double-tap seek, hold-for-2× speed, pitch correction, PiP, and background audio.</p>
+      <div class="bento-grid">
+        <article class="bento-card glass">
+          <h3>Luma Glass &amp; 4 Themes</h3>
+          <p>True AMOLED <code>#000000</code>, Obsidian <code>#09090B</code>, Pure Light, and Dynamic You (API 31+) with <code>1.dp</code> top-lit specular borders and safe blur fallbacks on older devices.</p>
         </article>
-        <article class="glass-card reveal">
-          <div class="icon-box purple">👎</div>
-          <h3>Return YouTube Dislike</h3>
-          <p>Community dislike counts fetched cleanly via cached API with instant silent fallback whenever offline or throttled.</p>
+        <article class="bento-card glass">
+          <h3>Media3 1.11.1 Player</h3>
+          <p>Centralized <code>ExoPlayer</code> on <code>SurfaceView</code> with SponsorBlock re-skip guards, A-B repeat, frame stepping, silence skipping, audio-only mode, PiP, and subtitle styling.</p>
         </article>
-        <article class="glass-card reveal">
-          <div class="icon-box orange">✨</div>
-          <h3>DeArrow Anti-Clickbait</h3>
-          <p>Optional community-powered title and thumbnail cleanup from <code>sponsor.ajay.app</code> to cut sensational clickbait.</p>
+        <article class="bento-card glass">
+          <h3>Zero-Flicker Watch UI</h3>
+          <p><code>WatchActionRail</code> uses an <code>@Immutable</code> state snapshot completely isolated from <code>currentPositionMs</code>, while cached dislike counts and <code>tnum</code> numerals stop layout jitter.</p>
         </article>
-        <article class="glass-card reveal">
-          <div class="icon-box cyan">⚡</div>
-          <h3>Speed &amp; R8 Full Mode</h3>
-          <p>Shared HTTP/2 OkHttp pool, parallel <code>async</code> account sync, Android Keystore encryption, and full R8 shrinking.</p>
-        </article>
-        <article class="glass-card reveal">
-          <div class="icon-box emerald">🔇</div>
-          <h3>Keyword &amp; Channel Mutes</h3>
-          <p>Block unwanted clickbait words and noisy channels right from <em>Settings → Content</em> to keep your feed signal-high.</p>
-        </article>
-        <article class="glass-card reveal">
-          <div class="icon-box blue">🎯</div>
-          <h3>Focus Mode &amp; Zero Shorts</h3>
-          <p>Distraction-free lecture watching without <em>Up Next</em> clutter, plus zero Shorts anywhere—<code>/shorts/</code> links open normally.</p>
+        <article class="bento-card glass">
+          <h3>100% On-Device Privacy</h3>
+          <p>Subscriptions, history, watch later, and playlists live locally in Room and DataStore. Import from YouTube Takeout CSV/JSON or NewPipe backups with zero cookies or tracking.</p>
         </article>
       </div>
     </section>
 
-    <!-- How Privacy & Sync Work -->
-    <section id="privacy" class="section container">
-      <div class="section-head reveal">
-        <span class="eyebrow">Local-First Architecture</span>
-        <h2>Hardware-encrypted auth that never touches a third-party server</h2>
+    <section class="section container">
+      <div class="section-head">
+        <h2>How LumaTube compares</h2>
+      </div>
+      <div class="table-wrap glass">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Capability</th>
+              <th>LumaTube v1.3.0</th>
+              <th>Standard App</th>
+              <th>Typical OSS Client</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Account-free local database</td>
+              <td class="yes">Room + DataStore</td>
+              <td>Account required</td>
+              <td>Partial / mixed</td>
+            </tr>
+            <tr>
+              <td>AMOLED + Luma Glass specular UI</td>
+              <td class="yes">4 themes + API 31+ blur</td>
+              <td>Basic dark gray</td>
+              <td>Flat Material</td>
+            </tr>
+            <tr>
+              <td>SponsorBlock + RYD + DeArrow</td>
+              <td class="yes">Built-in + re-skip guard</td>
+              <td>None</td>
+              <td>Varies</td>
+            </tr>
+            <tr>
+              <td>Isolated zero-flicker action rail</td>
+              <td class="yes">@Immutable + cached counts</td>
+              <td>Proprietary</td>
+              <td>Often ticks/flickers</td>
+            </tr>
+            <tr>
+              <td>HTML description sanitizer</td>
+              <td class="yes">HtmlCompat + raw regex</td>
+              <td>Native</td>
+              <td>Raw tags occasionally</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="code" class="section container">
+      <div class="section-head">
+        <h2>Real Compose performance patterns</h2>
+        <p>Inspect the core Kotlin files shipping inside <code>v1.3.0</code>.</p>
+      </div>
+      <div class="code-card glass">
+        <div class="code-tabs" role="tablist">
+          <button class="code-tab active" data-tab="rail" role="tab" aria-selected="true">WatchActionRail.kt</button>
+          <button class="code-tab" data-tab="tokens" role="tab" aria-selected="false">LumaTokens.kt</button>
+          <button class="code-tab" data-tab="ambient" role="tab" aria-selected="false">AmbientPaletteEngine.kt</button>
+          <button class="copy-btn" id="copyCodeBtn" type="button">Copy</button>
+        </div>
+        <pre id="codeBlock"><code>@Immutable
+data class WatchActionUiState(
+    val likeCount: Long,
+    val dislikeCount: Long,
+    val isLiked: Boolean,
+    val isDisliked: Boolean,
+    val isSaved: Boolean
+)
+
+@Composable
+fun WatchActionRail(
+    state: WatchActionUiState, // Never receives currentPositionMs
+    onLike: () -> Unit,
+    onDislike: () -> Unit,
+    onBookmarkMoment: () -> Unit,
+    onShare: () -> Unit,
+    onSave: () -> Unit,
+    onOpenDetails: () -> Unit,
+    modifier: Modifier = Modifier
+)</code></pre>
+      </div>
+    </section>
+
+    <section id="architecture" class="section container">
+      <div class="section-head">
+        <h2>On-device architecture</h2>
+        <p>Clean unidirectional data flow from extraction straight to Compose.</p>
+      </div>
+      <div class="svg-wrap glass">
+        <svg viewBox="0 0 920 150" width="100%" role="img" aria-label="LumaTube Architecture Diagram">
+          <defs>
+            <linearGradient id="gAccent" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#FF2E63" />
+              <stop offset="100%" stop-color="#FF7B3D" />
+            </linearGradient>
+          </defs>
+          <g font-family="ui-monospace, monospace" font-size="13" text-anchor="middle" fill="#F5F5F7">
+            <rect x="12" y="36" width="155" height="78" rx="16" fill="#14141A" stroke="rgba(255,255,255,0.16)" />
+            <text x="89" y="70" font-weight="700">NewPipeExtractor</text>
+            <text x="89" y="92" fill="#A1A1AA" font-size="11">v0.27.1 + OkHttp</text>
+
+            <rect x="197" y="36" width="155" height="78" rx="16" fill="#14141A" stroke="rgba(255,255,255,0.16)" />
+            <text x="274" y="70" font-weight="700">Repositories</text>
+            <text x="274" y="92" fill="#A1A1AA" font-size="11">RYD • SB • DeArrow</text>
+
+            <rect x="382" y="36" width="155" height="78" rx="16" fill="#14141A" stroke="rgba(255,255,255,0.16)" />
+            <text x="459" y="70" font-weight="700">Room / DataStore</text>
+            <text x="459" y="92" fill="#A1A1AA" font-size="11">100% On-Device</text>
+
+            <rect x="567" y="36" width="155" height="78" rx="16" fill="#14141A" stroke="rgba(255,255,255,0.16)" />
+            <text x="644" y="70" font-weight="700">@Immutable State</text>
+            <text x="644" y="92" fill="#A1A1AA" font-size="11">StateFlow + LRU</text>
+
+            <rect x="752" y="36" width="155" height="78" rx="16" fill="#14141A" stroke="url(#gAccent)" stroke-width="2" />
+            <text x="829" y="70" font-weight="700">Compose + Media3</text>
+            <text x="829" y="92" fill="#FF7B3D" font-size="11">v1.11.1 SurfaceView</text>
+          </g>
+          <g stroke="#FF2E63" stroke-width="2" fill="none" stroke-linecap="round">
+            <path d="M167 75 L197 75" />
+            <path d="M352 75 L382 75" />
+            <path d="M537 75 L567 75" />
+            <path d="M722 75 L752 75" />
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <section class="section container">
+      <div class="section-head">
+        <h2>Install in 3 steps</h2>
       </div>
       <div class="steps-grid">
-        <div class="step-card reveal">
-          <span class="step-num">01</span>
-          <h3>Reactive Sign-In</h3>
-          <p>Hardware-accelerated WebView polls cookies every 450ms as soon as Google redirects to YouTube—plus an instant <strong>Complete Sign-In</strong> button.</p>
+        <div class="step-card glass">
+          <span class="step-num tnum">01</span>
+          <h3>Download APK</h3>
+          <p>Grab the signed <code>LumaTube-v1.3.0.apk</code> from GitHub Releases or track it via Obtainium.</p>
         </div>
-        <div class="step-card reveal">
-          <span class="step-num">02</span>
-          <h3>Android Keystore AES-256</h3>
-          <p>Session cookies, <code>visitorData</code>, and <code>dataSyncId</code> are encrypted via Android Keystore AES-256-GCM strictly inside local storage.</p>
+        <div class="step-card glass">
+          <span class="step-num tnum">02</span>
+          <h3>Install on Android 8+</h3>
+          <p>Allow installs from your browser or file manager. Targets <code>API 26–36</code> with R8 shrinking.</p>
         </div>
-        <div class="step-card reveal">
-          <span class="step-num">03</span>
-          <h3>Parallel InnerTube Sync</h3>
-          <p>Profile, history, Watch Later, Liked, and subscriptions sync concurrently with <code>SAPISIDHASH</code> and automatic HTTP 403 recovery.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Download & Live GitHub Release -->
-    <section id="download" class="section container">
-      <div class="download-panel reveal">
-        <div>
-          <span class="eyebrow">Latest Release</span>
-          <h2 id="releaseHeading">Install LumaTube v1.3.0</h2>
-          <p id="releaseNotes">Fetching the latest release notes from GitHub…</p>
-          <div class="download-actions">
-            <a href="https://github.com/Apurvajha1/LumaTube/releases/latest" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-lg" id="directApkBtn">
-              Download APK
-            </a>
-            <button type="button" class="btn btn-glass btn-lg" id="copyObtainiumBtn" data-url="https://github.com/Apurvajha1/LumaTube">
-              Copy Obtainium URL
-            </button>
-          </div>
-          <p class="copy-feedback" id="copyFeedback" role="status" aria-live="polite"></p>
-        </div>
-        <div class="obtainium-box">
-          <div class="code-label">Obtainium Source URL</div>
-          <code>https://github.com/Apurvajha1/LumaTube</code>
-          <div class="code-label mt">Requirements</div>
-          <p class="small-muted">Android 8.0 (API 26–35) · Signed release APK · No Google Play Services required</p>
+        <div class="step-card glass">
+          <span class="step-num tnum">03</span>
+          <h3>Optional Local Import</h3>
+          <p>Import YouTube Takeout <code>subscriptions.csv</code>, <code>watch-history.json</code>, or <code>playlists.csv</code> in Settings → Backup &amp; Data.</p>
         </div>
       </div>
     </section>
 
-    <!-- FAQ -->
     <section id="faq" class="section container">
-      <div class="section-head reveal">
-        <span class="eyebrow">FAQ</span>
-        <h2>Common questions</h2>
+      <div class="section-head">
+        <h2>Frequently asked questions</h2>
       </div>
       <div class="faq-list">
-        <details class="faq-item reveal">
-          <summary>Why are YouTube Shorts completely removed?</summary>
-          <p>LumaTube is built for intentional, long-form watching. Shorts tabs, shelves, and vertical feeds are removed everywhere—and shared <code>/shorts/</code> links open as regular videos.</p>
+        <details class="faq-item glass">
+          <summary>Does LumaTube require an account?</summary>
+          <p>No. Everything—subscriptions, watch history, watch later, playlists, and settings—is stored locally on your device using Room and DataStore.</p>
         </details>
-        <details class="faq-item reveal">
-          <summary>How is my Google login secured?</summary>
-          <p>LumaTube encrypts your session cookies, <code>visitorData</code>, and <code>dataSyncId</code> with hardware-backed Android Keystore AES-256-GCM. Nothing ever leaves your device except direct requests to <code>youtube.com</code>.</p>
+        <details class="faq-item glass">
+          <summary>How do I import my existing subscriptions?</summary>
+          <p>Export your data from Google Takeout and use the importer in <strong>Settings → Backup &amp; Data</strong>. It auto-detects UTF-8 BOM-safe <code>subscriptions.csv</code>, <code>watch-history.json</code>, <code>playlists.csv</code>, and LumaTube JSON backups.</p>
         </details>
-        <details class="faq-item reveal">
-          <summary>How do I make YouTube links open directly in LumaTube?</summary>
-          <p>On Android, open <strong>App Info → LumaTube → Open by default</strong> and enable supported YouTube web links (<code>youtube.com</code>, <code>youtu.be</code>, <code>m.youtube.com</code>, <code>music.youtube.com</code>).</p>
+        <details class="faq-item glass">
+          <summary>How does SponsorBlock work?</summary>
+          <p>LumaTube queries SponsorBlock anonymously and supports per-category skipping with a re-skip guard (<code>skippedSegmentIds</code>) so rewinding or undoing never traps you in a skip loop.</p>
         </details>
-        <details class="faq-item reveal">
-          <summary>Does LumaTube collect analytics or telemetry?</summary>
-          <p>No. There are zero tracking SDKs, zero analytics servers, and zero middleman backends.</p>
+        <details class="faq-item glass">
+          <summary>Does it work on older Android versions without blur?</summary>
+          <p>Yes. <code>Modifier.lumaGlass()</code> applies hardware blur only on Android 12+ (API 31+) when enabled, falling back to a crisp translucent glass fill with <code>1.dp</code> specular borders on Android 8–11.</p>
         </details>
       </div>
     </section>
   </main>
 
-  <footer class="footer">
-    <div class="container footer-inner">
-      <div class="brand">
-        <img src="logo.svg" alt="LumaTube icon" class="brand-logo" />
-        <span>LumaTube</span>
-      </div>
-      <div class="footer-links">
-        <a href="https://github.com/Apurvajha1/LumaTube" target="_blank" rel="noopener noreferrer">Repository</a>
-        <a href="https://github.com/Apurvajha1/LumaTube/releases" target="_blank" rel="noopener noreferrer">Releases</a>
-        <a href="https://github.com/Apurvajha1/LumaTube/issues" target="_blank" rel="noopener noreferrer">Issues</a>
-      </div>
-      <p class="footer-note">Open-source Android YouTube client. Not affiliated with Google or YouTube.</p>
+  <footer class="footer container">
+    <p><strong>LumaTube v1.3.0</strong> — Open-source, ad-free, account-free.</p>
+    <div class="footer-links">
+      <a href="https://github.com/Apurvajha1/LumaTube/blob/main/README.md" target="_blank" rel="noopener">README</a>
+      <a href="https://github.com/Apurvajha1/LumaTube/tree/main/docs" target="_blank" rel="noopener">Docs</a>
+      <a href="https://github.com/Apurvajha1/LumaTube/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
+      <a href="https://github.com/Apurvajha1/LumaTube/issues" target="_blank" rel="noopener">Issues</a>
     </div>
   </footer>
 

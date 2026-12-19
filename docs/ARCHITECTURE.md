@@ -1,43 +1,20 @@
-# LumaTube Architecture
+# Architecture Guide (`v1.3.0`)
 
-LumaTube follows **MVVM + Repository** architecture using manual dependency injection (`AppContainer`) — keeping build times fast and avoiding unnecessary reflection overhead.
+LumaTube follows a unidirectional **MVVM + Repository** architecture designed for 100% on-device ownership and flicker-free Compose rendering.
 
-## High-Level Data Flow
+## Layer Responsibilities
 
-```mermaid
-flowchart TD
-    UI["Jetpack Compose UI\n(Home, Search, Library, Settings, Channel, Player)"]
-    VM["ViewModels\n(HomeViewModel, PlayerViewModel, SearchViewModel, LibraryViewModel, SettingsViewModel)"]
-    REPO["Repositories & Managers\n(YouTubeRepository, YouTubeAccountFeedApi, AccountSyncManager, LibraryRepository, BackupManager)"]
-    NP["NewPipeExtractor (v0.27.1)\nPublic Streams, Search & Channels"]
-    IT["Authenticated InnerTube API\nFEwhat_to_watch, FEhistory, VLLL, FEsubscriptions, Like/Subscribe"]
-    SB["SponsorBlockApi\nSkip Segments"]
-    DB["Local Persistence\nRoom (2.6.1) & DataStore (1.1.1)"]
-    PLAYER["Media3 / ExoPlayer (1.5.1)\nPlayerController + PlaybackService"]
+- **Extraction (`data/remote/`):** `NewPipeYouTubeRepository` uses `NewPipeExtractor v0.27.1` backed by a shared `OkHttpClient` (`HTTP/2`, connection pool, retry on failure). Optional enrichment APIs (`SponsorBlockApi`, `ReturnYouTubeDislikeApi`, `DeArrowApi`) run asynchronously without blocking stream startup.
+- **Persistence (`data/local/`):** Room `2.7.1` stores subscriptions, watch history (with resume positions), watch later, playlists, and search history. `SettingsDataStore` stores lightweight preferences.
+- **Media Engine (`player/` & `core/media/`):** A single centralized `ExoPlayer` instance (Media3 `1.11.1`) renders onto `SurfaceView`. `NetworkLoadControlFactory` tunes buffering per network class, and `PlayerController` owns SponsorBlock skipping (`skippedSegmentIds` re-skip guard), undo-seek (`lastSeekOriginMs`), silence skipping, and frame stepping (`±33ms`).
+- **UI Layer (`ui/`):** Pure Jetpack Compose + Material 3 composables reading immutable state snapshots.
 
-    UI --> VM
-    VM --> REPO
-    REPO --> NP
-    REPO --> IT
-    REPO --> SB
-    REPO --> DB
-    VM --> PLAYER
-    PLAYER --> UI
-```
+## Recomposition Isolation (`WatchActionRail`)
 
-## Layer Breakdown
+Rapidly ticking playback state (`currentPositionMs`) must never recompose static action buttons. `WatchActionRail` accepts only an `@Immutable WatchActionUiState` snapshot (`likeCount`, `dislikeCount`, `isLiked`, `isDisliked`, `isSaved`) and caches the last non-zero dislike count per `videoId` so pills never flicker between text and numeric labels.
 
-- **UI Layer (`app/src/main/java/com/lumatube/app/ui/`)**:
-  - `home/`: Personalized `For You`, `Trending`, `Subscriptions`, and category feeds with `PullToRefreshBox` and continuation-token infinite scroll.
-  - `player/`: `ExpandablePlayerSheet` (video surface, `PlayerControlsOverlay`, `SponsorBlockSeekBar`, **Like/Dislike** pills, scrollable Description `ModalBottomSheet`, Queue sheet, `AddToPlaylistDialog`) and `MiniPlayerBar`.
-  - `settings/`: Expressive Material 3 hub (`SettingsScreen`) with live status pills and categorized sub-pages (`Appearance`, `Player`, `Content & SponsorBlock`, `Account & Sync`, `Storage & Backup`, `About` with safe Copy Diagnostic Info).
-  - `library/`, `search/`, `channel/`, `auth/`: Dedicated ViewModels + Compose screens with shimmer skeletons and empty/error states.
-- **Data Layer (`app/src/main/java/com/lumatube/app/data/`)**:
-  - `remote/`: `YouTubeRepository` (NewPipeExtractor), `YouTubeAccountFeedApi` (authenticated InnerTube + HTML `ytInitialData` fallback), `SponsorBlockApi`, `OkHttpDownloader`.
-  - `local/`: `LumaTubeDatabase` (Room entities/DAOs for history, subscriptions, Watch Later, playlists, search history), `SettingsDataStore`, `AccountStore`.
-  - `repository/`: `LibraryRepository`, `AccountSyncManager`, `BackupManager`.
-- **Playback Layer (`app/src/main/java/com/lumatube/app/player/`)**:
-  - `PlayerController`: Owns the main `ExoPlayer` instance, OkHttp media data source, progressive/DASH/HLS fallback, SponsorBlock ticker, and mini-player ↔ full-player expansion state.
-  - `PlaybackService`: Media3 `MediaSessionService` enabling background audio playback and system media controls.
-- **Dependency Injection (`di/AppContainer.kt`)**:
-  - Single application-scoped graph providing `OkHttpClient`, `Json`, `AccountStore`, `SettingsDataStore`, `LumaTubeDatabase`, repositories, `AccountSyncManager`, `BackupManager`, and `PlayerController`.
+## Adaptive Glass Fallback (`Modifier.lumaGlass`)
+
+Hardware blur is applied only on **Android 12+ (`API 31+`)** when high visual effects are enabled. On Android 8–11 (`API 26–30`) or low-power mode, `Modifier.lumaGlass()` falls back cleanly to a translucent fill with a `1.dp` top-lit vertical gradient specular border.
+
+See also: [Design System](DESIGN_SYSTEM.md) • [Features](FEATURES.md) • [Building](BUILDING.md)

@@ -1,111 +1,97 @@
-document.addEventListener('DOMContentLoaded', () => {
-  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const reveals = document.querySelectorAll('.reveal');
+const SNIPPETS = {
+  rail: `@Immutable
+data class WatchActionUiState(
+    val likeCount: Long,
+    val dislikeCount: Long,
+    val isLiked: Boolean,
+    val isDisliked: Boolean,
+    val isSaved: Boolean
+)
 
-  if (prefersReduced || !('IntersectionObserver' in window)) {
-    reveals.forEach((el) => el.classList.add('is-visible'));
-  } else {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.14 }
-    );
-    reveals.forEach((el) => observer.observe(el));
-  }
+@Composable
+fun WatchActionRail(
+    state: WatchActionUiState, // Never receives currentPositionMs
+    onLike: () -> Unit,
+    onDislike: () -> Unit,
+    onBookmarkMoment: () -> Unit,
+    onShare: () -> Unit,
+    onSave: () -> Unit,
+    onOpenDetails: () -> Unit,
+    modifier: Modifier = Modifier
+)`,
+  tokens: `fun Modifier.lumaGlass(
+    shape: Shape,
+    tokens: LumaColorTokens = LumaTokens.Amoled,
+    highVisualEffects: Boolean = false
+): Modifier {
+    val borderBrush = Brush.verticalGradient(
+        colors = listOf(tokens.hairlineTop, tokens.hairlineBottom)
+    )
+    val base = this
+        .clip(shape)
+        .background(tokens.glassOverlay, shape)
+        .border(width = 1.dp, brush = borderBrush, shape = shape)
+    return if (highVisualEffects && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        base.blur(radius = 16.dp)
+    } else {
+        base
+    }
+}`,
+  ambient: `object AmbientPaletteEngine {
+    private val cache = LruCache<String, AmbientSwatch>(64)
 
-  // Interactive phone preview theme switcher (AMOLED / Obsidian / Light)
-  const phone = document.getElementById('phoneTilt');
-  const themeBtns = document.querySelectorAll('.theme-btn');
-  themeBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      themeBtns.forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      if (phone) phone.setAttribute('data-theme', btn.dataset.theme || 'amoled');
+    suspend fun extract(
+        context: Context,
+        videoId: String,
+        thumbnailUrl: String
+    ): AmbientSwatch {
+        cache.get(videoId)?.let { return it }
+        return withContext(Dispatchers.Default) {
+            // Sample vibrant + mutedDark swatches and cache by videoId
+            computeSwatch(bmp).also { cache.put(videoId, it) }
+        }
+    }
+}`
+};
+
+const codeBlock = document.querySelector("#codeBlock code");
+const tabs = document.querySelectorAll(".code-tab");
+tabs.forEach((tab) => {
+  tab.addEventListener("click", () => {
+    tabs.forEach((t) => {
+      t.classList.remove("active");
+      t.setAttribute("aria-selected", "false");
+    });
+    tab.classList.add("active");
+    tab.setAttribute("aria-selected", "true");
+    if (codeBlock) codeBlock.textContent = SNIPPETS[tab.dataset.tab] || "";
+  });
+});
+
+const copyBtn = document.getElementById("copyCodeBtn");
+if (copyBtn && codeBlock) {
+  copyBtn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(codeBlock.textContent || "");
+      copyBtn.textContent = "Copied!";
+      setTimeout(() => { copyBtn.textContent = "Copy"; }, 1600);
+    } catch {
+      copyBtn.textContent = "Select & Copy";
+    }
+  });
+}
+
+const menuToggle = document.getElementById("menuToggle");
+const navLinks = document.getElementById("navLinks");
+if (menuToggle && navLinks) {
+  menuToggle.addEventListener("click", () => {
+    const open = navLinks.classList.toggle("open");
+    menuToggle.setAttribute("aria-expanded", String(open));
+  });
+  navLinks.querySelectorAll("a").forEach((a) => {
+    a.addEventListener("click", () => {
+      navLinks.classList.remove("open");
+      menuToggle.setAttribute("aria-expanded", "false");
     });
   });
-
-  // Subtle interactive tilt on phone mockup (desktop only)
-  if (phone && !prefersReduced && window.matchMedia('(pointer: fine)').matches) {
-    phone.addEventListener('mousemove', (event) => {
-      const rect = phone.getBoundingClientRect();
-      const x = (event.clientX - rect.left) / rect.width - 0.5;
-      const y = (event.clientY - rect.top) / rect.height - 0.5;
-      phone.style.animation = 'none';
-      phone.style.transform = `rotateY(${x * 14}deg) rotateX(${-y * 10}deg)`;
-    });
-    phone.addEventListener('mouseleave', () => {
-      phone.style.transform = '';
-      phone.style.animation = '';
-    });
-  }
-
-  // Copy Obtainium URL
-  const copyBtn = document.getElementById('copyObtainiumBtn');
-  const feedback = document.getElementById('copyFeedback');
-  if (copyBtn && feedback) {
-    copyBtn.addEventListener('click', async () => {
-      const url = copyBtn.dataset.url || 'https://github.com/Apurvajha1/LumaTube';
-      try {
-        await navigator.clipboard.writeText(url);
-        feedback.textContent = 'Copied! Paste it into Obtainium → Add App.';
-      } catch {
-        feedback.textContent = `Copy manually: ${url}`;
-      }
-      setTimeout(() => {
-        feedback.textContent = '';
-      }, 3600);
-    });
-  }
-
-  // Live GitHub Releases API fetch
-  const badge = document.getElementById('liveVersionBadge');
-  const heading = document.getElementById('releaseHeading');
-  const notesEl = document.getElementById('releaseNotes');
-  const apkButtons = [
-    document.getElementById('directApkBtn'),
-    document.getElementById('heroApkBtn'),
-    document.getElementById('navApkBtn'),
-  ].filter(Boolean);
-
-  fetch('https://api.github.com/repos/Apurvajha1/LumaTube/releases/latest', {
-    headers: { Accept: 'application/vnd.github+json' },
-  })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((data) => {
-      if (!data || !data.tag_name) return;
-      const tag = data.tag_name;
-      if (badge) badge.textContent = `Open Source · ${tag} · Luma Glass`;
-      if (heading) heading.textContent = `Install LumaTube ${tag}`;
-      const apk = Array.isArray(data.assets)
-        ? data.assets.find((a) => a.name && a.name.endsWith('.apk'))
-        : null;
-      if (apk && apk.browser_download_url) {
-        apkButtons.forEach((btn) => {
-          btn.setAttribute('href', apk.browser_download_url);
-        });
-        const directBtn = document.getElementById('directApkBtn');
-        if (directBtn) directBtn.textContent = `Download ${apk.name}`;
-      }
-      if (notesEl) {
-        const cleanBody = String(data.body || '')
-          .replace(/[#*`]/g, '')
-          .split('\n')
-          .map((l) => l.trim())
-          .filter(Boolean)
-          .slice(0, 2)
-          .join(' — ');
-        notesEl.textContent = cleanBody || 'Signed release APK published automatically via GitHub Actions.';
-      }
-    })
-    .catch(() => {
-      if (notesEl) {
-        notesEl.textContent = 'Signed release builds are published automatically by GitHub Actions.';
-      }
-    });
-});
+}

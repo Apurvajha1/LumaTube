@@ -1,118 +1,129 @@
 <div align="center">
-  <img src="docs/assets/lumatube-icon.svg" width="88" alt="LumaTube icon" />
-  <h1>LumaTube</h1>
-  <p><strong>100% on-device, ad-free, distraction-free Android YouTube client built with Kotlin, Jetpack Compose, Material 3 &amp; Media3.</strong></p>
 
-  <p>
-    <img src="https://img.shields.io/badge/release-v1.3.0-ff2e63?style=flat-square" alt="Release v1.3.0" />
-    <img src="https://img.shields.io/badge/Kotlin-2.0.21-7f52ff?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin" />
-    <img src="https://img.shields.io/badge/Media3-1.5.1-34d399?style=flat-square" alt="Media3" />
-    <img src="https://img.shields.io/badge/API-26--35-4da3ff?style=flat-square&logo=android&logoColor=white" alt="Android API 26-35" />
-    <img src="https://img.shields.io/badge/Shorts-Removed-111118?style=flat-square" alt="Zero Shorts" />
-    <img src="https://img.shields.io/badge/Account-None%20(100%25%20Local)-ff7b3d?style=flat-square" alt="Account-Free" />
-  </p>
+# LumaTube
 
-  <p>
-    <a href="https://apurvajha1.github.io/LumaTube/"><strong>Website</strong></a> ·
-    <a href="https://github.com/Apurvajha1/LumaTube/releases/latest"><strong>Download APK</strong></a> ·
-    <a href="docs/ARCHITECTURE.md"><strong>Architecture</strong></a> ·
-    <a href="CHANGELOG.md"><strong>Changelog</strong></a>
-  </p>
+**Long-form YouTube. Rebuilt for focus.**
+
+An open-source, 100% on-device, account-free Android client engineered with **Kotlin**, **Jetpack Compose**, **Luma Glass AMOLED UI**, and **AndroidX Media3 `1.11.1`**.
+
+[![Latest Release](https://img.shields.io/github/v/release/Apurvajha1/LumaTube?color=FF2E63&label=release)](https://github.com/Apurvajha1/LumaTube/releases/tag/v1.3.0)
+[![Build Status](https://img.shields.io/github/actions/workflow/status/Apurvajha1/LumaTube/build.yml?label=CI%20build)](https://github.com/Apurvajha1/LumaTube/actions)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Media3](https://img.shields.io/badge/Media3-1.11.1-34D399)](https://developer.android.com/media/media3)
+[![API](https://img.shields.io/badge/API-26%E2%80%9336-blue)](https://developer.android.com)
+[![Website](https://img.shields.io/badge/Website-Live-FF7B3D)](https://apurvajha1.github.io/LumaTube/)
+
 </div>
 
-## Architecture
+## Table of Contents
+
+- [Why LumaTube?](#why-lumatube)
+- [Core Features](#core-features)
+- [Architecture Overview](#architecture-overview)
+- [Tech Stack](#tech-stack)
+- [Installation & First-Run Setup](#installation--first-run-setup)
+- [Building From Source](#building-from-source)
+- [Documentation](#documentation)
+- [Contributing & Code Rules](#contributing--code-rules)
+- [License & Credits](#license--credits)
+
+## Why LumaTube?
+
+- **100% On-Device & Account-Free:** Subscriptions, watch history, watch later, playlists, and preferences live locally in Room and DataStore.
+- **AMOLED Luma Glass UI:** True `#000000` canvas, `1.dp` top-lit specular glass borders, tabular numerals (`tnum`), and safe API 31+ blur fallback.
+- **Zero-Flicker Watch Screen:** Isolated `WatchActionRail` never receives ticking `currentPositionMs`; dislike counts cache per `videoId` so pill widths never jump.
+- **Flagship Media3 `1.11.1` Playback:** Centralized `ExoPlayer` on `SurfaceView`, SponsorBlock with re-skip guard, A-B repeat, frame stepping, silence skipping, PiP, and audio-only mode.
+
+## Core Features
+
+| Area | Highlights |
+| --- | --- |
+| **UI & Motion** | 4 themes (AMOLED, Obsidian, Pure Light, Dynamic You), `Modifier.lumaGlass()`, `LumaMotion` springs, `tactilePress()`, shared-clock shimmer skeletons, 3-locale i18n (`en`, `hi`, `es`) |
+| **Playback (`Media3 1.11.1`)** | `SurfaceView` rendering, network-tuned `DefaultLoadControl`, auto-retry on HTTP `403`/`410`/`429`, Hold-to-2× speed, A-B repeat, ±33ms frame step, silence skipper, 5-band EQ & loudness boost, subtitle presets |
+| **Privacy & Data** | Local Room (`2.7.1`) + DataStore, UTF-8 BOM-safe Takeout importer (`subscriptions.csv`, `watch-history.json`, `playlists.csv`), LumaTube JSON backup/restore |
+| **Power Tools** | SponsorBlock (with `skippedSegmentIds` re-skip guard), Return YouTube Dislike (cached), DeArrow, clean HTML description parsing (`HtmlCompat.fromHtml`), seekable timestamps |
+
+## Architecture Overview
 
 ```mermaid
 flowchart LR
-    UI["Compose UI (Luma Glass + M3)"] --> VM["ViewModels (StateFlow)"]
-    VM --> REPO["LibraryRepository / BackupManager"]
-    VM --> YT["NewPipeYouTubeRepository"]
-    VM --> API["SponsorBlock · RYD · DeArrow"]
-    UI --> PC["PlayerController (Media3 ExoPlayer)"]
-    PC --> CORE["core/media (LoadControl, Equalizer, SubtitlePreset, SilenceSkip)"]
-    REPO --> DB["Room Database (Migrations)"]
-    VM --> DS["DataStore Preferences"]
+    NP["NewPipeExtractor v0.27.1"] --> REPO["Repositories (OkHttp)"]
+    REPO --> DB["Room 2.7.1 + DataStore"]
+    DB --> STATE["@Immutable StateFlow"]
+    STATE --> UI["Compose UI + Luma Glass"]
+    STATE --> PLAYER["Media3 1.11.1 SurfaceView"]
 ```
-
-## Module Layout
 
 ```text
 app/src/main/java/com/lumatube/app/
-├── core/
-│   ├── common/          # UiState.kt, LocaleHelper.kt (en / hi / es)
-│   └── media/           # EqualizerManager, EqualizerPreset, NetworkLoadControlFactory,
-│                        # SubtitlePreset, ShareTimestampHelper
-├── data/
-│   ├── local/           # LumaTubeDatabase, Entities, Daos, SettingsDataStore
-│   ├── model/           # Models.kt (AppSettings, VideoItem, QualityPreset)
-│   ├── remote/          # NewPipeYouTubeRepository, OkHttpDownloader, RYD, DeArrow, SponsorBlock
-│   └── repository/      # LibraryRepository, BackupManager
-├── di/                  # AppContainer (HTTP/2 OkHttpClient, Room, NewPipe)
-├── player/              # PlayerController, PlaybackService
-└── ui/                  # home, search, library, channel, player, settings, components, theme
+├── core/common/       # DescriptionFormatter, LocaleHelper, UiState
+├── core/media/        # NetworkLoadControlFactory, Equalizer, SubtitlePreset, ShareTimestampHelper
+├── data/local/        # Room entities, DAOs, LumaTubeDatabase, SettingsDataStore
+├── data/remote/       # NewPipeYouTubeRepository, SponsorBlock, RYD, DeArrow, OkHttpDownloader
+├── data/repository/   # LibraryRepository, BackupManager (auto-detect Takeout importer)
+├── player/            # PlayerController, PlaybackService
+├── ui/motion/         # LumaMotion, LumaHaptics, LumaSkeletons
+├── ui/theme/          # LumaTokens, AmbientPaletteEngine, Color, Type, Theme
+├── ui/player/         # ExpandablePlayerSheet, WatchActionRail, PlayerControlsOverlay, MiniPlayerBar
+├── ui/home/           # Home feed & ViewModel
+├── ui/search/         # Search & ViewModel
+├── ui/library/        # Local Subscriptions, History, Watch Later & Playlists
+└── ui/settings/       # Settings hub, Appearance/Language, Player, Content, Backup, About
 ```
 
-## Code Highlights
+## Tech Stack
 
-### Network-Aware Media3 Buffering (`NetworkLoadControlFactory.kt`)
+| Layer | Technology | Version |
+| --- | --- | --- |
+| Language | Kotlin | `2.2.10` |
+| Annotation Processing | KSP | `2.2.10-2.0.2` |
+| UI Framework | Jetpack Compose BOM | `2024.12.01` |
+| Playback | AndroidX Media3 (`exoplayer`, `dash`, `hls`, `okhttp`, `session`, `ui`) | `1.11.1` |
+| Extraction | NewPipeExtractor | `v0.27.1` |
+| Local Database | Room | `2.7.1` |
+| Preferences | DataStore Preferences | `1.1.1` |
+| Networking & Images | OkHttp / Coil | `4.12.0` / `2.7.0` |
+| Serialization | kotlinx.serialization JSON | `1.7.3` |
+| Android SDK | `minSdk 26` / `compileSdk 36` / `targetSdk 35` | API 26–36 |
 
-```kotlin
-val (minBufferMs, maxBufferMs, playbackBufferMs, rebufferMs) = if (isUnmetered) {
-    intArrayOf(15_000, 60_000, 1_500, 3_000)
-} else {
-    intArrayOf(10_000, 35_000, 2_000, 4_000)
-}
-return DefaultLoadControl.Builder()
-    .setBufferDurationsMs(minBufferMs, maxBufferMs, playbackBufferMs, rebufferMs)
-    .setPrioritizeTimeOverSizeThresholds(true)
-    .build()
-```
+## Installation & First-Run Setup
 
-### Timestamped Share Links & Frame Stepping (`ShareTimestampHelper.kt`, `PlayerController.kt`)
+1. Download **`LumaTube-v1.3.0.apk`** from [GitHub Releases](https://github.com/Apurvajha1/LumaTube/releases/tag/v1.3.0) (or add `https://github.com/Apurvajha1/LumaTube` in **Obtainium**).
+2. Install on Android 8.0+ (`API 26–36`).
+3. *(Optional)* Open **Settings → Backup & Data** to import Google Takeout `subscriptions.csv`, `watch-history.json`, `playlists.csv`, or a LumaTube JSON backup.
 
-```kotlin
-fun stepFrame(forward: Boolean) {
-    val deltaMs = if (forward) 33L else -33L
-    val target = (exoPlayer.currentPosition + deltaMs).coerceIn(0L, exoPlayer.duration.coerceAtLeast(0L))
-    exoPlayer.seekTo(target)
-    _state.update { it.copy(positionMs = target) }
-}
-```
+## Building From Source
 
-### Quick Build & Locale Verification
+Prerequisites: **JDK 17** and **Android SDK 36**.
 
 ```bash
 git clone https://github.com/Apurvajha1/LumaTube.git
 cd LumaTube
+
+# Verify string parity across en/hi/es and release version metadata
 python3 scripts/check_i18n_and_release.py
-gradle assembleDebug
+
+# Build debug or release APK
+./gradlew assembleDebug
+./gradlew assembleRelease
 ```
 
-### Portable Local Backup Format
+Release APKs are emitted dynamically as `LumaTube-v<versionName>.apk` (currently **`LumaTube-v1.3.0.apk`**). GitHub Actions signs and publishes tagged releases automatically via `.github/workflows/build.yml`.
 
-```json
-{
-  "version": 1,
-  "subscriptions": [{ "channelId": "UC...", "channelName": "Example" }],
-  "playlists": [{ "name": "Watch Later", "videoIds": ["dQw4w9WgXcQ"] }]
-}
-```
+## Documentation
 
-## Feature Matrix
+- [Architecture & State Isolation](docs/ARCHITECTURE.md)
+- [Design System & Luma Glass Tokens](docs/DESIGN_SYSTEM.md)
+- [Features & Import Formats](docs/FEATURES.md)
+- [Building, R8 & CI Guide](docs/BUILDING.md)
+- [FAQ & Troubleshooting](docs/FAQ.md)
+- [Changelog](CHANGELOG.md)
 
-| Category | Included in `v1.3.0` |
-| :--- | :--- |
-| **Privacy** | 100% on-device Room + DataStore, zero Google login, zero cookies, zero Shorts |
-| **Media3 Player** | `SurfaceView` ExoPlayer, `skipSilenceEnabled`, frame stepping (`±33ms`), `EqualizerPreset`, Loudness Boost, 5 `SubtitlePreset` styles, PiP, Focus Mode |
-| **Community APIs** | SponsorBlock auto-skip, Return YouTube Dislike (RYD) counts, optional DeArrow anti-clickbait |
-| **UI & Motion** | Luma Glass AMOLED (`#FF2E63` → `#FF7B3D`), floating pill bottom bar, connected M3 Expressive Settings w/ live search, `tnum` numerals |
-| **i18n & Portability** | English, हिन्दी, Español (`LocaleHelper`), Google Takeout CSV & JSON backup/restore |
+## Contributing & Code Rules
 
-## Download & Install
+- Keep PRs focused, with **zero placeholder comments**, **zero silent `catch {}` blocks**, and `@Immutable` UI state models for hot-path composables.
+- Run `python3 scripts/check_i18n_and_release.py` before opening a PR whenever editing strings or version numbers.
 
-- **Latest Release**: Download **`LumaTube-v1.3.0.apk`** from [GitHub Releases](https://github.com/Apurvajha1/LumaTube/releases/latest) (Android 8.0+, API 26–35).
-- **Obtainium**: Track `https://github.com/Apurvajha1/LumaTube` for automatic APK update checks.
+## License & Credits
 
-## Contributing & License
-
-See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`ROADMAP.md`](ROADMAP.md), and [`SECURITY.md`](SECURITY.md).
+Built on top of the open-source ecosystem: [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor), [AndroidX Media3](https://developer.android.com/media/media3), [SponsorBlock](https://sponsor.ajay.app), [Return YouTube Dislike](https://returnyoutubedislike.com), and [DeArrow](https://dearrow.ajay.app).
