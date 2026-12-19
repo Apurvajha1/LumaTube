@@ -15,6 +15,16 @@ An open-source, 100% on-device, account-free Android client engineered with **Ko
 
 </div>
 
+<div align="center">
+  <table>
+    <tr>
+      <td align="center"><img src="docs/assets/preview-home.svg" width="220" alt="LumaTube Home Screen preview" /><br /><sub><b>Home &amp; Floating Glass Bar</b></sub></td>
+      <td align="center"><img src="docs/assets/preview-player.svg" width="220" alt="LumaTube Watch Player preview" /><br /><sub><b>Media3 1.11.1 Watch Player</b></sub></td>
+      <td align="center"><img src="docs/assets/preview-settings.svg" width="220" alt="LumaTube Settings &amp; Themes preview" /><br /><sub><b>Luma Glass Themes &amp; Settings</b></sub></td>
+    </tr>
+  </table>
+</div>
+
 ## Table of Contents
 
 - [Why LumaTube?](#why-lumatube)
