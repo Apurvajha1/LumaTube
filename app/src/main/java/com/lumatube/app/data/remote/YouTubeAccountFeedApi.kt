@@ -192,6 +192,43 @@ class YouTubeAccountFeedApi(
     suspend fun unsubscribeChannel(channelId: String): Result<Unit> =
         postSubscription("https://www.youtube.com/youtubei/v1/subscription/unsubscribe", channelId)
 
+    /**
+     * Two-way YouTube History reporting via InnerTube playbackTracking.
+     * Fetches videostatsPlaybackUrl and pings it so watches update real YouTube History.
+     */
+    suspend fun reportPlaybackStart(videoId: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val cookie = accountStore.cachedCookie.trim()
+                if (cookie.isEmpty() || videoId.isBlank()) return@runCatching
+                ensureLiveClientConfig()
+                val body = executeAuthenticatedPost(
+                    baseUrl = "https://www.youtube.com/youtubei/v1/player",
+                    payloadBuilder = {
+                        buildClientContextJson("\"videoId\": \"${escapeJson(videoId)}\"")
+                    }
+                )
+                val root = json.parseToJsonElement(body).jsonObject
+                val playbackUrl = root["playbackTracking"]?.jsonObject
+                    ?.get("videostatsPlaybackUrl")?.jsonObject
+                    ?.get("baseUrl")?.jsonPrimitive?.content
+                    ?.takeIf { it.startsWith("https://") }
+                    ?: return@runCatching
+
+                val authHeader = buildMultiSapisidAuthHeader(cookie) ?: return@runCatching
+                val pingReq = Request.Builder()
+                    .url(playbackUrl)
+                    .get()
+                    .header("User-Agent", OkHttpDownloader.DEFAULT_USER_AGENT)
+                    .header("Cookie", cookie)
+                    .header("Authorization", authHeader)
+                    .header("Origin", "https://www.youtube.com")
+                    .header("Referer", "https://www.youtube.com/watch?v=$videoId")
+                    .build()
+                okHttpClient.newCall(pingReq).execute().close()
+            }
+        }
+
     private fun ensureLiveClientConfig(forceRefresh: Boolean = false) {
         if (!forceRefresh && !cachedApiKey.isNullOrBlank() && !cachedVisitorData.isNullOrBlank()) return
         val cookie = accountStore.cachedCookie.trim()
@@ -320,6 +357,13 @@ class YouTubeAccountFeedApi(
             ?: accountStore.cachedVisitorData.takeIf { it.isNotBlank() }
         activeVisitor?.let {
             requestBuilder.header("X-Goog-Visitor-Id", it)
+        }
+        val activeSyncId = cachedDataSyncId?.takeIf { it.isNotBlank() }
+            ?: accountStore.cachedDataSyncId.takeIf { it.isNotBlank() }
+        // Brand Account delegated session IDs carry "||" separator; extract pageId when present
+        val pageId = activeSyncId?.substringBefore("||")?.takeIf { it.isNotBlank() && it.all(Char::isDigit) }
+        if (pageId != null) {
+            requestBuilder.header("X-Goog-PageId", pageId)
         }
 
         okHttpClient.newCall(requestBuilder.build()).execute().use { response ->

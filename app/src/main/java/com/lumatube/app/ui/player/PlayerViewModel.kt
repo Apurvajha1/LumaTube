@@ -11,6 +11,7 @@ import com.lumatube.app.data.model.SubtitleOption
 import com.lumatube.app.data.model.VideoDetails
 import com.lumatube.app.data.model.VideoItem
 import com.lumatube.app.data.model.VideoQualityStream
+import com.lumatube.app.data.remote.ReturnYouTubeDislikeApi
 import com.lumatube.app.data.remote.YouTubeAccountFeedApi
 import com.lumatube.app.data.remote.YouTubeAuthExpiredException
 import com.lumatube.app.data.repository.LibraryRepository
@@ -31,9 +32,10 @@ import kotlinx.coroutines.launch
 class PlayerViewModel(
     val playerController: PlayerController,
     private val libraryRepository: LibraryRepository,
-    settingsDataStore: SettingsDataStore,
+    private val settingsDataStore: SettingsDataStore,
     private val accountFeedApi: YouTubeAccountFeedApi,
-    private val accountStore: AccountStore
+    private val accountStore: AccountStore,
+    private val returnYouTubeDislikeApi: ReturnYouTubeDislikeApi? = null
 ) : ViewModel() {
 
     val playerState: StateFlow<ActivePlayerState> = playerController.state
@@ -63,6 +65,23 @@ class PlayerViewModel(
             else libraryRepository.observeIsSubscribed(channelUrl.substringAfterLast("/"), channelUrl)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), false)
+
+    val dislikeCount: StateFlow<Long?> = playerState
+        .map { it.currentVideo?.id.orEmpty() }
+        .flatMapLatest { videoId ->
+            if (videoId.isBlank()) {
+                flowOf(null)
+            } else {
+                kotlinx.coroutines.flow.flow {
+                    emit(null)
+                    if (accountStore.cachedCookie.isNotBlank()) {
+                        viewModelScope.launch { accountFeedApi.reportPlaybackStart(videoId) }
+                    }
+                    emit(returnYouTubeDislikeApi?.getDislikeCount(videoId))
+                }
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), null)
 
     val isWatchLater: StateFlow<Boolean> = playerState
         .map { it.currentVideo?.id.orEmpty() }
@@ -171,16 +190,22 @@ class PlayerViewModel(
     fun selectSubtitle(subtitle: SubtitleOption?) = playerController.selectSubtitle(subtitle)
     fun setSpeed(speed: Float) = playerController.setPlaybackSpeed(speed)
     fun toggleAudioOnly() = playerController.toggleAudioOnlyMode()
+    fun toggleFocusMode() {
+        viewModelScope.launch {
+            settingsDataStore.setFocusModeEnabled(!settings.value.focusModeEnabled)
+        }
+    }
 
     class Factory(
         private val playerController: PlayerController,
         private val libraryRepository: LibraryRepository,
         private val settingsDataStore: SettingsDataStore,
         private val accountFeedApi: YouTubeAccountFeedApi,
-        private val accountStore: AccountStore
+        private val accountStore: AccountStore,
+        private val returnYouTubeDislikeApi: ReturnYouTubeDislikeApi? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            PlayerViewModel(playerController, libraryRepository, settingsDataStore, accountFeedApi, accountStore) as T
+            PlayerViewModel(playerController, libraryRepository, settingsDataStore, accountFeedApi, accountStore, returnYouTubeDislikeApi) as T
     }
 }

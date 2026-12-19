@@ -18,6 +18,15 @@
     *** Companion;
 }
 
+# Room Database (R8 full-mode safety)
+-keep class * extends androidx.room.RoomDatabase { *; }
+-keep @androidx.room.Entity class * { *; }
+-keep @androidx.room.Dao interface * { *; }
+
+# AndroidX Media3 / ExoPlayer
+-keep class androidx.media3.** { *; }
+-dontwarn androidx.media3.**
+
 # OkHttp
 -dontwarn okhttp3.**
 -dontwarn okio.**

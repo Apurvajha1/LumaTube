@@ -106,7 +106,8 @@ fun LumaTubeAppRoot(
             libraryRepository = container.libraryRepository,
             settingsDataStore = container.settingsDataStore,
             accountFeedApi = container.accountFeedApi,
-            accountStore = container.accountStore
+            accountStore = container.accountStore,
+            returnYouTubeDislikeApi = container.returnYouTubeDislikeApi
         )
     )
     val playerState by playerViewModel.playerState.collectAsStateWithLifecycle()
