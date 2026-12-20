@@ -32,7 +32,7 @@ object DescriptionFormatter {
                 if (label.isBlank() || label.contains("...") || label.contains("\u2026") || label.startsWith("http")) {
                     href
                 } else {
-                    "\$label (\$href)"
+                    "$label ($href)"
                 }
             } else {
                 label
@@ -64,8 +64,8 @@ object DescriptionFormatter {
         val rawPath = parsed?.path?.trim('/').orEmpty()
         val displayPath = when {
             rawPath.isBlank() -> host
-            rawPath.length > 36 -> "\$host/\${rawPath.take(33)}…"
-            else -> "\$host/\$rawPath"
+            rawPath.length > 36 -> "$host/${rawPath.take(33)}…"
+            else -> "$host/$rawPath"
         }
         return DescriptionLink(
             url = url,
