@@ -767,7 +767,7 @@ fun AboutSettingsScreen(
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                         ) {
                             Text(
-                                text = "v1.3.3 • Player Polish",
+                                text = "v1.3.7 Beta • Flagship Polish",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold,
@@ -786,13 +786,14 @@ fun AboutSettingsScreen(
             }
 
             item {
-                SubCard("What's New in v1.3.3") {
+                SubCard("What's New in v1.3.7 Beta") {
                     Text(
-                        text = "• Fixed audio translation/auto-dubbing bug — defaults to Original audio\n" +
-                            "• Added in-player Audio Track picker showing Original + dubbed languages\n" +
-                            "• Decluttered watch action rail to 7 spacious buttons (no more cramping)\n" +
-                            "• Moved playback tools into an in-player Controls sheet (loop, timer, A-B, silence skip, frame step)\n" +
-                            "• Fixed v1.3.2 build error in InnerTubeAuthClient",
+                        text = "• Fixed top-bar Settings → Home bottom navigation state desync\n" +
+                            "• Fixed Watch screen Subscribe button right-edge clipping on long names\n" +
+                            "• Redesigned video description sheet with clean link cards, timestamps & paragraphs\n" +
+                            "• Upgraded Up Next with Autoplay switch, Queue builder (reorder/remove/clear) & filter chips\n" +
+                            "• Synchronized player expand/collapse spring animation across header and sheet\n" +
+                            "• External player handoff, Pocket Lecture mode, A–B seekbar band & sleep timer fade-out",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -818,7 +819,7 @@ fun AboutSettingsScreen(
                     }
                     SubActionRow(Icons.Rounded.ContentCopy, "Copy Diagnostic Info", "Safe status & device details (no secrets)") {
                         val info = buildString {
-                            appendLine("LumaTube v1.3.3 (code 12)")
+                            appendLine("LumaTube v1.3.7 Beta (code 16)")
                             appendLine("Mode: Local Room DB + Optional Google Sync")
                             appendLine("Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
                             append("Device: ${Build.MANUFACTURER} ${Build.MODEL}")

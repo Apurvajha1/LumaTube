@@ -1,6 +1,14 @@
 # Changelog
 
-## [1.3.7-beta] — 2026-12-19
+## [1.3.7-beta] — 2026-12-20
+
+### Fixed & Improved
+- **Settings → Home Navigation (`LumaTubeAppRoot.kt`):** Unified top-bar Search/Settings and bottom-bar navigation through `navigateTopLevel(...)` so tapping Home always pops back cleanly with zero back-stack desync.
+- **Subscribe Button Clipping (`ExpandablePlayerSheet.kt`):** Constrained the channel text column with `Modifier.weight(1f)` and single-line ellipsis on both name and subscriber count so **Subscribe** stays unclipped on all screen sizes.
+- **Redesigned Video Description Sheet (`DescriptionFormatter.kt`, `ExpandablePlayerSheet.kt`):** Separated metadata, timestamps, mentioned channels, clean domain/path link cards, and spaced plain-text paragraphs with theme-adaptive styling.
+- **Upgraded Up Next & Queue Builder (`PlayerController.kt`, `PlayerViewModel.kt`, `ExpandablePlayerSheet.kt`):** Added inline **Autoplay** switch, quick filter chips (*All • From channel • Related*), and an interactive Queue sheet with reorder (`↑`/`↓`), remove, and clear controls.
+- **Synchronized Player Expand/Collapse (`LumaTubeAppRoot.kt`, `ExpandablePlayerSheet.kt`):** Unified spring curve and fade spec across `MiniPlayerBar`, `ExpandablePlayerSheet`, and drag-to-collapse snap-back.
+- **About LumaTube (`SettingsSubPages.kt`):** Updated version badge, diagnostic info, and **What's New** notes from `v1.3.3` to `v1.3.7 Beta`.
 
 ### Added
 - **External Player Handoff (`ExpandablePlayerSheet.kt`):** One-tap **Open in external player** inside the in-player Controls sheet sending the resolved stream URL (`video/*` MIME type + `title`) to **Next Player**, **mpvEx**, or **VLC**.

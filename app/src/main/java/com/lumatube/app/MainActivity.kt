@@ -36,7 +36,9 @@ class MainActivity : ComponentActivity() {
                 dynamicColor = settings.dynamicColor,
                 customAccentHex = settings.customAccentHex,
                 customBgHex = settings.customBgHex,
-                customIsDark = settings.customIsDark
+                customIsDark = settings.customIsDark,
+                fontScale = settings.fontScale,
+                cornerRadiusDp = settings.cornerRadiusDp
             ) {
                 LumaTubeAppRoot(
                     container = appContainer,

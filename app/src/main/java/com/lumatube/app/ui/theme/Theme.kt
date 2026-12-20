@@ -17,7 +17,10 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.lumatube.app.data.model.ThemeMode
 
@@ -96,6 +99,8 @@ fun LumaTubeTheme(
     customAccentHex: Long = 0xFF22D3EE,
     customBgHex: Long = 0xFF0B0E14,
     customIsDark: Boolean = true,
+    fontScale: Float = 1.0f,
+    cornerRadiusDp: Int = 16,
     content: @Composable () -> Unit
 ) {
     val systemDark = isSystemInDarkTheme()
@@ -161,7 +166,16 @@ fun LumaTubeTheme(
         else -> LumaTokens.Obsidian
     }
 
-    CompositionLocalProvider(LocalLumaTokens provides lumaTokens) {
+    val baseDensity = LocalDensity.current
+    val scaledDensity = Density(
+        density = baseDensity.density,
+        fontScale = baseDensity.fontScale * fontScale.coerceIn(0.85f, 1.3f)
+    )
+    CompositionLocalProvider(
+        LocalLumaTokens provides lumaTokens,
+        LocalLumaCardCornerRadius provides cornerRadiusDp.coerceIn(6, 28).dp,
+        LocalDensity provides scaledDensity
+    ) {
         MaterialTheme(
             colorScheme = animatedScheme,
             typography = LumaTypography,

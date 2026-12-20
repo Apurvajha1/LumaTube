@@ -151,6 +151,12 @@ class PlayerViewModel(
         }
     }
 
+    fun setAutoPlayNext(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsDataStore.setAutoPlayNext(enabled)
+        }
+    }
+
     class Factory(
         private val playerController: PlayerController,
         private val libraryRepository: LibraryRepository,

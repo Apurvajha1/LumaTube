@@ -189,6 +189,21 @@ fun LumaTubeAppRoot(
         add(AppRoutes.LIBRARY)
         add(AppRoutes.SETTINGS)
     }
+    val navigateTopLevel: (String) -> Unit = { route ->
+        if (route == AppRoutes.HOME) {
+            if (!navController.popBackStack(AppRoutes.HOME, inclusive = false)) {
+                navController.navigate(AppRoutes.HOME) {
+                    launchSingleTop = true
+                }
+            }
+        } else {
+            navController.navigate(route) {
+                popUpTo(AppRoutes.HOME) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
     val showBottomBar = currentRoute in topLevelRoutes
     val hasActiveVideo = playerState.currentVideo != null
     val miniPlayerHeight = if (hasActiveVideo && !playerState.isExpanded) 74.dp else 0.dp
@@ -226,10 +241,14 @@ fun LumaTubeAppRoot(
                 bottomBar = {
                     if (showBottomBar) {
                         Column {
+                            val sharedPlayerSpring = spring<androidx.compose.ui.unit.IntOffset>(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = Spring.StiffnessMediumLow
+                            )
                             AnimatedVisibility(
                                 visible = hasActiveVideo && !playerState.isExpanded,
-                                enter = slideInVertically(initialOffsetY = { it }, animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow)) + fadeIn(LumaMotion.OverlayFade),
-                                exit = slideOutVertically(targetOffsetY = { it }, animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium)) + fadeOut(LumaMotion.OverlayFade)
+                                enter = slideInVertically(initialOffsetY = { it }, animationSpec = sharedPlayerSpring) + fadeIn(LumaMotion.OverlayFade),
+                                exit = slideOutVertically(targetOffsetY = { it }, animationSpec = sharedPlayerSpring) + fadeOut(LumaMotion.OverlayFade)
                             ) {
                                 Column {
                                     MiniPlayerBar(
@@ -304,11 +323,7 @@ fun LumaTubeAppRoot(
                                                     indication = null
                                                 ) {
                                                     LumaHaptics.actionPulse(haptic)
-                                                    navController.navigate(route) {
-                                                        popUpTo(AppRoutes.HOME) { saveState = true }
-                                                        launchSingleTop = true
-                                                        restoreState = true
-                                                    }
+                                                    navigateTopLevel(route)
                                                 }
                                                 .padding(vertical = 6.dp)
                                         ) {
@@ -379,10 +394,10 @@ fun LumaTubeAppRoot(
                                 container.playerController.playVideo(video, expand = true, initialQueue = queue)
                             },
                             onChannelClick = { url -> navController.navigate(AppRoutes.channel(url)) },
-                            onSearchClick = { navController.navigate(AppRoutes.SEARCH) },
+                            onSearchClick = { navigateTopLevel(AppRoutes.SEARCH) },
                             onVideoMenuClick = { video -> menuVideo = video },
                             bottomPadding = innerPadding.calculateBottomPadding(),
-                            onSettingsClick = { navController.navigate(AppRoutes.SETTINGS) },
+                            onSettingsClick = { navigateTopLevel(AppRoutes.SETTINGS) },
                             onAddToQueue = { video -> container.playerController.addToQueue(video) },
                             onToggleWatchLater = { video ->
                                 scope.launch { container.libraryRepository.toggleWatchLater(video, currentlySaved = false) }
@@ -552,22 +567,20 @@ fun LumaTubeAppRoot(
                 )
             }
 
+            val playerSheetSpring = spring<androidx.compose.ui.unit.IntOffset>(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessMediumLow
+            )
             AnimatedVisibility(
                 visible = hasActiveVideo && (playerState.isExpanded || playerState.isInPipMode),
                 enter = slideInVertically(
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                        stiffness = Spring.StiffnessMediumLow
-                    ),
+                    animationSpec = playerSheetSpring,
                     initialOffsetY = { it }
-                ) + fadeIn(),
+                ) + fadeIn(LumaMotion.OverlayFade),
                 exit = slideOutVertically(
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                        stiffness = Spring.StiffnessMediumLow
-                    ),
+                    animationSpec = playerSheetSpring,
                     targetOffsetY = { it }
-                ) + fadeOut()
+                ) + fadeOut(LumaMotion.OverlayFade)
             ) {
                 ExpandablePlayerSheet(
                     viewModel = playerViewModel,

@@ -11,6 +11,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
@@ -146,6 +147,11 @@ class PlayerController(
                 allowBackgroundPlayback = settings.backgroundPlayback
                 equalizerManager.attachToAudioSession(exoPlayer.audioSessionId)
                 equalizerManager.setLoudnessBoostEnabled(settings.loudnessBoostEnabled)
+                val spd = _state.value.playbackSpeed
+                val targetPitch = if (settings.pitchCorrection) 1f else spd
+                if (exoPlayer.playbackParameters.pitch != targetPitch || exoPlayer.playbackParameters.speed != spd) {
+                    exoPlayer.playbackParameters = PlaybackParameters(spd, targetPitch)
+                }
             }
         }
 
@@ -471,7 +477,8 @@ class PlayerController(
     }
 
     fun setPlaybackSpeed(speed: Float) {
-        exoPlayer.setPlaybackSpeed(speed)
+        val pitch = if (currentSettings.pitchCorrection) 1f else speed
+        exoPlayer.playbackParameters = PlaybackParameters(speed, pitch)
         _state.update { it.copy(playbackSpeed = speed) }
     }
 
@@ -554,6 +561,33 @@ class PlayerController(
     fun addToQueue(video: VideoItem) {
         _state.update { st ->
             if (st.queue.any { it.id == video.id }) st else st.copy(queue = st.queue + video)
+        }
+    }
+
+    fun removeFromQueue(videoId: String) {
+        _state.update { st ->
+            if (st.currentVideo?.id == videoId) st
+            else st.copy(queue = st.queue.filterNot { it.id == videoId })
+        }
+    }
+
+    fun moveQueueItem(videoId: String, moveUp: Boolean) {
+        _state.update { st ->
+            val list = st.queue.toMutableList()
+            val idx = list.indexOfFirst { it.id == videoId }
+            if (idx == -1) return@update st
+            val target = if (moveUp) idx - 1 else idx + 1
+            if (target !in list.indices) return@update st
+            val item = list.removeAt(idx)
+            list.add(target, item)
+            st.copy(queue = list)
+        }
+    }
+
+    fun clearQueue() {
+        _state.update { st ->
+            val current = st.currentVideo
+            st.copy(queue = if (current != null) listOf(current) else emptyList())
         }
     }
 

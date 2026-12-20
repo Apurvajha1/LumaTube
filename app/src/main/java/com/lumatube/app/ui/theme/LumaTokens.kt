@@ -58,6 +58,7 @@ object LumaTokens {
 }
 
 val LocalLumaTokens = staticCompositionLocalOf { LumaTokens.Amoled }
+val LocalLumaCardCornerRadius = staticCompositionLocalOf { 16.dp }
 
 /**
  * Applies a top-lit specular glass surface with translucent fill,

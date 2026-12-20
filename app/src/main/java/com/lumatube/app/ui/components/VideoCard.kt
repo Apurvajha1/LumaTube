@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.lumatube.app.data.model.VideoItem
 import com.lumatube.app.ui.theme.LumaGradientBrush
+import com.lumatube.app.ui.theme.LocalLumaCardCornerRadius
 import com.lumatube.app.ui.theme.LumaPink
 import com.lumatube.app.ui.theme.tabular
 import com.lumatube.app.util.FormatUtils
@@ -61,13 +62,14 @@ fun VideoCard(
             .clickable(interactionSource = cardInteraction, indication = null, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp)
     ) {
+        val thumbShape = RoundedCornerShape(LocalLumaCardCornerRadius.current)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(thumbShape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
+                .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), thumbShape)
         ) {
             AsyncImage(
                 model = video.thumbnailUrl,

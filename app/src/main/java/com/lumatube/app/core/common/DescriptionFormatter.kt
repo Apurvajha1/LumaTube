@@ -1,10 +1,17 @@
 package com.lumatube.app.core.common
 
+import android.net.Uri
 import androidx.core.text.HtmlCompat
+
+data class DescriptionLink(
+    val url: String,
+    val domain: String,
+    val displayPath: String
+)
 
 /**
  * Cleans raw YouTube / NewPipe HTML descriptions into readable plain text
- * and extracts valid URLs and seekable timestamps.
+ * and extracts valid URLs (with clean domain/path labels), paragraphs, and seekable timestamps.
  */
 object DescriptionFormatter {
     private val BR_REGEX = Regex("""<br\s*/?>""", RegexOption.IGNORE_CASE)
@@ -18,15 +25,14 @@ object DescriptionFormatter {
 
     fun clean(raw: String): String {
         if (raw.isBlank()) return ""
-        // Replace <a href="url">label</a> with the real URL when label is truncated/broken
         val anchorsNormalized = ANCHOR_REGEX.replace(raw) { match ->
             val href = match.groupValues[1].trim()
             val label = match.groupValues[2].trim()
             if (href.startsWith("http://") || href.startsWith("https://")) {
-                if (label.isBlank() || label.contains("...") || label.contains("\u2026")) {
+                if (label.isBlank() || label.contains("...") || label.contains("\u2026") || label.startsWith("http")) {
                     href
                 } else {
-                    "$label ($href)"
+                    "\$label (\$href)"
                 }
             } else {
                 label
@@ -51,6 +57,32 @@ object DescriptionFormatter {
             .distinct()
             .take(limit)
             .toList()
+
+    fun formatLink(url: String): DescriptionLink {
+        val parsed = runCatching { Uri.parse(url) }.getOrNull()
+        val host = parsed?.host?.removePrefix("www.")?.removePrefix("m.").orEmpty().ifBlank { "Link" }
+        val rawPath = parsed?.path?.trim('/').orEmpty()
+        val displayPath = when {
+            rawPath.isBlank() -> host
+            rawPath.length > 36 -> "\$host/\${rawPath.take(33)}…"
+            else -> "\$host/\$rawPath"
+        }
+        return DescriptionLink(
+            url = url,
+            domain = host,
+            displayPath = displayPath
+        )
+    }
+
+    fun splitParagraphs(cleanText: String): List<String> =
+        cleanText
+            .split(Regex("""\n{2,}"""))
+            .map { block ->
+                URL_REGEX.replace(block) { match ->
+                    formatLink(match.value.trimEnd('.', ',', ')', ']', ';', ':')).displayPath
+                }.trim()
+            }
+            .filter { it.isNotBlank() }
 
     fun extractTimestamps(cleanText: String, limit: Int = 24): List<Pair<String, Long>> =
         TIMESTAMP_REGEX.findAll(cleanText)

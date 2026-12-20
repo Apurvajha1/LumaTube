@@ -66,6 +66,12 @@ import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.PlayArrow
+import com.lumatube.app.ui.theme.tabular
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -170,6 +176,7 @@ fun ExpandablePlayerSheet(
     var isControlsLocked by remember { mutableStateOf(false) }
     var isLooping by remember { mutableStateOf(false) }
     var sleepTimerMinutes by remember { mutableIntStateOf(0) }
+    var upNextFilter by remember(video.id) { mutableStateOf("All") }
     var previousSpeedBefore2x by remember { mutableFloatStateOf(settings.defaultPlaybackSpeed) }
 
     val dragOffsetY = remember { Animatable(0f) }
@@ -224,7 +231,7 @@ fun ExpandablePlayerSheet(
                 dragOffsetY.animateTo(
                     targetValue = 0f,
                     animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioLowBouncy,
+                        dampingRatio = Spring.DampingRatioNoBouncy,
                         stiffness = Spring.StiffnessMediumLow
                     )
                 )
@@ -541,7 +548,7 @@ fun ExpandablePlayerSheet(
                                                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                         )
                                         Spacer(Modifier.width(12.dp))
-                                        Column {
+                                        Column(modifier = Modifier.weight(1f)) {
                                             Text(
                                                 text = video.channelName,
                                                 style = MaterialTheme.typography.titleMedium,
@@ -554,11 +561,15 @@ fun ExpandablePlayerSheet(
                                                 Text(
                                                     text = "${FormatUtils.formatCount(subs)} subscribers",
                                                     style = MaterialTheme.typography.bodyMedium,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
                                                 )
                                             }
                                         }
                                     }
+
+                                    Spacer(Modifier.width(12.dp))
 
                                     val subBg by animateColorAsState(
                                         targetValue = if (isSubscribed) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.primary,
@@ -729,25 +740,120 @@ fun ExpandablePlayerSheet(
                                 }
                             }
                         } else {
-                            item(key = "divider") {
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                Text(
-                                    text = "Up Next",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onBackground,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-                                )
+                            item(key = "upnext_header") {
+                                val upcomingCount = state.queue.count { it.id != video.id }
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "Up Next" + if (upcomingCount > 0) " • $upcomingCount" else "",
+                                                style = MaterialTheme.typography.titleMedium.tabular(),
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onBackground,
+                                                maxLines = 1,
+                                                softWrap = false
+                                            )
+                                            Text(
+                                                text = if (settings.autoPlayNext) "Autoplay on" else "Autoplay off",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1
+                                            )
+                                        }
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Surface(
+                                                onClick = { showQueueSheet = true },
+                                                shape = RoundedCornerShape(14.dp),
+                                                color = MaterialTheme.colorScheme.surfaceContainerHigh
+                                            ) {
+                                                Text(
+                                                    text = "Queue",
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                                )
+                                            }
+                                            Switch(
+                                                checked = settings.autoPlayNext,
+                                                onCheckedChange = viewModel::setAutoPlayNext
+                                            )
+                                        }
+                                    }
+                                    val filterOptions = listOf("All", "From channel", "Related")
+                                    LazyRow(
+                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        items(filterOptions, key = { "upnext_f_$it" }) { opt ->
+                                            val selected = upNextFilter == opt
+                                            Surface(
+                                                onClick = { upNextFilter = opt },
+                                                shape = RoundedCornerShape(16.dp),
+                                                color = if (selected) MaterialTheme.colorScheme.primaryContainer
+                                                else MaterialTheme.colorScheme.surfaceContainerHigh
+                                            ) {
+                                                Text(
+                                                    text = opt,
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+                                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Spacer(Modifier.height(4.dp))
+                                }
                             }
 
+                            val filteredUpNext = state.queue
+                                .filter { it.id != video.id }
+                                .distinctBy { it.id }
+                                .filter { item ->
+                                    when (upNextFilter) {
+                                        "From channel" -> item.channelName.equals(video.channelName, ignoreCase = true)
+                                        "Related" -> !item.channelName.equals(video.channelName, ignoreCase = true)
+                                        else -> true
+                                    }
+                                }
                             items(
-                                items = state.queue.filter { it.id != video.id }.distinctBy { it.id },
+                                items = filteredUpNext,
                                 key = { "upnext_${it.id}" }
                             ) { nextVideo ->
                                 CompactVideoRow(
                                     video = nextVideo,
                                     onClick = {
                                         viewModel.playerController.playVideo(nextVideo, expand = true, initialQueue = state.queue)
+                                    },
+                                    trailingAction = {
+                                        IconButton(
+                                            onClick = { viewModel.playerController.removeFromQueue(nextVideo.id) },
+                                            modifier = Modifier.size(48.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.DeleteOutline,
+                                                contentDescription = "Remove from queue",
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
                                     }
                                 )
                             }
@@ -930,74 +1036,81 @@ fun ExpandablePlayerSheet(
             ?: "Loading description..."
         val cleanDesc = remember(rawDesc) { DescriptionFormatter.clean(rawDesc).ifBlank { rawDesc } }
         val timestamps = remember(cleanDesc) { DescriptionFormatter.extractTimestamps(cleanDesc) }
-        val links = remember(cleanDesc) { DescriptionFormatter.extractLinks(cleanDesc) }
+        val links = remember(cleanDesc) { DescriptionFormatter.extractLinks(cleanDesc).map { DescriptionFormatter.formatLink(it) } }
+        val paragraphs = remember(cleanDesc) { DescriptionFormatter.splitParagraphs(cleanDesc) }
         ModalBottomSheet(
             onDismissRequest = { showDescription = false },
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            containerColor = Color(0xFF101015)
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(480.dp)
+                    .height(500.dp)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 18.dp)
-                    .padding(bottom = 28.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Text(
-                    text = "Description",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    text = video.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = buildString {
-                        append(video.channelName)
-                        val views = FormatUtils.formatViews(video.viewCount)
-                        if (views.isNotBlank()) append(" • $views")
-                        val date = FormatUtils.formatUploadDate(video.uploadDateText)
-                        if (date.isNotBlank()) append(" • $date")
-                        state.videoDetails?.likeCount?.takeIf { it > 0 }?.let {
-                            append(" • ${FormatUtils.formatCount(it)} likes")
-                        }
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (timestamps.isNotEmpty()) {
-                    Spacer(Modifier.height(12.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "Jump to timestamp",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
+                        text = "Description",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(Modifier.height(6.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(timestamps, key = { "ts_${it.second}" }) { (label, ms) ->
-                            Surface(
-                                onClick = { viewModel.playerController.seekTo(ms) },
-                                shape = RoundedCornerShape(10.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
-                            ) {
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                )
+                    Text(
+                        text = video.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = buildString {
+                            append(video.channelName)
+                            val views = FormatUtils.formatViews(video.viewCount)
+                            if (views.isNotBlank()) append(" • $views")
+                            val date = FormatUtils.formatUploadDate(video.uploadDateText)
+                            if (date.isNotBlank()) append(" • $date")
+                            state.videoDetails?.likeCount?.takeIf { it > 0 }?.let {
+                                append(" • ${FormatUtils.formatCount(it)} likes")
+                            }
+                        },
+                        style = MaterialTheme.typography.bodySmall.tabular(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                if (timestamps.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "Timestamps",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(timestamps, key = { "ts_${it.second}" }) { (label, ms) ->
+                                Surface(
+                                    onClick = { viewModel.playerController.seekTo(ms) },
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelMedium.tabular(),
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                    )
+                                }
                             }
                         }
                     }
                 }
+
                 val mentions = remember(rawDesc) {
                     Regex("(?<=^|\\s)@[A-Za-z0-9._-]{3,30}")
                         .findAll(rawDesc)
@@ -1007,95 +1120,166 @@ fun ExpandablePlayerSheet(
                         .toList()
                 }
                 if (mentions.isNotEmpty()) {
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        text = "Mentioned channels",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(mentions, key = { "mn_$it" }) { handle ->
-                            Surface(
-                                onClick = {
-                                    showDescription = false
-                                    viewModel.playerController.collapsePlayer()
-                                    onChannelClick("https://www.youtube.com/$handle")
-                                },
-                                shape = RoundedCornerShape(10.dp),
-                                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.75f)
-                            ) {
-                                Text(
-                                    text = handle,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "Mentioned channels",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(mentions, key = { "mn_$it" }) { handle ->
+                                Surface(
+                                    onClick = {
+                                        showDescription = false
+                                        viewModel.playerController.collapsePlayer()
+                                        onChannelClick("https://www.youtube.com/$handle")
+                                    },
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.75f)
+                                ) {
+                                    Text(
+                                        text = handle,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                    )
+                                }
                             }
                         }
                     }
                 }
+
                 if (links.isNotEmpty()) {
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        text = "Links",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    links.forEach { link ->
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = link,
-                            style = MaterialTheme.typography.bodySmall,
+                            text = "Links",
+                            style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        links.forEach { linkItem ->
+                            Surface(
+                                onClick = {
                                     runCatching {
-                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(linkItem.url)))
+                                    }
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Link,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = linkItem.domain,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = linkItem.displayPath,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                 }
-                                .padding(vertical = 4.dp)
+                            }
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    paragraphs.forEach { para ->
+                        Text(
+                            text = para,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
-                Spacer(Modifier.height(12.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    text = cleanDesc,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
             }
         }
     }
 
     if (showQueueSheet) {
+        val queueItems = state.queue.distinctBy { it.id }
         ModalBottomSheet(
             onDismissRequest = { showQueueSheet = false },
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            containerColor = Color(0xFF101015)
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ) {
             Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-                Text(
-                    text = "Up Next Queue (${state.queue.size})",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                )
-                LazyColumn(modifier = Modifier.height(340.dp)) {
-                    items(state.queue.distinctBy { it.id }, key = { "q_${it.id}" }) { qItem ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    Text(
+                        text = "Up Next Queue (${queueItems.size})",
+                        style = MaterialTheme.typography.titleMedium.tabular(),
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    if (queueItems.size > 1) {
+                        TextButton(onClick = { viewModel.playerController.clearQueue() }) {
+                            Text("Clear")
+                        }
+                    }
+                }
+                LazyColumn(modifier = Modifier.height(360.dp)) {
+                    items(queueItems, key = { "q_${it.id}" }) { qItem ->
+                        val isCurrent = qItem.id == video.id
                         CompactVideoRow(
                             video = qItem,
                             onClick = {
                                 viewModel.playerController.playVideo(qItem, expand = true, initialQueue = state.queue)
                                 showQueueSheet = false
+                            },
+                            trailingAction = {
+                                if (!isCurrent) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        IconButton(
+                                            onClick = { viewModel.playerController.moveQueueItem(qItem.id, moveUp = true) },
+                                            modifier = Modifier.size(40.dp)
+                                        ) {
+                                            Icon(Icons.Rounded.ArrowUpward, contentDescription = "Move up", modifier = Modifier.size(18.dp))
+                                        }
+                                        IconButton(
+                                            onClick = { viewModel.playerController.moveQueueItem(qItem.id, moveUp = false) },
+                                            modifier = Modifier.size(40.dp)
+                                        ) {
+                                            Icon(Icons.Rounded.ArrowDownward, contentDescription = "Move down", modifier = Modifier.size(18.dp))
+                                        }
+                                        IconButton(
+                                            onClick = { viewModel.playerController.removeFromQueue(qItem.id) },
+                                            modifier = Modifier.size(40.dp)
+                                        ) {
+                                            Icon(Icons.Rounded.DeleteOutline, contentDescription = "Remove", modifier = Modifier.size(18.dp))
+                                        }
+                                    }
+                                }
                             }
                         )
                     }
