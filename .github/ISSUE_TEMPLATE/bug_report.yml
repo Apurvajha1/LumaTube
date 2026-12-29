@@ -1,0 +1,51 @@
+name: Bug Report
+description: Report a bug, crash, playback issue, or YouTube sync problem in LumaTube
+labels: ["bug"]
+body:
+  - type: input
+    id: app_version
+    attributes:
+      label: App Version
+      placeholder: e.g., v1.0.0
+    validations:
+      required: true
+  - type: input
+    id: android_version
+    attributes:
+      label: Android Version
+      placeholder: e.g., Android 14 (API 34)
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device Model
+      placeholder: e.g., Pixel 8 / Redmi Note 13
+    validations:
+      required: true
+  - type: dropdown
+    id: login_state
+    attributes:
+      label: Account State
+      options:
+        - Signed in (Google/YouTube cookies)
+        - Guest / Signed out
+        - Session expired banner shown
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+        3. See error
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error Message / Debug Info / Screenshots
+      description: You can copy Debug Info from Settings → About → Copy Debug Info.
+      placeholder: Paste exact error text or attach screenshots here...

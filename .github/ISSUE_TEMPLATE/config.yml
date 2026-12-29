@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Troubleshooting Guide
+    url: https://github.com/Apurvajha1/LumaTube/blob/main/docs/TROUBLESHOOTING.md
+    about: Check common fixes for login, Shorts playback, R8, and background audio first.
+  - name: YouTube Sync Guide
+    url: https://github.com/Apurvajha1/LumaTube/blob/main/docs/YOUTUBE_SYNC_GUIDE.md
+    about: Learn how cookie capture, SAPISIDHASH, and guest mode work.
